@@ -94,7 +94,9 @@ const P=[
  ['steps','Loop passes per frame',1,8,1,2],
  ['wave','Seed size',0,1,.01,.5],
  ['react','Audio drives motion',0,2,.01,1],
- ['cam','Camera mix',0,1,.01,.5],
+ ['cam','Source strength',0,1,.01,.85],
+ ['csize','Source size',.15,1,.01,.5],
+ ['ckey','Source key (drop dark parts)',0,.8,.01,0],
  ['look','Lookahead ms (file)',0,80,1,25],
  ['res','Render scale',.3,1,.05,.75]
 ];
@@ -105,7 +107,7 @@ const PRESETS={
  'Droste spiral':{zoom:1.06,rot:.11,sx:0,sy:0,kal:0,hue:.015,decay:.975,con:1.3,chroma:.004,blur:.3,mirror:0,shape:1},
  'Kaleido':{zoom:1.02,rot:.035,sx:.01,sy:0,kal:6,hue:.05,decay:.96,con:1.2,chroma:.008,blur:.4,mirror:0,shape:2},
  'Mirror bloom':{zoom:1.015,rot:-.015,sx:0,sy:.012,kal:0,hue:.02,decay:.97,con:1.25,chroma:.01,blur:.8,mirror:1,shape:1},
- 'Camera at monitor':{zoom:1.012,rot:.006,sx:.004,sy:.002,kal:0,hue:.008,decay:.985,con:1.45,chroma:.003,blur:.6,mirror:0,shape:1,cam:.6},
+ 'Camera at monitor':{zoom:1.012,rot:.006,sx:.004,sy:.002,kal:0,hue:.008,decay:.985,con:1.45,chroma:.003,blur:.6,mirror:0,shape:1,cam:.8,csize:.75},
  'Two-camera loop':{views:2,spread:.3,off:.35,zoom:.7,rot:.1,sx:0,sy:0,kal:0,hue:.03,decay:.97,con:1.3,chroma:.004,blur:0,mirror:0,shape:1,wave:.3},
  'Three-camera spiral':{views:3,spread:.45,off:.42,zoom:.56,rot:.22,sx:0,sy:0,kal:0,hue:.04,decay:.97,con:1.3,chroma:.004,blur:0,mirror:0,shape:1,wave:.3},
  'Three-camera triangle':{views:3,spread:0,off:.5,zoom:.5,rot:0,sx:0,sy:0,kal:0,hue:.04,decay:.97,con:1.3,chroma:.004,blur:0,mirror:0,shape:1,wave:.3},
@@ -123,7 +125,7 @@ function sync(){
 }
 P.forEach(([k,,,,st])=>$('r_'+k).addEventListener('input',e=>{S[k]=+e.target.value;$('v_'+k).textContent=fmt(S[k],st);if(k==='res')resize();save()}));
 $('presets').addEventListener('click',e=>{const n=e.target.dataset.p;if(n)applyPreset(n)});
-function applyPreset(n){Object.assign(S,{views:1,wave:.5},PRESETS[n]);sync();save();say(n)}
+function applyPreset(n){const keep=hasCam?S.shape:null;Object.assign(S,{views:1,wave:.5},PRESETS[n]);if(keep!==null)S.shape=keep;sync();save();say(n)}
 $('mirror').onclick=()=>{S.mirror=S.mirror?0:1;sync();save()};
 $('drive').onclick=()=>{S.drive=S.drive?0:1;sync();save();say(S.drive?'Audio now moves zoom, rotation, drift and the camera views':'Sliders back to your settings')};
 $('shape').onchange=e=>{S.shape=+e.target.value;save()};
@@ -158,7 +160,7 @@ const FB=`#version 300 es
 precision highp float;
 uniform sampler2D P,W,C;
 uniform vec2 R,S,PT;
-uniform float Z,A,H,D,K,M,X,B,T,L,Q,CM,HC,WA,SH,PD,CA,BS,MI,V,SP,OF;
+uniform float Z,A,H,D,K,M,X,B,T,L,Q,CM,HC,WA,SH,PD,CA,BS,MI,V,SP,OF,SZ,KY;
 out vec4 o;
 vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
 vec3 tap(vec2 p){vec2 u=p/vec2(R.x/R.y,1.)*.5+.5;vec2 e=step(vec2(0),u)*step(u,vec2(1));return texture(P,u).rgb*e.x*e.y;}
@@ -185,7 +187,12 @@ void main(){
  col=clamp(col,0.,1.);col=mix(col,col*col*(3.-2.*col),Q-1.);
  col=mix(vec3(dot(col,vec3(.299,.587,.114))),col,1.06);
  col=clamp(col*D-(1.-D)*.35,0.,1.);
- if(HC>.5){vec2 cu=q/vec2(CA,1.)/max(sa/CA,1.)*.5+.5;if(MI>.5)cu.x=1.-cu.x;col=mix(col,texture(C,cu).rgb,CM*CM);}
+ // The source sits in a window like a small monitor in the camera's shot: inside it the source
+ // replaces the loop by Source strength, outside it the feedback is untouched and keeps going.
+ if(HC>.5){vec2 cu=q/vec2(CA,1.)/max(sa/CA,1.)/SZ*.5+.5;if(MI>.5)cu.x=1.-cu.x;
+  vec3 cc=texture(C,cu).rgb;vec2 e=smoothstep(0.,.015,cu)*smoothstep(1.,.985,cu);float m=e.x*e.y*CM;
+  if(KY>0.)m*=smoothstep(KY,KY+.08,dot(cc,vec3(.299,.587,.114)));
+  col=mix(col,cc,m);}
  float lw=(1.2+L*4.)*2./R.y;
  vec3 ink=hue(vec3(1.,.35,.6),T*.4);
  if(SH>.5&&SH<1.5){float a=atan(q.y,q.x)/6.2831853+.5;float w=texture(W,vec2(a,.5)).r;float r=.3+BS*.25+w*WA*.35;col+=ink*smoothstep(lw,0.,abs(length(q)-r))*(.5+L);}
@@ -383,8 +390,9 @@ async function startCam(){
  const fm=(s.getVideoTracks()[0].getSettings()||{}).facingMode;
  camMirror=fm==='environment'?0:1;
  await startVideo();$('camBtn').classList.add('on');
+ seedOff();
  if(s.getAudioTracks().length){useMic(s);say('Camera and microphone live. Front/back switches cameras.')}
- else say('Camera live, microphone unavailable. Raise Camera mix to see more of it.');
+ else say('Camera live, microphone unavailable. Source size and strength set how much of it feeds the loop.');
 }
 $('camBtn').onclick=async()=>{
  if(hasCam&&vid.srcObject){stopCam();if(mode==='mic'){stopAudio();setMode('demo')}return}
@@ -394,6 +402,7 @@ $('flipBtn').onclick=async()=>{
  S.facing=S.facing==='user'?'environment':'user';save();
  try{await startCam()}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
 };
+function seedOff(){if(S.shape){S.shape=0;sync();save()}}
 function unmuteVideo(){
  vid.muted=false;
  vid.play().catch(()=>{vid.muted=true;vid.play();needTap=true;say('Tap the picture to turn on the sound')});
@@ -406,7 +415,7 @@ $('vidIn').onchange=async e=>{
  e.target.value='';needTap=false;
  stopCam();stopAudio();
  vid.src=URL.createObjectURL(f);camMirror=0;vidChan=null;
- $('srcVid').hidden=false;setMode('video');
+ $('srcVid').hidden=false;setMode('video');seedOff();
  vid.muted=false;
  try{await startVideo()}catch(err){
   vid.muted=true;try{await startVideo();needTap=true}catch(e2){say('Could not play that video');return}
@@ -470,7 +479,7 @@ function frame(now){
  gl.uniform1f(u.D,S.decay);gl.uniform1f(u.K,S.kal);gl.uniform1f(u.M,S.mirror);
  gl.uniform1f(u.X,S.chroma);gl.uniform1f(u.B,S.blur);gl.uniform1f(u.Q,S.con);
  gl.uniform1f(u.T,t);gl.uniform1f(u.L,level);gl.uniform1f(u.BS,bass);
- gl.uniform1f(u.CM,S.cam);gl.uniform1f(u.HC,hasCam);gl.uniform1f(u.CA,camAspect);gl.uniform1f(u.MI,camMirror);
+ gl.uniform1f(u.CM,S.cam);gl.uniform1f(u.HC,hasCam);gl.uniform1f(u.CA,camAspect);gl.uniform1f(u.MI,camMirror);gl.uniform1f(u.SZ,S.csize);gl.uniform1f(u.KY,S.ckey);
  gl.uniform1f(u.WA,S.wave);gl.uniform1f(u.SH,S.shape);
  gl.uniform2f(u.PT,ptr.x,ptr.y);gl.uniform1f(u.PD,ptr.down);
  // Latency hack 6: run the loop several times per display frame, like an analog loop that
