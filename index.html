@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feedback loop visualizer</title>
+<meta name="claude:search" content="A full-screen video feedback visualizer that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from an audio file, microphone or a built-in demo signal, and can mix in a webcam or video file. A side panel holds presets and sliders for zoom, rotation, color decay, contrast and loop speed, plus a live latency readout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120a16;--panel:rgba(26,15,31,.86);--ink:#f6eef8;--dim:#b9a7c4;--acc:#ff8fa3;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:crosshair}
+#hud{position:fixed;left:12px;top:10px;font:13px/1.4 "Space Grotesk",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre}
+#panel{position:fixed;right:0;top:0;bottom:0;width:320px;background:var(--panel);backdrop-filter:blur(10px);border-left:1px solid var(--line);overflow-y:auto;padding:16px 16px 24px;transition:transform .2s}
+#panel.hide{transform:translateX(100%)}
+h1{font-size:22px;line-height:1.1;margin:0 0 4px;font-weight:700}
+p.sub{margin:0 0 12px;color:var(--dim);font-size:13px}
+h2{font-size:13px;font-weight:500;color:var(--dim);margin:16px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button,select{font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-height:38px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.14)}
+button.on{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label.s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;font-size:13px;margin:6px 0}
+label.s span:last-of-type{color:var(--dim);font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:22px;margin:0}
+#status{font-size:13px;color:var(--acc);min-height:1.4em;margin-top:8px}
+#toggle{position:fixed;right:12px;bottom:12px;z-index:2;background:var(--panel)}
+#panel:not(.hide)~#toggle{right:332px}
+.keys{font-size:12px;color:var(--dim);margin-top:14px}
+@media(max-width:600px){#panel{width:100%;top:auto;height:55vh;border-left:0;border-top:1px solid var(--line)}#panel.hide{transform:translateY(100%)}#panel:not(.hide)~#toggle{right:12px;bottom:calc(55vh + 8px)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+<aside id="panel">
+  <h1>Feedback loop</h1>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop.</p>
+  <h2>Presets</h2>
+  <div class="row" id="presets"></div>
+  <h2>Sound source</h2>
+  <div class="row">
+    <button id="srcDemo" class="on">Demo signal</button>
+    <button id="srcVid" hidden>Video's sound</button>
+    <button id="srcFile">Audio file…</button>
+    <button id="srcMic">Microphone</button>
+  </div>
+  <h2>Picture source</h2>
+  <div class="row">
+    <button id="camBtn">Camera</button>
+    <button id="flipBtn">Front/back</button>
+    <button id="vidBtn">Video file…</button>
+    <select id="shape" aria-label="Seed shape"><option value="1">Seed: ring</option><option value="2">Seed: scope line</option><option value="0">Seed: none</option></select>
+  </div>
+  <div id="status"></div>
+  <h2>Loop</h2>
+  <div id="sliders"></div>
+  <div class="row" style="margin-top:10px">
+    <button id="mirror">Mirror</button>
+    <button id="rand">Randomize</button>
+    <button id="clear">Clear</button>
+    <button id="fs">Fullscreen</button>
+  </div>
+  <p class="keys">Keys: 1–6 presets, space randomize, C clear, F fullscreen, H hide panel.</p>
+  <input type="file" id="fileIn" accept="audio/*" hidden>
+  <input type="file" id="vidIn" accept="video/*" hidden>
+</aside>
+<button id="toggle">Panel</button>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('c'),hud=$('hud'),status=$('status');
+const say=t=>{status.textContent=t};
+
+// ---------- parameters ----------
+const P=[
+ ['zoom','Zoom per pass',.9,1.15,.001,1.03],
+ ['rot','Rotate per pass',-.2,.2,.001,.02],
+ ['sx','Drift x',-.3,.3,.001,0],
+ ['sy','Drift y',-.3,.3,.001,0],
+ ['kal','Kaleidoscope slices',0,12,1,0],
+ ['hue','Hue shift per pass',0,.3,.001,.03],
+ ['decay','Persistence',.8,1,.001,.965],
+ ['con','Contrast (CRT curve)',.8,1.7,.01,1.15],
+ ['chroma','Chroma fringe',0,.03,.0005,.006],
+ ['blur','Lens blur',0,2,.05,.5],
+ ['steps','Loop passes per frame',1,8,1,2],
+ ['wave','Seed size',0,1,.01,.5],
+ ['react','Audio drives motion',0,2,.01,1],
+ ['cam','Camera mix',0,1,.01,.5],
+ ['look','Lookahead ms (file)',0,80,1,25],
+ ['res','Render scale',.3,1,.05,.75]
+];
+const S={mirror:0,shape:1};
+P.forEach(p=>S[p[0]]=p[5]);
+const PRESETS={
+ 'Tunnel':{zoom:1.03,rot:.02,sx:0,sy:0,kal:0,hue:.03,decay:.965,con:1.15,chroma:.006,blur:.5,mirror:0,shape:1},
+ 'Droste spiral':{zoom:1.06,rot:.11,sx:0,sy:0,kal:0,hue:.015,decay:.975,con:1.3,chroma:.004,blur:.3,mirror:0,shape:1},
+ 'Kaleido':{zoom:1.02,rot:.035,sx:.01,sy:0,kal:6,hue:.05,decay:.96,con:1.2,chroma:.008,blur:.4,mirror:0,shape:2},
+ 'Mirror bloom':{zoom:1.015,rot:-.015,sx:0,sy:.012,kal:0,hue:.02,decay:.97,con:1.25,chroma:.01,blur:.8,mirror:1,shape:1},
+ 'Camera at monitor':{zoom:1.012,rot:.006,sx:.004,sy:.002,kal:0,hue:.008,decay:.985,con:1.45,chroma:.003,blur:.6,mirror:0,shape:1,cam:.6},
+ 'Fractal fern':{zoom:.92,rot:.2,sx:.06,sy:.04,kal:0,hue:.07,decay:.95,con:1.4,chroma:.012,blur:.2,mirror:1,shape:1}
+};
+try{Object.assign(S,JSON.parse(localStorage.getItem('fbviz')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('fbviz',JSON.stringify(S))}catch(e){}};
+
+const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
+$('sliders').innerHTML=P.map(([k,l,mn,mx,st])=>`<label class="s"><span>${l}</span><span id="v_${k}"></span><input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${st}"></label>`).join('');
+$('presets').innerHTML=Object.keys(PRESETS).map((n,i)=>`<button data-p="${n}">${n}</button>`).join('');
+function sync(){
+ P.forEach(([k,,,,st])=>{$('r_'+k).value=S[k];$('v_'+k).textContent=fmt(S[k],st)});
+ $('mirror').classList.toggle('on',!!S.mirror);$('shape').value=String(S.shape);
+}
+P.forEach(([k,,,,st])=>$('r_'+k).addEventListener('input',e=>{S[k]=+e.target.value;$('v_'+k).textContent=fmt(S[k],st);if(k==='res')resize();save()}));
+$('presets').addEventListener('click',e=>{const n=e.target.dataset.p;if(n)applyPreset(n)});
+function applyPreset(n){Object.assign(S,PRESETS[n]);sync();save();say(n)}
+$('mirror').onclick=()=>{S.mirror=S.mirror?0:1;sync();save()};
+$('shape').onchange=e=>{S.shape=+e.target.value;save()};
+function randomize(){
+ const r=(a,b)=>a+Math.random()*(b-a);
+ Object.assign(S,{zoom:r(.96,1.1),rot:r(-.15,.15),sx:r(-.03,.03),sy:r(-.03,.03),kal:Math.random()<.5?0:Math.floor(r(2,9)),hue:r(0,.1),decay:r(.94,.985),con:r(1.05,1.5),chroma:r(0,.015),blur:r(0,1),mirror:Math.random()<.3?1:0});
+ sync();save();say('Randomized');
+}
+$('rand').onclick=randomize;
+$('clear').onclick=()=>clearFB();
+$('fs').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>say('Fullscreen not allowed here'))};
+$('toggle').onclick=()=>$('panel').classList.toggle('hide');
+addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+ const k=e.key.toLowerCase(),names=Object.keys(PRESETS);
+ if(k>='1'&&k<='9'&&names[+k-1])applyPreset(names[+k-1]);
+ else if(k===' '){e.preventDefault();randomize()}
+ else if(k==='c')clearFB();
+ else if(k==='f')$('fs').click();
+ else if(k==='h')$('toggle').click();
+});
+sync();
+
+// ---------- WebGL ----------
+// Latency hack 1: desynchronized canvas lets the browser skip the compositor queue where supported.
+const gl=cv.getContext('webgl2',{desynchronized:true,alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
+if(!gl){hud.textContent='WebGL2 is not available in this browser.';throw new Error('no webgl2')}
+const half=!!gl.getExtension('EXT_color_buffer_float')||!!gl.getExtension('EXT_color_buffer_half_float');
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const FB=`#version 300 es
+precision highp float;
+uniform sampler2D P,W,C;
+uniform vec2 R,S,PT;
+uniform float Z,A,H,D,K,M,X,B,T,L,Q,CM,HC,WA,SH,PD,CA,BS,MI;
+out vec4 o;
+vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
+vec3 tap(vec2 p){vec2 u=p/vec2(R.x/R.y,1.)*.5+.5;vec2 e=step(vec2(0),u)*step(u,vec2(1));return texture(P,u).rgb*e.x*e.y;}
+void main(){
+ float sa=R.x/R.y;
+ vec2 q=(gl_FragCoord.xy/R*2.-1.)*vec2(sa,1.);
+ vec2 p=q;
+ if(K>1.5){float s=6.2831853/K;float a=atan(p.y,p.x);a=mod(a,s);a=abs(a-.5*s);p=length(p)*vec2(cos(a),sin(a));}
+ if(M>.5)p.x=abs(p.x);
+ float c=cos(A),s=sin(A);p=mat2(c,s,-s,c)*p/Z+S;
+ vec3 col=vec3(tap(p*(1.+X)).r,tap(p).g,tap(p*(1.-X)).b);
+ if(B>0.){float d=B*2./R.y;vec3 bl=tap(p+vec2(d,0))+tap(p-vec2(d,0))+tap(p+vec2(0,d))+tap(p-vec2(0,d));col=mix(col,bl*.25,.5);}
+ col=hue(col,H);
+ col=clamp(col,0.,1.);col=mix(col,col*col*(3.-2.*col),Q-1.);
+ col=mix(vec3(dot(col,vec3(.299,.587,.114))),col,1.06);
+ col=clamp(col*D-(1.-D)*.35,0.,1.);
+ if(HC>.5){vec2 cu=q/vec2(CA,1.)/max(sa/CA,1.)*.5+.5;if(MI>.5)cu.x=1.-cu.x;col=mix(col,texture(C,cu).rgb,CM*CM);}
+ float lw=(1.2+L*4.)*2./R.y;
+ vec3 ink=hue(vec3(1.,.35,.6),T*.4);
+ if(SH>.5&&SH<1.5){float a=atan(q.y,q.x)/6.2831853+.5;float w=texture(W,vec2(a,.5)).r;float r=.3+BS*.25+w*WA*.35;col+=ink*smoothstep(lw,0.,abs(length(q)-r))*(.5+L);}
+ if(SH>1.5){float w=texture(W,vec2(q.x/sa*.5+.5,.5)).r;col+=ink*smoothstep(lw,0.,abs(q.y-w*WA*.7))*(.5+L);}
+ col+=hue(vec3(.3,.85,1.),T)*smoothstep(.05,0.,length(q-PT))*PD;
+ o=vec4(col,1.);
+}`;
+const DS=`#version 300 es
+precision highp float;
+uniform sampler2D P;uniform vec2 R;out vec4 o;
+void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=texture(P,u).rgb;float v=1.-.35*dot(u-.5,u-.5)*2.;o=vec4(pow(c,vec3(.9))*v,1.);}`;
+function prog(fs){
+ const p=gl.createProgram();
+ for(const [t,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}
+ gl.linkProgram(p);
+ const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+ for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}
+ return {p,u};
+}
+const fbP=prog(FB),dsP=prog(DS);
+gl.bindVertexArray(gl.createVertexArray());
+function tex(fmt,w,h,type,ifmt,filter){
+ const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ if(w)gl.texImage2D(gl.TEXTURE_2D,0,ifmt,w,h,0,fmt,type,null);
+ return t;
+}
+let W=0,H=0,ping=[],cur=0;
+function resize(){
+ const dpr=Math.min(devicePixelRatio||1,2)*S.res;
+ const w=Math.max(64,Math.round(innerWidth*dpr)),h=Math.max(64,Math.round(innerHeight*dpr));
+ if(w===W&&h===H)return;
+ W=cv.width=w;H=cv.height=h;
+ ping.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});
+ ping=[0,1].map(()=>{
+  const t=half?tex(gl.RGBA,w,h,gl.HALF_FLOAT,gl.RGBA16F,gl.LINEAR):tex(gl.RGBA,w,h,gl.UNSIGNED_BYTE,gl.RGBA8,gl.LINEAR);
+  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+  return {t,f};
+ });
+ clearFB();
+}
+function clearFB(){ping.forEach(p=>{gl.bindFramebuffer(gl.FRAMEBUFFER,p.f);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)})}
+addEventListener('resize',resize);
+const N=512,wbuf=new Float32Array(N);
+const waveT=tex(gl.RED,0,0,0,0,gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.R16F,N,1,0,gl.RED,gl.FLOAT,wbuf);
+const camT=tex(gl.RGBA,0,0,0,0,gl.LINEAR);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+resize();
+
+// ---------- pointer (raw updates, coalesced) ----------
+const ptr={x:9,y:9,down:0};
+function onPtr(e){
+ const r=cv.getBoundingClientRect(),sa=r.width/r.height;
+ ptr.x=((e.clientX-r.left)/r.width*2-1)*sa;ptr.y=-((e.clientY-r.top)/r.height*2-1);
+}
+cv.addEventListener('pointerdown',e=>{ptr.down=1;onPtr(e);cv.setPointerCapture(e.pointerId)});
+addEventListener('pointerup',()=>ptr.down=0);addEventListener('pointercancel',()=>ptr.down=0);
+cv.addEventListener('onpointerrawupdate' in window?'pointerrawupdate':'pointermove',onPtr);
+
+// ---------- audio ----------
+let actx=null,mode='demo',an=null,buf=null,chan=null,startAt=0,srcNode=null,micStream=null;
+let vidChan=null,vidRate=48000,vidSrc=null,vidAn=null;
+let level=0,bass=0,lp=0;
+function ctx(){
+ // Latency hack 2: ask for the smallest output buffer the hardware allows.
+ if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});
+ if(actx.state==='suspended')actx.resume();
+ return actx;
+}
+const MODEB={demo:'srcDemo',video:'srcVid',file:'srcFile',mic:'srcMic'};
+function setMode(m){
+ mode=m;Object.values(MODEB).forEach(id=>$(id).classList.remove('on'));$(MODEB[m]).classList.add('on');
+ // The loaded video is heard only while its own sound drives the picture.
+ if(!vid.srcObject&&vid.src)vid.muted=m!=='video';
+}
+function stopAudio(){try{srcNode&&srcNode.stop()}catch(e){}srcNode=null;if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}}
+// Mix any AudioBuffer to one mono array so the render loop can index raw samples directly.
+function mono(b){const m=new Float32Array(b.length);for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let i=0;i<d.length;i++)m[i]+=d[i]/b.numberOfChannels}return m}
+$('srcDemo').onclick=()=>{stopAudio();setMode('demo');say('Demo signal (silent, generated in the page)')};
+$('srcVid').onclick=()=>{ctx();stopAudio();setMode('video');unmuteVideo();say("Using the video's own sound")};
+$('srcFile').onclick=()=>{ctx();$('fileIn').click()};
+$('fileIn').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ say('Decoding '+f.name+'…');
+ try{
+  const c=ctx();buf=await c.decodeAudioData(await f.arrayBuffer());chan=mono(buf);
+  stopAudio();
+  srcNode=c.createBufferSource();srcNode.buffer=buf;srcNode.loop=true;srcNode.connect(c.destination);
+  startAt=c.currentTime+.05;srcNode.start(startAt);
+  setMode('file');say('Playing '+f.name+' (looping)');
+ }catch(err){say('Could not decode that file')}
+ e.target.value='';
+};
+// Latency hack 3: switch off echo cancel / noise suppression / AGC, which each add buffering.
+const MIC={echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0};
+function useMic(s){
+ const c=ctx();
+ micStream=new MediaStream(s.getAudioTracks());
+ an=c.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=0;
+ c.createMediaStreamSource(micStream).connect(an);
+ setMode('mic');
+}
+$('srcMic').onclick=async()=>{
+ ctx();
+ try{const s=await getMedia('audio',{audio:MIC});stopAudio();useMic(s);say('Microphone live')}
+ catch(err){say(blockedMsg('Microphone',err));console.warn(err)}
+};
+// Ask for a device, retrying with plain constraints, and explain the real reason if it fails.
+async function getMedia(kind,c){
+ const md=navigator.mediaDevices;
+ if(!md||!md.getUserMedia)throw {name:window.isSecureContext?'NoAPI':'Insecure'};
+ try{return await md.getUserMedia(c)}
+ catch(e){
+  if(e.name==='OverconstrainedError'||e.name==='NotReadableError'||e.name==='AbortError'||e.name==='TypeError'){
+   try{return await md.getUserMedia({[kind]:true})}catch(e2){throw e2}
+  }
+  throw e;
+ }
+}
+function blockedMsg(w,err){
+ const n=err&&err.name||'',lw=w.toLowerCase();
+ let inFrame=false;try{inFrame=window.top!==window}catch(e){inFrame=true}
+ const tip={
+  Insecure:`${w} needs a secure page. This browser treats file:// as insecure (Safari and Firefox do). Open it in Chrome or Edge, or serve it from localhost.`,
+  NoAPI:`This browser exposes no ${lw} API here.`,
+  NotAllowedError:inFrame?`${w} is blocked by the embedding page (the claude.ai viewer does this). Open the downloaded HTML file directly.`:`${w} permission was denied. Click the camera/lock icon left of the address bar, set ${w} to Allow, and reload. On a Mac also check System Settings → Privacy & Security → ${w} for your browser.`,
+  SecurityError:`${w} is blocked for this page (often file:// in Safari/Firefox). Use Chrome or serve it from localhost.`,
+  NotFoundError:`No ${lw} was found. Check it is plugged in and enabled.`,
+  NotReadableError:`The ${lw} is in use by another app (Zoom, Teams, OBS, another tab). Close it and try again.`
+ }[n];
+ return (tip||`${w} failed: ${n||err}.`)+(n?` [${n}]`:'');
+}
+
+function readWave(now){
+ if(mode==='file'&&chan&&actx){
+  // Latency hack 4: no analyser at all. Index the decoded samples at the moment they will be
+  // audible, plus a lookahead that cancels the display pipeline delay. Latency can go negative.
+  let t;
+  if(actx.getOutputTimestamp){const ts=actx.getOutputTimestamp();t=ts.contextTime+(now-ts.performanceTime)/1000}
+  else t=actx.currentTime-(actx.outputLatency||actx.baseLatency||0);
+  t+=S.look/1000;
+  let pos=Math.floor((t-startAt)*buf.sampleRate)-N;
+  const L=chan.length;
+  for(let i=0;i<N;i++){let j=(pos+i)%L;if(j<0)j+=L;wbuf[i]=chan[j]}
+ }else if(mode==='video'&&vidChan){
+  // Same trick for a video file: its soundtrack is decoded up front and read at the video's
+  // playhead, so the picture reacts to the sound you are hearing, minus display delay.
+  const t=vid.currentTime-(actx&&actx.outputLatency||0)+S.look/1000;
+  const L=vidChan.length;let pos=Math.floor(t*vidRate)-N;
+  for(let i=0;i<N;i++){let j=(pos+i)%L;if(j<0)j+=L;wbuf[i]=vidChan[j]}
+ }else if((mode==='mic'&&an)||(mode==='video'&&vidAn)){
+  const A=mode==='mic'?an:vidAn;
+  const tmp=readWave.tmp||(readWave.tmp=new Float32Array(1024));
+  A.getFloatTimeDomainData(tmp);
+  wbuf.set(tmp.subarray(1024-N));
+ }else{
+  const t=now/1000,ph=(t*2)%1,env=Math.exp(-ph*7),tau=6.2831853;
+  for(let i=0;i<N;i++){const x=i/N;wbuf[i]=Math.sin(x*tau*3+t*1.7)*.35+Math.sin(x*tau*8-t*3.1)*.3*env+Math.sin(x*tau*19+t*.7)*.08+Math.sin(x*tau)*.5*env}
+ }
+ // Features from raw samples (no FFT window): RMS and a one-pole low-pass for "bass".
+ let s=0,b=0;
+ for(let i=0;i<N;i++){const v=wbuf[i];s+=v*v;lp+=(v-lp)*.02;b+=lp*lp}
+ const rms=Math.min(1,Math.sqrt(s/N)*3),bb=Math.min(1,Math.sqrt(b/N)*6);
+ // Instant attack, slower release: reacting never waits, only the fall-off is smoothed.
+ level=rms>level?rms:level*.88+rms*.12;
+ bass=bb>bass?bb:bass*.85+bb*.15;
+}
+
+// ---------- video ----------
+// iOS needs the video in the page, inline and muted before it will hand frames to WebGL.
+const vid=document.createElement('video');
+vid.muted=true;vid.playsInline=true;vid.loop=true;vid.setAttribute('playsinline','');vid.setAttribute('muted','');
+vid.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0';
+document.body.appendChild(vid);
+let hasCam=0,camAspect=4/3,newFrame=false,camMirror=1,needTap=false;
+S.facing=S.facing||'user';
+function watchFrames(){
+ // Latency hack 5: upload a camera frame the moment the decoder delivers it.
+ if(vid.requestVideoFrameCallback){const cb=()=>{newFrame=true;vid.requestVideoFrameCallback(cb)};vid.requestVideoFrameCallback(cb)}
+}
+async function startVideo(){await vid.play();camAspect=(vid.videoWidth||4)/(vid.videoHeight||3);hasCam=1;watchFrames()}
+function stopCam(){if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null}hasCam=0;$('camBtn').classList.remove('on')}
+async function startCam(){
+ ctx();
+ const v={facingMode:S.facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:120}};
+ let s;
+ stopCam();stopAudio();$('srcVid').hidden=true;vidChan=null;vid.removeAttribute('src');
+ // Camera and mic in one request, so a phone asks once; fall back to picture only.
+ try{s=await navigator.mediaDevices.getUserMedia({video:v,audio:MIC})}
+ catch(e){s=await getMedia('video',{video:v})}
+ vid.srcObject=s;vid.muted=true;
+ const fm=(s.getVideoTracks()[0].getSettings()||{}).facingMode;
+ camMirror=fm==='environment'?0:1;
+ await startVideo();$('camBtn').classList.add('on');
+ if(s.getAudioTracks().length){useMic(s);say('Camera and microphone live. Front/back switches cameras.')}
+ else say('Camera live, microphone unavailable. Raise Camera mix to see more of it.');
+}
+$('camBtn').onclick=async()=>{
+ if(hasCam&&vid.srcObject){stopCam();if(mode==='mic'){stopAudio();setMode('demo')}return}
+ try{await startCam()}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
+};
+$('flipBtn').onclick=async()=>{
+ S.facing=S.facing==='user'?'environment':'user';save();
+ try{await startCam()}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
+};
+function unmuteVideo(){
+ vid.muted=false;
+ vid.play().catch(()=>{vid.muted=true;vid.play();needTap=true;say('Tap the picture to turn on the sound')});
+}
+// Phones only allow sound after a tap: the first tap on the picture unlocks it.
+cv.addEventListener('pointerdown',()=>{ctx();if(needTap&&mode==='video'){needTap=false;unmuteVideo()}});
+$('vidBtn').onclick=()=>{ctx();$('vidIn').click()};
+$('vidIn').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ e.target.value='';needTap=false;
+ stopCam();stopAudio();
+ vid.src=URL.createObjectURL(f);camMirror=0;vidChan=null;
+ $('srcVid').hidden=false;setMode('video');
+ vid.muted=false;
+ try{await startVideo()}catch(err){
+  vid.muted=true;try{await startVideo();needTap=true}catch(e2){say('Could not play that video');return}
+ }
+ say(needTap?'Tap the picture to turn on the sound':'Video '+f.name+' with its own sound');
+ // Decode the soundtrack so the picture can read samples ahead of time. Big files
+ // or formats the decoder rejects fall back to a live analyser on the video element.
+ const c=ctx();
+ try{
+  if(f.size>250e6)throw 0;
+  const b=await c.decodeAudioData(await f.arrayBuffer());
+  vidChan=mono(b);vidRate=b.sampleRate;
+ }catch(err){
+  try{
+   if(!vidSrc){vidSrc=c.createMediaElementSource(vid);vidAn=c.createAnalyser();vidAn.fftSize=1024;vidAn.smoothingTimeConstant=0;vidSrc.connect(vidAn);vidSrc.connect(c.destination)}
+  }catch(e2){}
+ }
+};
+
+// ---------- loop ----------
+let last=performance.now(),ft=16.7;
+function frame(now){
+ requestAnimationFrame(frame);
+ const dt=now-last;last=now;if(dt>0&&dt<200)ft=ft*.92+dt*.08;
+ readWave(performance.now());
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,waveT);
+ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,1,gl.RED,gl.FLOAT,wbuf);
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,camT);
+ if(hasCam&&vid.readyState>=2&&(newFrame||!vid.requestVideoFrameCallback)){
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vid);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);newFrame=false;
+ }
+ const u=fbP.u,t=now/1000,steps=S.steps|0,r=S.react;
+ gl.useProgram(fbP.p);gl.viewport(0,0,W,H);
+ gl.uniform1i(u.P,0);gl.uniform1i(u.W,1);gl.uniform1i(u.C,2);
+ gl.uniform2f(u.R,W,H);
+ gl.uniform1f(u.Z,S.zoom+bass*r*.06);
+ gl.uniform1f(u.A,S.rot*(1+level*r*.8));
+ gl.uniform2f(u.S,S.sx,S.sy);
+ gl.uniform1f(u.H,S.hue+level*r*.05);
+ gl.uniform1f(u.D,S.decay);gl.uniform1f(u.K,S.kal);gl.uniform1f(u.M,S.mirror);
+ gl.uniform1f(u.X,S.chroma);gl.uniform1f(u.B,S.blur);gl.uniform1f(u.Q,S.con);
+ gl.uniform1f(u.T,t);gl.uniform1f(u.L,level);gl.uniform1f(u.BS,bass);
+ gl.uniform1f(u.CM,S.cam);gl.uniform1f(u.HC,hasCam);gl.uniform1f(u.CA,camAspect);gl.uniform1f(u.MI,camMirror);
+ gl.uniform1f(u.WA,S.wave);gl.uniform1f(u.SH,S.shape);
+ gl.uniform2f(u.PT,ptr.x,ptr.y);gl.uniform1f(u.PD,ptr.down);
+ // Latency hack 6: run the loop several times per display frame, like an analog loop that
+ // recirculates far faster than the screen refresh.
+ for(let i=0;i<steps;i++){
+  const src=ping[cur],dst=ping[1-cur];
+  gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src.t);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  cur=1-cur;
+ }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ gl.useProgram(dsP.p);gl.uniform1i(dsP.u.P,0);gl.uniform2f(dsP.u.R,W,H);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ping[cur].t);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ if((frame.n=(frame.n||0)+1)%10===0)drawHud();
+}
+function drawHud(){
+ const fps=1000/ft,disp=ft*1.5;
+ let line;
+ if(mode==='file'&&actx){
+  const off=disp-S.look;
+  line=`Sound→light offset ≈ ${off>=0?'+':''}${off.toFixed(0)} ms (output ${(1000*(actx.outputLatency||0)).toFixed(0)} ms already compensated)`;
+ }else if(mode==='video'){
+  line=vidChan?`Video sound read ahead from its soundtrack, offset ≈ ${(disp-S.look).toFixed(0)} ms`:`Video sound via live analyser, display ${disp.toFixed(0)} ms`;
+ }else if(mode==='mic'&&actx){
+  const inp=1000*(actx.baseLatency||0)+1000*128/actx.sampleRate;
+  line=`Mic→light ≈ ${(inp+disp).toFixed(0)} ms + mic driver (audio ${inp.toFixed(1)} ms, display ${disp.toFixed(0)} ms)`;
+ }else line=`Demo signal: generated per frame, display ${disp.toFixed(0)} ms`;
+ hud.textContent=`${fps.toFixed(0)} fps · ${W}×${H} · ${S.steps|0} passes/frame${half?'':' · 8-bit'}\n${line}`;
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
