@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Feedback loop visualizer</title>
-<meta name="claude:search" content="A full-screen video feedback visualizer that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from an audio file, microphone or a built-in demo signal, and can mix in a webcam or video file. A side panel holds presets and sliders for zoom, rotation, color decay, contrast and loop speed, plus a live latency readout.">
+<meta name="claude:search" content="A full-screen video feedback visualizer that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from an audio file, microphone or a built-in demo signal, and can mix in a webcam or video file. Up to three virtual cameras can view the loop at different angles to build fractal spirals and triangles, and audio can move the sliders. A side panel holds presets and sliders plus a live latency readout.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -59,12 +59,13 @@ input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:22p
   <h2>Loop</h2>
   <div id="sliders"></div>
   <div class="row" style="margin-top:10px">
+    <button id="drive">Audio moves sliders</button>
     <button id="mirror">Mirror</button>
     <button id="rand">Randomize</button>
     <button id="clear">Clear</button>
     <button id="fs">Fullscreen</button>
   </div>
-  <p class="keys">Keys: 1–6 presets, space randomize, C clear, F fullscreen, H hide panel.</p>
+  <p class="keys">Keys: 1–9 presets, space randomize, C clear, F fullscreen, H hide panel.</p>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
 </aside>
@@ -78,9 +79,12 @@ const say=t=>{status.textContent=t};
 // ---------- parameters ----------
 const P=[
  ['zoom','Zoom per pass',.9,1.15,.001,1.03],
- ['rot','Rotate per pass',-.2,.2,.001,.02],
+ ['rot','Rotate per pass',-.6,.6,.001,.02],
  ['sx','Drift x',-.3,.3,.001,0],
  ['sy','Drift y',-.3,.3,.001,0],
+ ['views','Camera views',1,3,1,1],
+ ['spread','View angle spread',-1.2,1.2,.005,.35],
+ ['off','View offset',0,.9,.005,.4],
  ['kal','Kaleidoscope slices',0,12,1,0],
  ['hue','Hue shift per pass',0,.3,.001,.03],
  ['decay','Persistence',.8,1,.001,.965],
@@ -102,6 +106,9 @@ const PRESETS={
  'Kaleido':{zoom:1.02,rot:.035,sx:.01,sy:0,kal:6,hue:.05,decay:.96,con:1.2,chroma:.008,blur:.4,mirror:0,shape:2},
  'Mirror bloom':{zoom:1.015,rot:-.015,sx:0,sy:.012,kal:0,hue:.02,decay:.97,con:1.25,chroma:.01,blur:.8,mirror:1,shape:1},
  'Camera at monitor':{zoom:1.012,rot:.006,sx:.004,sy:.002,kal:0,hue:.008,decay:.985,con:1.45,chroma:.003,blur:.6,mirror:0,shape:1,cam:.6},
+ 'Two-camera loop':{views:2,spread:.3,off:.35,zoom:.7,rot:.1,sx:0,sy:0,kal:0,hue:.03,decay:.97,con:1.3,chroma:.004,blur:0,mirror:0,shape:1,wave:.3},
+ 'Three-camera spiral':{views:3,spread:.45,off:.42,zoom:.56,rot:.22,sx:0,sy:0,kal:0,hue:.04,decay:.97,con:1.3,chroma:.004,blur:0,mirror:0,shape:1,wave:.3},
+ 'Three-camera triangle':{views:3,spread:0,off:.5,zoom:.5,rot:0,sx:0,sy:0,kal:0,hue:.04,decay:.97,con:1.3,chroma:.004,blur:0,mirror:0,shape:1,wave:.3},
  'Fractal fern':{zoom:.92,rot:.2,sx:.06,sy:.04,kal:0,hue:.07,decay:.95,con:1.4,chroma:.012,blur:.2,mirror:1,shape:1}
 };
 try{Object.assign(S,JSON.parse(localStorage.getItem('fbviz')||'{}'))}catch(e){}
@@ -112,12 +119,13 @@ $('sliders').innerHTML=P.map(([k,l,mn,mx,st])=>`<label class="s"><span>${l}</spa
 $('presets').innerHTML=Object.keys(PRESETS).map((n,i)=>`<button data-p="${n}">${n}</button>`).join('');
 function sync(){
  P.forEach(([k,,,,st])=>{$('r_'+k).value=S[k];$('v_'+k).textContent=fmt(S[k],st)});
- $('mirror').classList.toggle('on',!!S.mirror);$('shape').value=String(S.shape);
+ $('mirror').classList.toggle('on',!!S.mirror);$('drive').classList.toggle('on',!!S.drive);$('shape').value=String(S.shape);
 }
 P.forEach(([k,,,,st])=>$('r_'+k).addEventListener('input',e=>{S[k]=+e.target.value;$('v_'+k).textContent=fmt(S[k],st);if(k==='res')resize();save()}));
 $('presets').addEventListener('click',e=>{const n=e.target.dataset.p;if(n)applyPreset(n)});
-function applyPreset(n){Object.assign(S,PRESETS[n]);sync();save();say(n)}
+function applyPreset(n){Object.assign(S,{views:1,wave:.5},PRESETS[n]);sync();save();say(n)}
 $('mirror').onclick=()=>{S.mirror=S.mirror?0:1;sync();save()};
+$('drive').onclick=()=>{S.drive=S.drive?0:1;sync();save();say(S.drive?'Audio now moves zoom, rotation, drift and the camera views':'Sliders back to your settings')};
 $('shape').onchange=e=>{S.shape=+e.target.value;save()};
 function randomize(){
  const r=(a,b)=>a+Math.random()*(b-a);
@@ -150,19 +158,29 @@ const FB=`#version 300 es
 precision highp float;
 uniform sampler2D P,W,C;
 uniform vec2 R,S,PT;
-uniform float Z,A,H,D,K,M,X,B,T,L,Q,CM,HC,WA,SH,PD,CA,BS,MI;
+uniform float Z,A,H,D,K,M,X,B,T,L,Q,CM,HC,WA,SH,PD,CA,BS,MI,V,SP,OF;
 out vec4 o;
 vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
 vec3 tap(vec2 p){vec2 u=p/vec2(R.x/R.y,1.)*.5+.5;vec2 e=step(vec2(0),u)*step(u,vec2(1));return texture(P,u).rgb*e.x*e.y;}
 void main(){
  float sa=R.x/R.y;
  vec2 q=(gl_FragCoord.xy/R*2.-1.)*vec2(sa,1.);
- vec2 p=q;
- if(K>1.5){float s=6.2831853/K;float a=atan(p.y,p.x);a=mod(a,s);a=abs(a-.5*s);p=length(p)*vec2(cos(a),sin(a));}
- if(M>.5)p.x=abs(p.x);
- float c=cos(A),s=sin(A);p=mat2(c,s,-s,c)*p/Z+S;
- vec3 col=vec3(tap(p*(1.+X)).r,tap(p).g,tap(p*(1.-X)).b);
- if(B>0.){float d=B*2./R.y;vec3 bl=tap(p+vec2(d,0))+tap(p-vec2(d,0))+tap(p+vec2(0,d))+tap(p-vec2(0,d));col=mix(col,bl*.25,.5);}
+ vec2 p0=q;
+ if(K>1.5){float s=6.2831853/K;float a=atan(p0.y,p0.x);a=mod(a,s);a=abs(a-.5*s);p0=length(p0)*vec2(cos(a),sin(a));}
+ if(M>.5)p0.x=abs(p0.x);
+ // Each view is one virtual camera looking at the monitor: its own angle and position.
+ // With 2-3 shrunken views the loop becomes an iterated function system: fractal spirals.
+ vec3 col=vec3(0);
+ for(int i=0;i<3;i++){
+  float fi=float(i);if(fi>=V)break;
+  float an=A+(fi-(V-1.)*.5)*SP;
+  float ph=fi*6.2831853/V+1.5707963;
+  vec2 o=V>1.5?OF*vec2(cos(ph),sin(ph)):vec2(0);
+  float c=cos(an),s=sin(an);vec2 p=mat2(c,s,-s,c)*(p0-o)/Z+S;
+  vec3 v=vec3(tap(p*(1.+X)).r,tap(p).g,tap(p*(1.-X)).b);
+  if(B>0.){float d=B*2./R.y;vec3 bl=tap(p+vec2(d,0))+tap(p-vec2(d,0))+tap(p+vec2(0,d))+tap(p-vec2(0,d));v=mix(v,bl*.25,.5);}
+  col=max(col,v);
+ }
  col=hue(col,H);
  col=clamp(col,0.,1.);col=mix(col,col*col*(3.-2.*col),Q-1.);
  col=mix(vec3(dot(col,vec3(.299,.587,.114))),col,1.06);
@@ -408,6 +426,28 @@ $('vidIn').onchange=async e=>{
  }
 };
 
+// ---------- audio-driven parameters ----------
+const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
+const DRIVEN=['zoom','rot','sx','sy','spread','off','hue'];
+const cl=(k,v)=>Math.min(RANGE[k][1],Math.max(RANGE[k][0],v));
+function effective(t){
+ const E=Object.assign({},S),r=S.react;
+ if(S.drive){
+  // Sound pushes the sliders themselves; slow sines pick the direction so drift wanders.
+  E.zoom=S.zoom+bass*r*.08;
+  E.rot=S.rot+level*r*.15*Math.sin(t*.37);
+  E.sx=S.sx+bass*r*.15*Math.sin(t*.71);
+  E.sy=S.sy+bass*r*.15*Math.cos(t*.53);
+  E.spread=S.spread+level*r*.5*Math.sin(t*.29);
+  E.off=S.off+bass*r*.15;
+  E.hue=S.hue+level*r*.05;
+  DRIVEN.forEach(k=>E[k]=cl(k,E[k]));
+  if((frame.n|0)%3===0)DRIVEN.forEach(k=>{const el=$('r_'+k);if(document.activeElement!==el){el.value=E[k];$('v_'+k).textContent=fmt(E[k],RANGE[k][2])}});
+ }else{E.zoom+=bass*r*.06;E.rot*=1+level*r*.8;E.hue+=level*r*.05}
+ return E;
+}
+$('drive').addEventListener('click',()=>{if(!S.drive)sync()});
+
 // ---------- loop ----------
 let last=performance.now(),ft=16.7;
 function frame(now){
@@ -424,10 +464,9 @@ function frame(now){
  gl.useProgram(fbP.p);gl.viewport(0,0,W,H);
  gl.uniform1i(u.P,0);gl.uniform1i(u.W,1);gl.uniform1i(u.C,2);
  gl.uniform2f(u.R,W,H);
- gl.uniform1f(u.Z,S.zoom+bass*r*.06);
- gl.uniform1f(u.A,S.rot*(1+level*r*.8));
- gl.uniform2f(u.S,S.sx,S.sy);
- gl.uniform1f(u.H,S.hue+level*r*.05);
+ const E=effective(t);
+ gl.uniform1f(u.Z,E.zoom);gl.uniform1f(u.A,E.rot);gl.uniform2f(u.S,E.sx,E.sy);gl.uniform1f(u.H,E.hue);
+ gl.uniform1f(u.V,S.views|0);gl.uniform1f(u.SP,E.spread);gl.uniform1f(u.OF,E.off);
  gl.uniform1f(u.D,S.decay);gl.uniform1f(u.K,S.kal);gl.uniform1f(u.M,S.mirror);
  gl.uniform1f(u.X,S.chroma);gl.uniform1f(u.B,S.blur);gl.uniform1f(u.Q,S.con);
  gl.uniform1f(u.T,t);gl.uniform1f(u.L,level);gl.uniform1f(u.BS,bass);
