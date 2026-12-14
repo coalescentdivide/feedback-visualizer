@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Feedback loop visualizer</title>
-<meta name="claude:search" content="A full-screen video feedback visualizer that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from an audio file, microphone or a built-in demo signal, and can mix in a webcam or video file. Up to three virtual camera copies, each with its own scale, angle and position, recurse the image into endless fractal spirals and trees. Any slider can be made audio reactive with its own sensitivity and range. A tabbed side panel holds built-in and saved presets, sources, motion, copies, look and timing settings, plus a live latency readout.">
+<meta name="claude:search" content="A full-screen video feedback visualizer driven only by a camera or video file that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from an audio file, microphone or a built-in demo signal, and can mix in a webcam or video file. Up to three virtual camera copies, each with its own scale, angle and position, recurse the image into endless fractal spirals and trees. Any slider can be made audio reactive with its own sensitivity and range. A tabbed side panel holds built-in and saved presets, sources, motion, copies, look and timing settings, plus a live latency readout.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -97,7 +97,6 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
       <button id="camBtn">Camera</button>
       <button id="flipBtn">Front/back</button>
       <button id="vidBtn">Video file…</button>
-      <select id="shape" aria-label="Seed shape"><option value="1">Seed: ring</option><option value="2">Seed: scope line</option><option value="0">Seed: none</option></select>
     </div>
     <h2>Mixing</h2>
     <div id="g_s"></div>
@@ -147,31 +146,30 @@ const P=[
  ['cam','Source strength',0,1,.01,.85,'s'],
  ['csize','Source size',.15,1,.01,.5,'s'],
  ['ckey','Source key (drop dark parts)',0,.8,.01,0,'s'],
- ['wave','Seed size',0,1,.01,.5,'s'],
  ['steps','Loop passes per frame',1,8,1,2,'t'],
  ['look','Lookahead ms (file)',0,80,1,25,'t'],
  ['res','Render scale',.3,1,.05,.75,'t']
 ];
-const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source and seed'],['t','Timing and quality']];
+const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
 const NOAU=['res','look','views'];
-const S={mirror:0,shape:1,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
+const S={mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
-const BASE={views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,wave:.5,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
+const BASE={views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
 // Recursive copies: each copy is the whole previous frame, shrunk, turned and placed,
 // layered over the source so every change travels down the spiral one level per pass.
-const IFS={blend:1,layer:0,cam:1,csize:1,steps:1,decay:.99,con:1,hue:.01,border:.5,wave:.35,shape:1};
+const IFS={blend:1,layer:0,cam:1,csize:1,steps:1,decay:.99,con:1,hue:.01,border:.5};
 const PRESETS={
  'Endless spiral':{...IFS,views:1,c1s:.84,c1r:.3,c1x:.1,c1y:.04},
  'Twin spiral':{...IFS,views:2,c1s:.55,c1r:.7,c1x:-.5,c1y:0,c2s:.55,c2r:.7,c2x:.5,c2y:0},
  'Spiral tree':{...IFS,views:3,c1s:.58,c1r:.35,c1x:0,c1y:.42,c2s:.42,c2r:-.9,c2x:-.6,c2y:-.4,c3s:.42,c3r:.9,c3x:.6,c3y:-.4},
  'Triangle':{...IFS,views:3,c1s:.5,c1r:0,c1x:0,c1y:.5,c2s:.5,c2r:0,c2x:-.6,c2y:-.45,c3s:.5,c3r:0,c3x:.6,c3y:-.45},
  'Whirlpool':{...IFS,views:2,c1s:.7,c1r:1.1,c1x:-.25,c1y:.1,c2s:.4,c2r:-2.2,c2x:.6,c2y:-.25},
- 'Tunnel':{zoom:1.03,rot:.02,kal:0,hue:.03,decay:.965,con:1.15,chroma:.006,blur:.5,shape:1},
- 'Kaleido':{zoom:1.02,rot:.035,sx:.01,kal:6,hue:.05,decay:.96,con:1.2,chroma:.008,blur:.4,shape:2},
- 'Camera at monitor':{zoom:1.012,rot:.006,sx:.004,sy:.002,hue:.008,decay:.985,con:1.45,chroma:.003,blur:.6,shape:1,cam:.8,csize:.75},
- 'Fractal fern':{zoom:.92,rot:.2,sx:.06,sy:.04,hue:.07,decay:.95,con:1.4,chroma:.012,blur:.2,mirror:1,shape:1}
+ 'Tunnel':{zoom:1.03,rot:.02,kal:0,hue:.03,decay:.965,con:1.15,chroma:.006,blur:.5},
+ 'Kaleido':{zoom:1.02,rot:.035,sx:.01,kal:6,hue:.05,decay:.96,con:1.2,chroma:.008,blur:.4},
+ 'Camera at monitor':{zoom:1.012,rot:.006,sx:.004,sy:.002,hue:.008,decay:.985,con:1.45,chroma:.003,blur:.6,cam:.8,csize:.75},
+ 'Fractal fern':{zoom:.92,rot:.2,sx:.06,sy:.04,hue:.07,decay:.95,con:1.4,chroma:.012,blur:.2,mirror:1}
 };
 try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);if(!S.au||typeof S.au!=='object')S.au={}}catch(e){}
 for(const k in S.au){const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1}
@@ -225,7 +223,7 @@ function sync(){
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('x_'+k).hidden=!on;
   if(a){$('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);Object.keys(AUX).forEach(j=>{$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)})}
  });
- $('mirror').classList.toggle('on',!!S.mirror);$('shape').value=String(S.shape);
+ $('mirror').classList.toggle('on',!!S.mirror);
  $('blend').value=String(S.blend);$('layer').value=String(S.layer);
  copyTabs();
 }
@@ -272,12 +270,10 @@ document.querySelectorAll('.rw').forEach(w=>{
 });
 $('presets').addEventListener('click',e=>{const n=e.target.dataset.p;if(n)applyPreset(n)});
 function applyPreset(n){
- const keep=hasCam?S.shape:null;
- Object.assign(S,BASE,PRESETS[n]);if(keep!==null)S.shape=keep;
+ Object.assign(S,BASE,PRESETS[n]);
  shiftBands();sync();save();say(n);
 }
 $('mirror').onclick=()=>{S.mirror=S.mirror?0:1;sync();save()};
-$('shape').onchange=e=>{S.shape=+e.target.value;save()};
 $('blend').onchange=e=>{S.blend=+e.target.value;save()};
 $('layer').onchange=e=>{S.layer=+e.target.value;save()};
 function randomize(){
@@ -358,6 +354,7 @@ addEventListener('keydown',e=>{
  else if(k==='h')$('toggle').click();
 });
 sync();
+say('Turn on the Camera or load a Video file in the Input tab to start the loop.');
 
 // ---------- WebGL ----------
 // Latency hack 1: desynchronized canvas lets the browser skip the compositor queue where supported.
@@ -368,9 +365,9 @@ const VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
 const FB=`#version 300 es
 precision highp float;
-uniform sampler2D P,W,C;
+uniform sampler2D P,C;
 uniform vec2 R,S,PT;
-uniform float Z,A,H,D,K,M,X,B,T,L,Q,CM,HC,WA,SH,PD,CA,BS,MI,V,SZ,KY,BL,LY,BO;
+uniform float Z,A,H,D,K,M,X,B,T,Q,CM,HC,PD,CA,MI,V,SZ,KY,BL,LY,BO;
 uniform vec4 CV[3];
 out vec4 o;
 vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
@@ -410,10 +407,6 @@ void main(){
   if(BO>0.)col=mix(col,vec3(1),BO*cov*(1.-clamp((d-fw*1.5)/fw,0.,1.)));
  }
  if(LY>.5)col=mix(col,cc,m);
- float lw=(1.2+L*4.)*2./R.y;
- vec3 ink=hue(vec3(1.,.35,.6),T*.4);
- if(SH>.5&&SH<1.5){float a=atan(q.y,q.x)/6.2831853+.5;float w=texture(W,vec2(a,.5)).r;float r=.3+BS*.25+w*WA*.35;col+=ink*smoothstep(lw,0.,abs(length(q)-r))*(.5+L);}
- if(SH>1.5){float w=texture(W,vec2(q.x/sa*.5+.5,.5)).r;col+=ink*smoothstep(lw,0.,abs(q.y-w*WA*.7))*(.5+L);}
  col+=hue(vec3(.3,.85,1.),T)*smoothstep(.05,0.,length(q-PT))*PD;
  o=vec4(col,1.);
 }`;
@@ -455,9 +448,6 @@ function resize(){
 function clearFB(){ping.forEach(p=>{gl.bindFramebuffer(gl.FRAMEBUFFER,p.f);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)})}
 addEventListener('resize',resize);
 const N=512,wbuf=new Float32Array(N);
-const waveT=tex(gl.RED,0,0,0,0,gl.LINEAR);
-gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
-gl.texImage2D(gl.TEXTURE_2D,0,gl.R16F,N,1,0,gl.RED,gl.FLOAT,wbuf);
 const camT=tex(gl.RGBA,0,0,0,0,gl.LINEAR);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
 resize();
@@ -590,6 +580,10 @@ const vid=document.createElement('video');
 vid.muted=true;vid.playsInline=true;vid.loop=true;vid.setAttribute('playsinline','');vid.setAttribute('muted','');
 vid.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0';
 document.body.appendChild(vid);
+// Loop video files without relying on the loop flag alone: some browsers (iOS Safari, files
+// whose audio and video tracks end at different times) stop at the end anyway.
+vid.addEventListener('ended',()=>{if(!vid.srcObject&&vid.src){vid.currentTime=0;vid.play().catch(()=>{})}});
+vid.addEventListener('pause',()=>{if(!vid.srcObject&&vid.src&&vid.duration&&vid.currentTime>=vid.duration-.25){vid.currentTime=0;vid.play().catch(()=>{})}});
 let hasCam=0,camAspect=4/3,newFrame=false,camMirror=1,needTap=false;
 S.facing=S.facing||'user';
 function watchFrames(){
@@ -610,7 +604,6 @@ async function startCam(){
  const fm=(s.getVideoTracks()[0].getSettings()||{}).facingMode;
  camMirror=fm==='environment'?0:1;
  await startVideo();$('camBtn').classList.add('on');
- seedOff();
  if(s.getAudioTracks().length){useMic(s);say('Camera and microphone live. Front/back switches cameras.')}
  else say('Camera live, microphone unavailable. Source size and strength set how much of it feeds the loop.');
 }
@@ -622,7 +615,6 @@ $('flipBtn').onclick=async()=>{
  S.facing=S.facing==='user'?'environment':'user';save();
  try{await startCam()}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
 };
-function seedOff(){if(S.shape){S.shape=0;sync();save()}}
 function unmuteVideo(){
  vid.muted=false;
  vid.play().catch(()=>{vid.muted=true;vid.play();needTap=true;say('Tap the picture to turn on the sound')});
@@ -634,8 +626,9 @@ $('vidIn').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
  e.target.value='';needTap=false;
  stopCam();stopAudio();
- vid.src=URL.createObjectURL(f);camMirror=0;vidChan=null;
- $('srcVid').hidden=false;setMode('video');seedOff();
+ if(vid.src&&vid.src.startsWith('blob:'))URL.revokeObjectURL(vid.src);
+ vid.loop=true;vid.src=URL.createObjectURL(f);camMirror=0;vidChan=null;
+ $('srcVid').hidden=false;setMode('video');
  vid.muted=false;
  try{await startVideo()}catch(err){
   vid.muted=true;try{await startVideo();needTap=true}catch(e2){say('Could not play that video');return}
@@ -693,15 +686,13 @@ function frame(now){
  requestAnimationFrame(frame);
  const dt=now-last;last=now;if(dt>0&&dt<200)ft=ft*.92+dt*.08;
  readWave(performance.now());
- gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,waveT);
- gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,1,gl.RED,gl.FLOAT,wbuf);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,camT);
  if(hasCam&&vid.readyState>=2&&(newFrame||!vid.requestVideoFrameCallback)){
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vid);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);newFrame=false;
  }
  const u=fbP.u,t=now/1000,E=effective(Math.min(.1,Math.max(0,dt/1000))),steps=Math.max(1,Math.round(E.steps));
  gl.useProgram(fbP.p);gl.viewport(0,0,W,H);
- gl.uniform1i(u.P,0);gl.uniform1i(u.W,1);gl.uniform1i(u.C,2);
+ gl.uniform1i(u.P,0);gl.uniform1i(u.C,2);
  gl.uniform2f(u.R,W,H);
  gl.uniform1f(u.Z,E.zoom);gl.uniform1f(u.A,E.rot);gl.uniform2f(u.S,E.sx,E.sy);gl.uniform1f(u.H,E.hue);
  gl.uniform1f(u.V,Math.round(E.views));
@@ -709,10 +700,9 @@ function frame(now){
  gl.uniform4fv(u['CV[0]'],cvA);
  gl.uniform1f(u.D,E.decay);gl.uniform1f(u.K,Math.round(E.kal));gl.uniform1f(u.M,S.mirror);
  gl.uniform1f(u.X,E.chroma);gl.uniform1f(u.B,E.blur);gl.uniform1f(u.Q,E.con);
- gl.uniform1f(u.T,t);gl.uniform1f(u.L,level);gl.uniform1f(u.BS,bass);
+ gl.uniform1f(u.T,t);
  gl.uniform1f(u.CM,E.cam);gl.uniform1f(u.HC,hasCam);gl.uniform1f(u.CA,camAspect);gl.uniform1f(u.MI,camMirror);gl.uniform1f(u.SZ,E.csize);gl.uniform1f(u.KY,E.ckey);
  gl.uniform1f(u.BL,S.blend);gl.uniform1f(u.LY,S.layer);gl.uniform1f(u.BO,E.border);
- gl.uniform1f(u.WA,E.wave);gl.uniform1f(u.SH,S.shape);
  gl.uniform2f(u.PT,ptr.x,ptr.y);gl.uniform1f(u.PD,ptr.down);
  // Latency hack 6: run the loop several times per display frame, like an analog loop that
  // recirculates far faster than the screen refresh.
