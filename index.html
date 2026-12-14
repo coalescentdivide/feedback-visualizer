@@ -11,7 +11,7 @@
 :root{color-scheme:dark;--bg:#120a16;--panel:rgba(26,15,31,.86);--ink:#f6eef8;--dim:#b9a7c4;--acc:#ff8fa3;--line:rgba(255,255,255,.12)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
-canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:crosshair}
+canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:crosshair}
 #hud{position:fixed;left:12px;top:10px;font:13px/1.4 "Space Grotesk",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre}
 #panel{position:fixed;right:0;top:0;bottom:0;width:320px;background:var(--panel);backdrop-filter:blur(10px);border-left:1px solid var(--line);overflow-y:auto;padding:16px 16px 24px;transition:transform .2s}
 #panel.hide{transform:translateX(100%)}
@@ -107,7 +107,12 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
     <div class="seg" id="ctabs" role="tablist" aria-label="Copy"></div>
     <div id="g_c1"></div><div id="g_c2" hidden></div><div id="g_c3" hidden></div>
   </section>
-  <section class="pane" id="t_look" role="tabpanel" hidden><div class="row"><button id="mirror">Mirror</button></div><div id="g_l"></div></section>
+  <section class="pane" id="t_look" role="tabpanel" hidden>
+    <label class="sel">Frame <select id="aspect" aria-label="Frame shape">
+      <option value="auto">Snap to nearest shape</option><option value="fill">Fill the space</option><option value="source">Match the source</option>
+      <option value="1:1">1:1 square</option><option value="4:3">4:3</option><option value="3:4">3:4 tall</option><option value="3:2">3:2</option><option value="2:3">2:3 tall</option><option value="16:9">16:9 wide</option><option value="9:16">9:16 tall</option>
+    </select></label>
+    <div class="row"><button id="mirror">Mirror</button></div><div id="g_l"></div></section>
   <section class="pane" id="t_timing" role="tabpanel" hidden>
     <div id="g_t"></div>
     <p class="keys">Each slider's Audio button makes it follow the sound between its own min and max. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
@@ -122,6 +127,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 const $=id=>document.getElementById(id);
 const cv=$('c'),hud=$('hud'),status=$('status');
 const say=t=>{status.textContent=t};
+let srcAsp=0;
 
 // ---------- parameters ----------
 // key, label, min, max, step, default, group
@@ -153,7 +159,7 @@ const P=[
 const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
 const NOAU=['res','look','views'];
-const S={mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
+const S={aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
 const BASE={views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
@@ -223,7 +229,7 @@ function sync(){
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('x_'+k).hidden=!on;
   if(a){$('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);Object.keys(AUX).forEach(j=>{$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)})}
  });
- $('mirror').classList.toggle('on',!!S.mirror);
+ $('mirror').classList.toggle('on',!!S.mirror);$('aspect').value=S.aspect||'auto';
  $('blend').value=String(S.blend);$('layer').value=String(S.layer);
  copyTabs();
 }
@@ -285,7 +291,8 @@ function randomize(){
 $('rand').onclick=randomize;
 $('clear').onclick=()=>clearFB();
 $('fs').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>say('Fullscreen not allowed here'))};
-$('toggle').onclick=()=>$('panel').classList.toggle('hide');
+$('toggle').onclick=()=>{$('panel').classList.toggle('hide');resize()};
+$('aspect').onchange=e=>{S.aspect=e.target.value;save();resize();say('Frame: '+e.target.selectedOptions[0].textContent)};
 // ---------- my presets (stored only in this browser) ----------
 const PKEY='fbviz-presets';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -305,7 +312,7 @@ function applySaved(n){
  Object.assign(S,JSON.parse(JSON.stringify(p)),keep);delete S.saved;
  if(!S.au||typeof S.au!=='object')S.au={};
  for(const k in PH)delete PH[k];
- sync();save();say('Loaded '+n);
+ sync();save();resize();say('Loaded '+n);
 }
 $('saveForm').addEventListener('submit',e=>{
  e.preventDefault();
@@ -432,18 +439,43 @@ function tex(fmt,w,h,type,ifmt,filter){
  return t;
 }
 let W=0,H=0,ping=[],cur=0;
+// The frame sits in the space the panel leaves free, at the chosen shape, centred with black
+// around it. "Snap" picks whichever common shape is closest to that free space.
+const ASPECTS={'1:1':1,'4:3':4/3,'3:4':3/4,'3:2':1.5,'2:3':2/3,'16:9':16/9,'9:16':9/16};
+function frameRect(){
+ const open=!$('panel').classList.contains('hide');
+ let w=innerWidth,h=innerHeight;
+ if(open){if(innerWidth<=600)h=Math.round(innerHeight*.45);else w=innerWidth-320}
+ const r=w/h;let a;
+ if(S.aspect==='fill')a=r;
+ else if(S.aspect==='source')a=srcAsp||r;
+ else if(ASPECTS[S.aspect])a=ASPECTS[S.aspect];
+ else a=Object.values(ASPECTS).reduce((b,v)=>Math.abs(Math.log(v/r))<Math.abs(Math.log(b/r))?v:b);
+ let fw=w,fh=w/a;if(fh>h){fh=h;fw=h*a}
+ return {x:(w-fw)/2,y:(h-fh)/2,w:fw,h:fh};
+}
 function resize(){
+ const fr=frameRect();
+ Object.assign(cv.style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
  const dpr=Math.min(devicePixelRatio||1,2)*S.res;
- const w=Math.max(64,Math.round(innerWidth*dpr)),h=Math.max(64,Math.round(innerHeight*dpr));
+ const w=Math.max(64,Math.round(fr.w*dpr)),h=Math.max(64,Math.round(fr.h*dpr));
  if(w===W&&h===H)return;
+ const old=ping[cur],oW=W,oH=H;
  W=cv.width=w;H=cv.height=h;
- ping.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});
- ping=[0,1].map(()=>{
+ const next=[0,1].map(()=>{
   const t=half?tex(gl.RGBA,w,h,gl.HALF_FLOAT,gl.RGBA16F,gl.LINEAR):tex(gl.RGBA,w,h,gl.UNSIGNED_BYTE,gl.RGBA8,gl.LINEAR);
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
   return {t,f};
  });
- clearFB();
+ const prev=ping;ping=next;clearFB();
+ // Carry the picture over to the new size so the loop doesn't restart from black.
+ if(old){try{
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,old.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,ping[0].f);
+  gl.blitFramebuffer(0,0,oW,oH,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.LINEAR);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
+ }catch(e){}}
+ cur=0;
+ prev.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});
 }
 function clearFB(){ping.forEach(p=>{gl.bindFramebuffer(gl.FRAMEBUFFER,p.f);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)})}
 addEventListener('resize',resize);
@@ -590,7 +622,7 @@ function watchFrames(){
  // Latency hack 5: upload a camera frame the moment the decoder delivers it.
  if(vid.requestVideoFrameCallback){const cb=()=>{newFrame=true;vid.requestVideoFrameCallback(cb)};vid.requestVideoFrameCallback(cb)}
 }
-async function startVideo(){await vid.play();camAspect=(vid.videoWidth||4)/(vid.videoHeight||3);hasCam=1;watchFrames()}
+async function startVideo(){await vid.play();camAspect=(vid.videoWidth||4)/(vid.videoHeight||3);srcAsp=camAspect;hasCam=1;watchFrames();if(S.aspect==='source')resize()}
 function stopCam(){if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null}hasCam=0;$('camBtn').classList.remove('on')}
 async function startCam(){
  ctx();
