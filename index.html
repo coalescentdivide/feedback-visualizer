@@ -123,7 +123,7 @@ const P=[
 const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source and seed'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
 const NOAU=['res','look','views'];
-const S={mirror:0,shape:1,blend:0,layer:1,au:{zoom:{on:1,s:1,lo:1.03,hi:1.07,f:1}}};
+const S={mirror:0,shape:1,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
 const BASE={views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,wave:.5,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
@@ -142,16 +142,20 @@ const PRESETS={
  'Fractal fern':{zoom:.92,rot:.2,sx:.06,sy:.04,hue:.07,decay:.95,con:1.4,chroma:.012,blur:.2,mirror:1,shape:1}
 };
 try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);if(!S.au||typeof S.au!=='object')S.au={}}catch(e){}
+for(const k in S.au){const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1}
 const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}};
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
-const AUX={s:'Sensitivity',lo:'Min',hi:'Max'};
+const AUX={s:'Sensitivity',g:'Glide time (seconds)',lo:'Min',hi:'Max'};
+const AUXR={s:[0,4,.01],g:[.05,4,.01]};
+const auxFmt=(j,v,st)=>AUXR[j]?(+v).toFixed(2):fmt(v,st);
 const slHTML=([k,l,mn,mx,st])=>{
  const au=!NOAU.includes(k);
  return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Audio drives ${l}">Audio</button>`:''}</div>
  <div class="rw"><input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${st}" aria-label="${l}"></div>
  ${au?`<div class="aux" id="x_${k}" hidden><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option></select>
- ${Object.keys(AUX).map(j=>`<div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${j==='s'?0:mn}" max="${j==='s'?4:mx}" step="${j==='s'?.01:st}" aria-label="${l} audio ${AUX[j]}"></div>`).join('')}</div>`:''}</div>`;
+ <select id="m_${k}" aria-label="How it moves"><option value="1">Momentum: beats push it, it coasts back</option><option value="0">Glide: smoothly follows the level</option></select>
+ ${Object.keys(AUX).map(j=>`<div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} audio ${AUX[j]}"></div>`).join('')}</div>`:''}</div>`;
 };
 const byG=g=>P.filter(p=>p[6]===g).map(slHTML).join('');
 $('groups').innerHTML=GROUPS.map(([g,n])=>`<details class="g"><summary>${n}</summary>
@@ -168,7 +172,7 @@ function sync(){
   const b=$('a_'+k);if(!b)return;
   const a=S.au[k],on=!!(a&&a.on);
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('x_'+k).hidden=!on;
-  if(a){$('f_'+k).value=String(a.f||0);Object.keys(AUX).forEach(j=>{$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=j==='s'?(+a.s).toFixed(2):fmt(a[j],st)})}
+  if(a){$('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);Object.keys(AUX).forEach(j=>{$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)})}
  });
  $('mirror').classList.toggle('on',!!S.mirror);$('shape').value=String(S.shape);
  $('blend').value=String(S.blend);$('layer').value=String(S.layer);
@@ -185,13 +189,14 @@ P.forEach(([k,,mn,mx,st])=>{
  });
  const b=$('a_'+k);if(!b)return;
  b.onclick=()=>{
-  let a=S.au[k]||(S.au[k]={on:0,s:1,lo:S[k],hi:S[k],f:0});
+  let a=S.au[k]||(S.au[k]={on:0,s:1,g:1.2,m:1,lo:S[k],hi:S[k],f:0});
   a.on=a.on?0:1;
   if(a.on){a.lo=S[k];if(a.hi<=a.lo)a.hi=Math.min(mx,a.lo+(mx-mn)*.15);if(a.hi<=a.lo)a.lo=Math.max(mn,mx-(mx-mn)*.15)}
   sync();save();
  };
  $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;save()};
- Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{const v=+e.target.value;S.au[k][j]=v;$(`w_${j}_${k}`).textContent=j==='s'?v.toFixed(2):fmt(v,st);save()}));
+ $('m_'+k).onchange=e=>{S.au[k].m=+e.target.value;save()};
+ Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{const v=+e.target.value;S.au[k][j]=v;$(`w_${j}_${k}`).textContent=auxFmt(j,v,st);save()}));
 });
 // Touch guard: a slider only moves on a deliberate sideways swipe, and moves relative to where
 // it was (a tap never jumps it). A vertical swipe scrolls the panel as normal.
@@ -361,7 +366,7 @@ cv.addEventListener('onpointerrawupdate' in window?'pointerrawupdate':'pointermo
 // ---------- audio ----------
 let actx=null,mode='demo',an=null,buf=null,chan=null,startAt=0,srcNode=null,micStream=null;
 let vidChan=null,vidRate=48000,vidSrc=null,vidAn=null;
-let level=0,bass=0,lp=0;
+let level=0,bass=0,lp=0,lvAvg=0,bsAvg=0,onL=0,onB=0;
 function ctx(){
  // Latency hack 2: ask for the smallest output buffer the hardware allows.
  if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});
@@ -464,6 +469,9 @@ function readWave(now){
  const rms=Math.min(1,Math.sqrt(s/N)*3),bb=Math.min(1,Math.sqrt(b/N)*6);
  // Instant attack, slower release: reacting never waits, only the fall-off is smoothed.
  level=rms>level?rms:level*.88+rms*.12;
+ // Onsets: how far the sound jumps above its recent average. These are the beat kicks.
+ lvAvg+=(level-lvAvg)*.06;bsAvg+=(bass-bsAvg)*.06;
+ onL=Math.max(0,level-lvAvg-.03);onB=Math.max(0,bass-bsAvg-.03);
  bass=bb>bass?bb:bass*.85+bb*.15;
 }
 
@@ -541,13 +549,28 @@ $('vidIn').onchange=async e=>{
 // ---------- per-slider audio ----------
 // A reactive slider sweeps between its own min and max as the sound rises, and the
 // slider itself moves so you can see it.
-function effective(){
+// Each reactive slider has its own little physics state, so it never snaps:
+//  Momentum: beats add velocity; the slider coasts, friction slows it, and it drifts home.
+//  Glide: eases toward the sound level, rising faster than it falls.
+const PH={};
+function effective(dt){
  const E=Object.assign({},S);
  const ui=(frame.n|0)%3===0&&!dragging;
  for(const k in S.au){
   const a=S.au[k];if(!a.on||!RANGE[k])continue;
-  const sig=a.f?bass:level;
-  let v=a.lo+(a.hi-a.lo)*Math.min(1,sig*a.s);if(RANGE[k][2]>=1)v=Math.round(v);
+  const st=PH[k]||(PH[k]={x:0,v:0}),T=Math.max(.05,a.g);
+  if(a.m){
+   st.v+=(a.f?onB:onL)*a.s*20*dt/T;
+   st.v*=Math.exp(-dt/T);
+   st.x+=st.v*dt;
+   st.x-=st.x*(1-Math.exp(-dt/(T*1.5)));
+   if(st.x>1){st.x=1;st.v=Math.min(0,st.v)}
+   if(st.x<0){st.x=0;st.v=Math.max(0,st.v)}
+  }else{
+   const tgt=Math.min(1,(a.f?bass:level)*a.s);
+   st.x+=(tgt-st.x)*(1-Math.exp(-dt/(tgt>st.x?T*.3:T)));
+  }
+  let v=a.lo+(a.hi-a.lo)*st.x;if(RANGE[k][2]>=1)v=Math.round(v);
   E[k]=v;
   if(ui){const el=$('r_'+k);if(document.activeElement!==el){el.value=v;$('v_'+k).textContent=fmt(v,RANGE[k][2])}}
  }
@@ -567,7 +590,7 @@ function frame(now){
  if(hasCam&&vid.readyState>=2&&(newFrame||!vid.requestVideoFrameCallback)){
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vid);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);newFrame=false;
  }
- const u=fbP.u,t=now/1000,E=effective(),steps=Math.max(1,Math.round(E.steps));
+ const u=fbP.u,t=now/1000,E=effective(Math.min(.1,Math.max(0,dt/1000))),steps=Math.max(1,Math.round(E.steps));
  gl.useProgram(fbP.p);gl.viewport(0,0,W,H);
  gl.uniform1i(u.P,0);gl.uniform1i(u.W,1);gl.uniform1i(u.C,2);
  gl.uniform2f(u.R,W,H);
