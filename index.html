@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Feedback loop visualizer</title>
-<meta name="claude:search" content="A full-screen video feedback visualizer that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from an audio file, microphone or a built-in demo signal, and can mix in a webcam or video file. Up to three virtual camera copies, each with its own scale, angle and position, recurse the image into endless fractal spirals and trees. Any slider can be made audio reactive with its own sensitivity and range. A side panel holds presets and sliders plus a live latency readout.">
+<meta name="claude:search" content="A full-screen video feedback visualizer that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from an audio file, microphone or a built-in demo signal, and can mix in a webcam or video file. Up to three virtual camera copies, each with its own scale, angle and position, recurse the image into endless fractal spirals and trees. Any slider can be made audio reactive with its own sensitivity and range. A tabbed side panel holds built-in and saved presets, sources, motion, copies, look and timing settings, plus a live latency readout.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -44,6 +44,16 @@ input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0;displa
 .aux select,label.sel select{min-height:34px;font-size:13px;padding:4px 8px;margin:4px 0}
 label.sel{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0 6px}
 @media(pointer:coarse){input[type=range]{pointer-events:none}}
+nav.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px 0 10px;position:sticky;top:-16px;z-index:1;background:#1a0f1f;padding:8px 0}
+nav.tabs button,.seg button{padding:8px 4px;font-size:13px}
+nav.tabs button[aria-selected=true],.seg button[aria-selected=true]{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
+.seg{display:flex;gap:4px;margin:12px 0 4px}.seg button{flex:1}
+.pane h2:first-child{margin-top:4px}
+input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;flex:1}
+.pr{display:flex;gap:6px;align-items:center;margin:6px 0}
+.pr .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr button:not(.nm){font-size:12px;padding:6px 9px;min-height:36px}
+.empty{font-size:13px;color:var(--dim)}
 #status{font-size:13px;color:var(--acc);min-height:1.4em;margin-top:8px}
 #toggle{position:fixed;right:12px;bottom:12px;z-index:2;background:var(--panel)}
 #panel:not(.hide)~#toggle{right:332px}
@@ -57,31 +67,53 @@ label.sel{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0 6p
 <aside id="panel">
   <h1>Feedback loop</h1>
   <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop.</p>
-  <h2>Presets</h2>
-  <div class="row" id="presets"></div>
-  <h2>Sound source</h2>
   <div class="row">
-    <button id="srcDemo" class="on">Demo signal</button>
-    <button id="srcVid" hidden>Video's sound</button>
-    <button id="srcFile">Audio file…</button>
-    <button id="srcMic">Microphone</button>
-  </div>
-  <h2>Picture source</h2>
-  <div class="row">
-    <button id="camBtn">Camera</button>
-    <button id="flipBtn">Front/back</button>
-    <button id="vidBtn">Video file…</button>
-    <select id="shape" aria-label="Seed shape"><option value="1">Seed: ring</option><option value="2">Seed: scope line</option><option value="0">Seed: none</option></select>
-  </div>
-  <div id="status"></div>
-  <div id="groups"></div>
-  <div class="row" style="margin-top:12px">
-    <button id="mirror">Mirror</button>
     <button id="rand">Randomize</button>
     <button id="clear">Clear</button>
     <button id="fs">Fullscreen</button>
   </div>
-  <p class="keys">Each slider's Audio button makes it follow the sound between its own min and max. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it. Keys: 1–9 presets, space randomize, C clear, F fullscreen, H hide panel.</p>
+  <div id="status"></div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Settings"></nav>
+  <section class="pane" id="t_presets" role="tabpanel">
+    <h2>Built in</h2>
+    <div class="row" id="presets"></div>
+    <h2>My presets</h2>
+    <form id="saveForm" class="row"><input type="text" id="pname" placeholder="Name this look" maxlength="40" aria-label="Preset name" autocomplete="off"><button type="submit">Save</button></form>
+    <div id="mine"></div>
+    <div class="row" style="margin-top:10px"><button id="exp">Export file</button><button id="imp">Import file…</button></div>
+    <p class="keys">Your presets are saved in this browser on this device, never on the website. Export a file to move them to another device or browser. Saving with an existing name replaces it.</p>
+    <p class="keys">Keys: 1–9 built-in presets, space randomize, C clear, F fullscreen, H hide panel.</p>
+  </section>
+  <section class="pane" id="t_input" role="tabpanel" hidden>
+    <h2>Sound source</h2>
+    <div class="row">
+      <button id="srcDemo" class="on">Demo signal</button>
+      <button id="srcVid" hidden>Video's sound</button>
+      <button id="srcFile">Audio file…</button>
+      <button id="srcMic">Microphone</button>
+    </div>
+    <h2>Picture source</h2>
+    <div class="row">
+      <button id="camBtn">Camera</button>
+      <button id="flipBtn">Front/back</button>
+      <button id="vidBtn">Video file…</button>
+      <select id="shape" aria-label="Seed shape"><option value="1">Seed: ring</option><option value="2">Seed: scope line</option><option value="0">Seed: none</option></select>
+    </div>
+    <h2>Mixing</h2>
+    <div id="g_s"></div>
+  </section>
+  <section class="pane" id="t_motion" role="tabpanel" hidden><div id="g_m"></div></section>
+  <section class="pane" id="t_copies" role="tabpanel" hidden>
+    <div id="g_c"></div>
+    <div class="seg" id="ctabs" role="tablist" aria-label="Copy"></div>
+    <div id="g_c1"></div><div id="g_c2" hidden></div><div id="g_c3" hidden></div>
+  </section>
+  <section class="pane" id="t_look" role="tabpanel" hidden><div class="row"><button id="mirror">Mirror</button></div><div id="g_l"></div></section>
+  <section class="pane" id="t_timing" role="tabpanel" hidden>
+    <div id="g_t"></div>
+    <p class="keys">Each slider's Audio button makes it follow the sound between its own min and max. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
+  </section>
+  <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
 </aside>
@@ -158,13 +190,32 @@ const slHTML=([k,l,mn,mx,st])=>{
  ${Object.keys(AUX).map(j=>`<div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} audio ${AUX[j]}"></div>`).join('')}</div>`:''}</div>`;
 };
 const byG=g=>P.filter(p=>p[6]===g).map(slHTML).join('');
-$('groups').innerHTML=GROUPS.map(([g,n])=>`<details class="g"><summary>${n}</summary>
- ${g==='c'?`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option></select></label>`:''}
- ${g==='s'?`<label class="sel">Source <select id="layer"><option value="0">Behind the copies</option><option value="1">On top of the loop</option></select></label>`:''}
- ${byG(g)}
- ${g==='c'?[1,2,3].map(i=>`<details class="sub" id="d_c${i}"><summary>Copy ${i}</summary>${byG('c'+i)}</details>`).join(''):''}
-</details>`).join('');
+$('g_m').innerHTML=byG('m');
+$('g_l').innerHTML=byG('l');
+$('g_t').innerHTML=byG('t');
+$('g_s').innerHTML=`<label class="sel">Source <select id="layer"><option value="0">Behind the copies</option><option value="1">On top of the loop</option></select></label>`+byG('s');
+$('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option></select></label>`+byG('c');
+[1,2,3].forEach(i=>$('g_c'+i).innerHTML=byG('c'+i));
 $('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button data-p="${n}">${n}</button>`).join('');
+
+// ---------- tabs ----------
+const TABS=[['presets','Presets'],['input','Input'],['motion','Motion'],['copies','Copies'],['look','Look'],['timing','Timing']];
+let tab='presets',ctab=1;
+try{tab=localStorage.getItem('fbviz-tab')||tab}catch(e){}
+if(!TABS.some(t=>t[0]===tab))tab='presets';
+$('tabs').innerHTML=TABS.map(([k,n])=>`<button type="button" role="tab" id="tb_${k}" aria-controls="t_${k}">${n}</button>`).join('');
+function showTab(k){
+ tab=k;TABS.forEach(([t])=>{$('t_'+t).hidden=t!==k;$('tb_'+t).setAttribute('aria-selected',t===k)});
+ try{localStorage.setItem('fbviz-tab',k)}catch(e){}
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.id.slice(3))});
+function copyTabs(){
+ const n=Math.round(S.views);if(ctab>n)ctab=1;
+ $('ctabs').innerHTML=[1,2,3].filter(i=>i<=n).map(i=>`<button type="button" role="tab" data-c="${i}" aria-selected="${i===ctab}">Copy ${i}</button>`).join('');
+ [1,2,3].forEach(i=>$('g_c'+i).hidden=i!==ctab);
+}
+$('ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ctab=+b.dataset.c;copyTabs()}});
+showTab(tab);
 
 function sync(){
  P.forEach(([k,,,,st])=>{
@@ -176,7 +227,7 @@ function sync(){
  });
  $('mirror').classList.toggle('on',!!S.mirror);$('shape').value=String(S.shape);
  $('blend').value=String(S.blend);$('layer').value=String(S.layer);
- [1,2,3].forEach(i=>$('d_c'+i).hidden=i>S.views);
+ copyTabs();
 }
 // Keep each audio band sitting on the slider's resting value after a preset or randomize.
 function shiftBands(){for(const k in S.au){const a=S.au[k];if(a.on&&RANGE[k]){const w=a.hi-a.lo;a.lo=S[k];a.hi=Math.min(RANGE[k][1],S[k]+w)}}}
@@ -239,8 +290,66 @@ $('rand').onclick=randomize;
 $('clear').onclick=()=>clearFB();
 $('fs').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>say('Fullscreen not allowed here'))};
 $('toggle').onclick=()=>$('panel').classList.toggle('hide');
+// ---------- my presets (stored only in this browser) ----------
+const PKEY='fbviz-presets';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function loadMine(){try{const o=JSON.parse(localStorage.getItem(PKEY)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}}
+let mine=loadMine(),armed=null;
+function storeMine(){try{localStorage.setItem(PKEY,JSON.stringify(mine));return true}catch(e){say('This browser would not save presets (storage is blocked or full)');return false}}
+// A snapshot is every setting except per-device ones (render scale, lookahead, camera side).
+function snap(){const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.facing;o.saved=Date.now();return o}
+function renderMine(){
+ const names=Object.keys(mine).sort((a,b)=>(mine[b].saved||0)-(mine[a].saved||0));
+ $('mine').innerHTML=names.length?names.map((n,i)=>`<div class="pr"><button type="button" class="nm" data-a="load" data-i="${i}" title="${esc(n)}">${esc(n)}</button><button type="button" data-a="over" data-i="${i}">Save over</button><button type="button" data-a="del" data-i="${i}">${armed===n?'Sure?':'Delete'}</button></div>`).join(''):'<p class="empty">Nothing saved yet. Set things up how you like, name it, and tap Save.</p>';
+ renderMine.names=names;
+}
+function applySaved(n){
+ const p=mine[n];if(!p)return;
+ const keep={res:S.res,look:S.look,facing:S.facing};
+ Object.assign(S,JSON.parse(JSON.stringify(p)),keep);delete S.saved;
+ if(!S.au||typeof S.au!=='object')S.au={};
+ for(const k in PH)delete PH[k];
+ sync();save();say('Loaded '+n);
+}
+$('saveForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const n=$('pname').value.trim();
+ if(!n){say('Type a name first');$('pname').focus();return}
+ const existed=n in mine;mine[n]=snap();
+ if(storeMine()){renderMine();$('pname').value='';say((existed?'Replaced ':'Saved ')+n)}
+});
+$('mine').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const n=renderMine.names[+b.dataset.i];if(n==null)return;
+ if(b.dataset.a==='load'){armed=null;applySaved(n)}
+ else if(b.dataset.a==='over'){armed=null;mine[n]=snap();if(storeMine())say('Saved over '+n)}
+ else if(b.dataset.a==='del'){
+  if(armed===n){delete mine[n];armed=null;if(storeMine())say('Deleted '+n)}
+  else{armed=n;setTimeout(()=>{if(armed===n){armed=null;renderMine()}},4000)}
+ }
+ renderMine();
+});
+$('exp').onclick=()=>{
+ const txt=JSON.stringify({app:'feedback-visualizer',presets:mine},null,1);
+ let done=[];
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='feedback-presets.json';document.body.appendChild(a);a.click();a.remove();done.push('downloaded feedback-presets.json')}catch(e){}
+ if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>say('Presets '+done.concat('copied to the clipboard').join(' and ')),()=>say(done.length?'Presets '+done[0]:'Export was blocked here'));
+ else say(done.length?'Presets '+done[0]:'Export was blocked here');
+};
+$('imp').onclick=()=>$('presetIn').click();
+$('presetIn').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const o=JSON.parse(await f.text()),src=o&&o.presets&&typeof o.presets==='object'?o.presets:o;
+  let n=0;for(const k in src){const p=src[k];if(p&&typeof p==='object'&&!Array.isArray(p)&&'zoom' in p){mine[String(k).slice(0,40)]=p;n++}}
+  if(!n){say('No presets found in that file');return}
+  if(storeMine()){renderMine();say('Imported '+n+' preset'+(n>1?'s':''))}
+ }catch(err){say('That file is not a presets file')}
+};
+renderMine();
+
 addEventListener('keydown',e=>{
- if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')return;
  const k=e.key.toLowerCase(),names=Object.keys(PRESETS);
  if(k>='1'&&k<='9'&&names[+k-1])applyPreset(names[+k-1]);
  else if(k===' '){e.preventDefault();randomize()}
