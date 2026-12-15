@@ -61,6 +61,10 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 #dockL{position:fixed;left:12px;bottom:12px;z-index:2;display:flex;gap:8px}
 #panel:not(.hide)~#dockL{bottom:12px}
 #dock button,#dockL button{width:48px;height:48px;padding:0;display:grid;place-items:center;background:var(--panel);border-radius:50%}
+/* Settings arrow points the way the panel will move: down/up on phones, right/left on wider screens */
+#toggle svg{transition:transform .2s;transform:rotate(-90deg)}
+#panel:not(.hide)~#dock #toggle svg{transform:rotate(90deg)}
+@media(max-width:600px){#toggle svg{transform:none}#panel:not(.hide)~#dock #toggle svg{transform:rotate(180deg)}}
 #dockL svg circle{fill:currentColor;stroke:none}
 #dockL button.on{background:var(--acc);color:#1a0f1f}
 #dock svg,#dockL svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -79,7 +83,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 27</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 28</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -141,7 +145,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 <div id="hud"></div>
 <div id="dock">
   <button id="flipQuick" aria-label="Switch front and back camera" title="Front/back camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><path d="M15.5 12.5a3.5 3.5 0 0 0-6.2-2.2M8.5 14.5a3.5 3.5 0 0 0 6.2 2.2"/><path d="M9.3 8.3v2h2M14.7 18.7v-2h-2"/></svg></button>
-  <button id="toggle" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <button id="toggle" aria-label="Hide settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" stroke-width="2.4"/></svg></button>
 </div>
 <div id="dockL">
   <button id="dieBtn" aria-label="Randomize" title="Randomize"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.3" cy="8.3" r="1.5"/><circle cx="15.7" cy="8.3" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8.3" cy="15.7" r="1.5"/><circle cx="15.7" cy="15.7" r="1.5"/></svg></button>
@@ -361,7 +365,7 @@ function autoTick(now){
 }
 $('clear').onclick=()=>clearFB();
 $('fs').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>say('Fullscreen not allowed here'))};
-$('toggle').onclick=()=>{$('panel').classList.toggle('hide');resize()};
+$('toggle').onclick=()=>{const h=$('panel').classList.toggle('hide');$('toggle').setAttribute('aria-label',h?'Show settings':'Hide settings');resize()};
 $('aspect').onchange=e=>{S.aspect=e.target.value;save();resize();say('Frame: '+e.target.selectedOptions[0].textContent)};
 // ---------- my presets (stored only in this browser) ----------
 const PKEY='fbviz-presets';
