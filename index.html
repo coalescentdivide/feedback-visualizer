@@ -58,8 +58,12 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 .empty{font-size:13px;color:var(--dim)}
 #status{font-size:13px;color:var(--acc);min-height:1.4em;margin-top:8px}
 #dock{position:fixed;right:12px;bottom:12px;z-index:2;display:flex;gap:8px}
-#dock button{width:48px;height:48px;padding:0;display:grid;place-items:center;background:var(--panel);border-radius:50%}
-#dock svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dockL{position:fixed;left:12px;bottom:12px;z-index:2;display:flex;gap:8px}
+#panel:not(.hide)~#dockL{bottom:12px}
+#dock button,#dockL button{width:48px;height:48px;padding:0;display:grid;place-items:center;background:var(--panel);border-radius:50%}
+#dockL svg circle{fill:currentColor;stroke:none}
+#dockL button.on{background:var(--acc);color:#1a0f1f}
+#dock svg,#dockL svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #panel:not(.hide)~#dock{right:332px}
 #shutter{position:fixed;z-index:2;left:50%;bottom:3px;transition:left .2s,bottom .2s;width:66px;height:66px;margin-left:-33px;border-radius:50%;padding:0;border:4px solid #fff;background:rgba(255,255,255,.25);box-shadow:0 2px 10px rgba(0,0,0,.5)}
 #panel:not(.hide)~#shutter{left:calc((100% - 320px)/2)}
@@ -68,14 +72,14 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 #flash{position:fixed;pointer-events:none;background:#fff;opacity:0;z-index:3;transition:opacity .35s}
 #flash.on{opacity:.8;transition:none}
 .keys{font-size:12px;color:var(--dim);margin-top:14px}
-@media(max-width:600px){#panel{width:100%;top:auto;height:55vh;border-left:0;border-top:1px solid var(--line)}#panel.hide{transform:translateY(100%)}#panel:not(.hide)~#dock{right:12px;bottom:calc(55vh + 8px)}#panel:not(.hide)~#shutter{left:50%;bottom:calc(55vh - 1px)}}
+@media(max-width:600px){#panel{width:100%;top:auto;height:55vh;border-left:0;border-top:1px solid var(--line)}#panel.hide{transform:translateY(100%)}#panel:not(.hide)~#dock,#panel:not(.hide)~#dockL{bottom:calc(55vh + 8px)}#panel:not(.hide)~#dock{right:12px}#panel:not(.hide)~#shutter{left:50%;bottom:calc(55vh - 1px)}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 26</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 27</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -138,6 +142,9 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 <div id="dock">
   <button id="flipQuick" aria-label="Switch front and back camera" title="Front/back camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><path d="M15.5 12.5a3.5 3.5 0 0 0-6.2-2.2M8.5 14.5a3.5 3.5 0 0 0 6.2 2.2"/><path d="M9.3 8.3v2h2M14.7 18.7v-2h-2"/></svg></button>
   <button id="toggle" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div>
+<div id="dockL">
+  <button id="dieBtn" aria-label="Randomize" title="Randomize"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.3" cy="8.3" r="1.5"/><circle cx="15.7" cy="8.3" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8.3" cy="15.7" r="1.5"/><circle cx="15.7" cy="15.7" r="1.5"/></svg></button>
 </div>
 <button id="shutter" aria-label="Take a picture" title="Take a picture"></button>
 <div id="flash"></div>
@@ -254,7 +261,7 @@ function sync(){
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('x_'+k).hidden=!on;
   if(a){$('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);Object.keys(AUX).forEach(j=>{$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)})}
  });
- $('mirror').classList.toggle('on',!!S.mirror);$('autoBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
+ $('mirror').classList.toggle('on',!!S.mirror);$('autoBtn').classList.toggle('on',!!S.auto);$('dieBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
  $('blend').value=String(S.blend);{const lk=!!S.lock.blend,lb=$('l_blend');lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}$('layer').value=String(S.layer);
  copyTabs();
 }
@@ -901,6 +908,7 @@ $('shutter').onclick=async()=>{
  catch(e){say('This page is not allowed to save files here')}
 };
 $('flipQuick').onclick=()=>$('flipBtn').onclick();
+$('dieBtn').onclick=()=>$('rand').click();
 
 // Latency estimate. The picture and the sound reach the screen along separate paths; the total
 // is the slower of the two, since that's the delay you notice.
