@@ -66,7 +66,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 <div id="hud"></div>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 17</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 18</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="clear">Clear</button>
@@ -162,7 +162,8 @@ const P=[
 const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
 const NOAU=['res','look','views'];
-const S={aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
+const NOLOCK=['res','look'];
+const S={lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
 const BASE={views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
@@ -190,7 +191,7 @@ const AUXR={s:[0,4,.01],g:[.05,4,.01]};
 const auxFmt=(j,v,st)=>AUXR[j]?(+v).toFixed(2):fmt(v,st);
 const slHTML=([k,l,mn,mx,st])=>{
  const au=!NOAU.includes(k);
- return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Audio drives ${l}">Audio</button>`:''}</div>
+ return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Audio drives ${l}">Audio</button>`:''}</div>
  <div class="rw"><input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${st}" aria-label="${l}"></div>
  ${au?`<div class="aux" id="x_${k}" hidden><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option></select>
  <select id="m_${k}" aria-label="How it moves"><option value="1">Momentum: beats push it, it coasts back</option><option value="0">Glide: smoothly follows the level</option></select>
@@ -225,8 +226,10 @@ $('ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 showTab(tab);
 
 function sync(){
+ if(!S.lock||typeof S.lock!=='object')S.lock={};
  P.forEach(([k,,,,st])=>{
   $('r_'+k).value=S[k];$('v_'+k).textContent=fmt(S[k],st);
+  const lb=$('l_'+k);if(lb){const lk=!!S.lock[k];lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}
   const b=$('a_'+k);if(!b)return;
   const a=S.au[k],on=!!(a&&a.on);
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('x_'+k).hidden=!on;
@@ -245,6 +248,7 @@ P.forEach(([k,,mn,mx,st])=>{
   S[k]=v;$('v_'+k).textContent=fmt(v,st);
   if(k==='res')resize();if(k==='views'||(a&&a.on))sync();save();
  });
+ const lb=$('l_'+k);if(lb)lb.onclick=()=>{S.lock[k]=S.lock[k]?0:1;if(!S.lock[k])delete S.lock[k];sync();save()};
  const b=$('a_'+k);if(!b)return;
  b.onclick=()=>{
   let a=S.au[k]||(S.au[k]={on:0,s:1,g:1.2,m:1,lo:S[k],hi:S[k],f:0});
@@ -287,9 +291,12 @@ $('blend').onchange=e=>{S.blend=+e.target.value;save()};
 $('layer').onchange=e=>{S.layer=+e.target.value;save()};
 function randomize(){
  const r=(a,b)=>a+Math.random()*(b-a);
- if(S.blend==1)for(let i=1;i<=S.views;i++)Object.assign(S,{['c'+i+'s']:r(.35,.85),['c'+i+'r']:r(-2,2),['c'+i+'x']:r(-.7,.7),['c'+i+'y']:r(-.6,.6)});
- else Object.assign(S,{zoom:r(.96,1.1),rot:r(-.15,.15),sx:r(-.03,.03),sy:r(-.03,.03),kal:Math.random()<.5?0:Math.floor(r(2,9)),hue:r(0,.1),decay:r(.94,.985),con:r(1.05,1.5),chroma:r(0,.015),blur:r(0,1),mirror:Math.random()<.3?1:0});
- shiftBands();sync();save();say('Randomized');
+ // Locked sliders keep their value.
+ const put=o=>{for(const k in o)if(!S.lock[k])S[k]=o[k]};
+ if(S.blend==1)for(let i=1;i<=S.views;i++)put({['c'+i+'s']:r(.35,.85),['c'+i+'r']:r(-2,2),['c'+i+'x']:r(-.7,.7),['c'+i+'y']:r(-.6,.6)});
+ else{put({zoom:r(.96,1.1),rot:r(-.15,.15),sx:r(-.03,.03),sy:r(-.03,.03),kal:Math.random()<.5?0:Math.floor(r(2,9)),hue:r(0,.1),decay:r(.94,.985),con:r(1.05,1.5),chroma:r(0,.015),blur:r(0,1)});S.mirror=Math.random()<.3?1:0}
+ const n=Object.keys(S.lock).length;
+ shiftBands();sync();save();say('Randomized'+(n?' ('+n+' locked slider'+(n>1?'s':'')+' kept)':''));
 }
 $('rand').onclick=randomize;
 $('clear').onclick=()=>clearFB();
