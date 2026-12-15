@@ -75,7 +75,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 25</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 26</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -221,7 +221,7 @@ $('g_l').innerHTML=byG('l');
 $('g_t').innerHTML=byG('t');
 $('g_a').innerHTML=byG('a');
 $('g_s').innerHTML=`<label class="sel">Source <select id="layer"><option value="0">Behind the copies</option><option value="1">On top of the loop</option></select></label>`+byG('s');
-$('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option></select></label>`+byG('c');
+$('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option></select><button type="button" class="au" id="l_blend" aria-pressed="false" aria-label="Lock blend against Randomize">Lock</button></label>`+byG('c');
 [1,2,3].forEach(i=>$('g_c'+i).innerHTML=byG('c'+i));
 $('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button data-p="${n}">${n}</button>`).join('');
 
@@ -255,7 +255,7 @@ function sync(){
   if(a){$('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);Object.keys(AUX).forEach(j=>{$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)})}
  });
  $('mirror').classList.toggle('on',!!S.mirror);$('autoBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
- $('blend').value=String(S.blend);$('layer').value=String(S.layer);
+ $('blend').value=String(S.blend);{const lk=!!S.lock.blend,lb=$('l_blend');lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}$('layer').value=String(S.layer);
  copyTabs();
 }
 // Keep each audio band sitting on the slider's resting value after a preset or randomize.
@@ -307,6 +307,7 @@ function applyPreset(n){
 }
 $('mirror').onclick=()=>{S.mirror=S.mirror?0:1;sync();save()};
 $('blend').onchange=e=>{S.blend=+e.target.value;save()};
+$('l_blend').onclick=()=>{if(S.lock.blend)delete S.lock.blend;else S.lock.blend=1;sync();save()};
 $('layer').onchange=e=>{S.layer=+e.target.value;save()};
 function randomize(glide){
  const r=(a,b)=>a+Math.random()*(b-a);
@@ -315,7 +316,11 @@ function randomize(glide){
  const put=o=>{for(const k in o)if(!S.lock[k])S[k]=o[k]};
  // Every visual slider gets a new value; ranges depend on the blend mode so results still look
  // good. Left alone: loop passes, render scale, lookahead and the auto-random interval.
- const pick=(p,a,b)=>Math.random()<p?a:b, ifs=S.blend==1;
+ const pick=(p,a,b)=>Math.random()<p?a:b;
+ // Blend mode too (unless locked): layer over most often, since it makes the clearest fractals.
+ const oldBlend=S.blend;
+ if(!S.lock.blend)S.blend=Math.random()<.4?1:[0,2,3,4,5,6,7,8][Math.floor(Math.random()*8)];
+ const ifs=S.blend==1;
  const o={
   views:Math.floor(r(1,4)),
   zoom:ifs?r(.95,1.05):r(.96,1.1), rot:ifs?r(-.1,.1):r(-.15,.15),
@@ -332,7 +337,7 @@ function randomize(glide){
  shiftBands();
  // Auto random glides to the new look instead of jumping.
  if(glide){const to={};P.forEach(([k])=>{if(S[k]!==before[k]){to[k]=S[k];S[k]=before[k]}});TW={from:before,to,t0:performance.now(),dur:glide}}
- sync();save();say((glide?'Auto random':'Randomized')+(n?' ('+n+' locked slider'+(n>1?'s':'')+' kept)':''));
+ sync();save();say((glide?'Auto random':'Randomized')+(S.blend!==oldBlend?' · blend: '+$('blend').selectedOptions[0].textContent:'')+(n?' ('+n+' locked kept)':''));
 }
 $('rand').onclick=()=>{TW=null;randomize()};
 let TW=null,lastAuto=performance.now();
