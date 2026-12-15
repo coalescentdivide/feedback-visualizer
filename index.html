@@ -66,7 +66,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 <div id="hud"></div>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop.</p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 15 Dec, 4:30 PM</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="clear">Clear</button>
@@ -756,6 +756,8 @@ function frame(now){
  readWave(performance.now());
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,camT);
  if(hasCam&&vid.readyState>=2&&(newFrame||!vid.requestVideoFrameCallback)){
+  // Re-read the shape every frame: phones report or change it late (rotation, portrait streams).
+  if(vid.videoWidth&&vid.videoHeight){const ca=vid.videoWidth/vid.videoHeight;if(Math.abs(ca-camAspect)>.001){camAspect=srcAsp=ca;if(S.aspect==='source')resize()}}
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vid);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);newFrame=false;
  }
  const u=fbP.u,t=now/1000,E=effective(Math.min(.1,Math.max(0,dt/1000))),steps=Math.max(1,Math.round(E.steps));
