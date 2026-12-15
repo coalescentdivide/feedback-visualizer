@@ -66,12 +66,14 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 <div id="hud"></div>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 18</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 19</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
+    <button id="autoBtn" aria-pressed="false">Auto random</button>
     <button id="clear">Clear</button>
     <button id="fs">Fullscreen</button>
   </div>
+  <div id="g_a" hidden></div>
   <div id="status"></div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Settings"></nav>
   <section class="pane" id="t_presets" role="tabpanel">
@@ -157,13 +159,14 @@ const P=[
  ['ckey','Source key (drop dark parts)',0,.8,.01,0,'s'],
  ['steps','Loop passes per frame',1,8,1,2,'t'],
  ['look','Lookahead ms (file)',0,80,1,25,'t'],
- ['res','Render scale',.3,1,.05,.75,'t']
+ ['res','Render scale',.3,1,.05,.75,'t'],
+ ['autot','Seconds between randoms',2,120,1,15,'a']
 ];
 const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
-const NOAU=['res','look','views'];
-const NOLOCK=['res','look'];
-const S={lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
+const NOAU=['res','look','views','autot'];
+const NOLOCK=['res','look','autot'];
+const S={auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
 const BASE={views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
@@ -201,6 +204,7 @@ const byG=g=>P.filter(p=>p[6]===g).map(slHTML).join('');
 $('g_m').innerHTML=byG('m');
 $('g_l').innerHTML=byG('l');
 $('g_t').innerHTML=byG('t');
+$('g_a').innerHTML=byG('a');
 $('g_s').innerHTML=`<label class="sel">Source <select id="layer"><option value="0">Behind the copies</option><option value="1">On top of the loop</option></select></label>`+byG('s');
 $('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option></select></label>`+byG('c');
 [1,2,3].forEach(i=>$('g_c'+i).innerHTML=byG('c'+i));
@@ -235,7 +239,7 @@ function sync(){
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('x_'+k).hidden=!on;
   if(a){$('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);Object.keys(AUX).forEach(j=>{$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)})}
  });
- $('mirror').classList.toggle('on',!!S.mirror);$('aspect').value=S.aspect||'auto';
+ $('mirror').classList.toggle('on',!!S.mirror);$('autoBtn').classList.toggle('on',!!S.auto);$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
  $('blend').value=String(S.blend);$('layer').value=String(S.layer);
  copyTabs();
 }
@@ -289,16 +293,31 @@ function applyPreset(n){
 $('mirror').onclick=()=>{S.mirror=S.mirror?0:1;sync();save()};
 $('blend').onchange=e=>{S.blend=+e.target.value;save()};
 $('layer').onchange=e=>{S.layer=+e.target.value;save()};
-function randomize(){
+function randomize(glide){
  const r=(a,b)=>a+Math.random()*(b-a);
+ const before={};P.forEach(([k])=>before[k]=S[k]);
  // Locked sliders keep their value.
  const put=o=>{for(const k in o)if(!S.lock[k])S[k]=o[k]};
  if(S.blend==1)for(let i=1;i<=S.views;i++)put({['c'+i+'s']:r(.35,.85),['c'+i+'r']:r(-2,2),['c'+i+'x']:r(-.7,.7),['c'+i+'y']:r(-.6,.6)});
  else{put({zoom:r(.96,1.1),rot:r(-.15,.15),sx:r(-.03,.03),sy:r(-.03,.03),kal:Math.random()<.5?0:Math.floor(r(2,9)),hue:r(0,.1),decay:r(.94,.985),con:r(1.05,1.5),chroma:r(0,.015),blur:r(0,1)});S.mirror=Math.random()<.3?1:0}
  const n=Object.keys(S.lock).length;
- shiftBands();sync();save();say('Randomized'+(n?' ('+n+' locked slider'+(n>1?'s':'')+' kept)':''));
+ shiftBands();
+ // Auto random glides to the new look instead of jumping.
+ if(glide){const to={};P.forEach(([k])=>{if(S[k]!==before[k]){to[k]=S[k];S[k]=before[k]}});TW={from:before,to,t0:performance.now(),dur:glide}}
+ sync();save();say((glide?'Auto random':'Randomized')+(n?' ('+n+' locked slider'+(n>1?'s':'')+' kept)':''));
 }
-$('rand').onclick=randomize;
+$('rand').onclick=()=>{TW=null;randomize()};
+let TW=null,lastAuto=performance.now();
+$('autoBtn').onclick=()=>{S.auto=S.auto?0:1;lastAuto=performance.now();sync();save();say(S.auto?'Auto random on: a new random look every '+Math.round(S.autot)+' seconds':'Auto random off')};
+// Run auto random and its glide; called once per frame.
+function autoTick(now){
+ if(S.auto&&now-lastAuto>S.autot*1000){lastAuto=now;randomize(Math.min(2000,S.autot*1000/3))}
+ if(TW){
+  const p=Math.min(1,(now-TW.t0)/TW.dur),e=p*p*(3-2*p),ui=(frame.n|0)%3===0&&!dragging;
+  for(const k in TW.to){S[k]=TW.from[k]+(TW.to[k]-TW.from[k])*e;if(ui||p>=1){$('r_'+k).value=S[k];$('v_'+k).textContent=fmt(S[k],RANGE[k][2])}}
+  if(p>=1){TW=null;save()}
+ }
+}
 $('clear').onclick=()=>clearFB();
 $('fs').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>say('Fullscreen not allowed here'))};
 $('toggle').onclick=()=>{$('panel').classList.toggle('hide');resize()};
@@ -770,6 +789,7 @@ function frame(now){
   if(vid.videoWidth&&vid.videoHeight){const ca=vid.videoWidth/vid.videoHeight;if(Math.abs(ca-camAspect)>.001){camAspect=srcAsp=ca;if(S.aspect==='source')resize()}}
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vid);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);newFrame=false;
  }
+ autoTick(performance.now());
  const u=fbP.u,t=now/1000,E=effective(Math.min(.1,Math.max(0,dt/1000))),steps=Math.max(1,Math.round(E.steps));
  gl.useProgram(fbP.p);gl.viewport(0,0,W,H);
  gl.uniform1i(u.P,0);gl.uniform1i(u.C,2);
