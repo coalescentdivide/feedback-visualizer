@@ -12,7 +12,9 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:crosshair}
-#hud{position:fixed;left:12px;top:10px;font:13px/1.4 "Space Grotesk",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre}
+#hud{position:fixed;left:12px;top:max(10px,env(safe-area-inset-top));max-width:calc(100vw - 24px);font:13px/1.4 "Space Grotesk",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;z-index:1}
+#hud[hidden]{display:none}
+@media(min-width:601px){#panel:not(.hide)~#hud{max-width:calc(100vw - 356px)}}
 #panel{position:fixed;right:0;top:0;bottom:0;width:320px;background:var(--panel);backdrop-filter:blur(10px);border-left:1px solid var(--line);overflow-y:auto;padding:16px 16px 24px;transition:transform .2s}
 #panel.hide{transform:translateX(100%)}
 h1{font-size:22px;line-height:1.1;margin:0 0 4px;font-weight:700}
@@ -71,10 +73,9 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud"></div>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 22</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 23</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -125,7 +126,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
     <div class="row"><button id="mirror">Mirror</button></div><div id="g_l"></div></section>
   <section class="pane" id="t_timing" role="tabpanel" hidden>
     <div id="g_t"></div>
-    <div class="row" style="margin-top:8px"><button id="lowlat">Direct-to-screen drawing: off</button></div>
+    <div class="row" style="margin-top:8px"><button id="hudBtn">Info overlay</button><button id="lowlat">Direct-to-screen drawing: off</button></div>
     <p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p>
     <p class="keys">Each slider's Audio button makes it follow the sound between its own min and max. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
   </section>
@@ -133,6 +134,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
 </aside>
+<div id="hud"></div>
 <div id="dock">
   <button id="flipQuick" aria-label="Switch front and back camera" title="Front/back camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><path d="M15.5 12.5a3.5 3.5 0 0 0-6.2-2.2M8.5 14.5a3.5 3.5 0 0 0 6.2 2.2"/><path d="M9.3 8.3v2h2M14.7 18.7v-2h-2"/></svg></button>
   <button id="toggle" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -179,7 +181,7 @@ const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source'],[
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
 const NOAU=['res','look','views','autot'];
 const NOLOCK=['res','look','autot'];
-const S={auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
+const S={hud:1,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
 const BASE={views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
@@ -252,7 +254,7 @@ function sync(){
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('x_'+k).hidden=!on;
   if(a){$('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);Object.keys(AUX).forEach(j=>{$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)})}
  });
- $('mirror').classList.toggle('on',!!S.mirror);$('autoBtn').classList.toggle('on',!!S.auto);$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
+ $('mirror').classList.toggle('on',!!S.mirror);$('autoBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
  $('blend').value=String(S.blend);$('layer').value=String(S.layer);
  copyTabs();
 }
@@ -334,6 +336,7 @@ function randomize(glide){
 }
 $('rand').onclick=()=>{TW=null;randomize()};
 let TW=null,lastAuto=performance.now();
+$('hudBtn').onclick=()=>{S.hud=S.hud?0:1;sync();save()};
 $('autoBtn').onclick=()=>{S.auto=S.auto?0:1;lastAuto=performance.now();sync();save();say(S.auto?'Auto random on: a new random look every '+Math.round(S.autot)+' seconds':'Auto random off')};
 // Run auto random and its glide; called once per frame.
 function autoTick(now){
@@ -874,14 +877,14 @@ function drawHud(){
  let line;
  if(mode==='file'&&actx){
   const off=disp-S.look;
-  line=`Sound→light offset ≈ ${off>=0?'+':''}${off.toFixed(0)} ms (output ${(1000*(actx.outputLatency||0)).toFixed(0)} ms already compensated)`;
+  line=`Sound→light ≈ ${off>=0?'+':''}${off.toFixed(0)} ms · output ${(1000*(actx.outputLatency||0)).toFixed(0)} ms compensated`;
  }else if(mode==='video'){
-  line=vidChan?`Video sound read ahead from its soundtrack, offset ≈ ${(disp-S.look).toFixed(0)} ms`:`Video sound via live analyser, display ${disp.toFixed(0)} ms`;
+  line=vidChan?`Video sound read ahead · offset ≈ ${(disp-S.look).toFixed(0)} ms`:`Video sound live · display ${disp.toFixed(0)} ms`;
  }else if(mode==='mic'&&actx){
   const inp=1000*(actx.baseLatency||0)+1000*128/actx.sampleRate;
-  line=`Mic→light ≈ ${(inp+disp).toFixed(0)} ms + mic driver (audio ${inp.toFixed(1)} ms, display ${disp.toFixed(0)} ms)`;
- }else line=`Demo signal: generated per frame, display ${disp.toFixed(0)} ms`;
- hud.textContent=`${fps.toFixed(0)} fps · ${W}×${H} · ${S.steps|0} passes/frame${half?'':' · 8-bit'}\n${line}`;
+  line=`Mic→light ≈ ${(inp+disp).toFixed(0)} ms + mic driver · audio ${inp.toFixed(1)} · display ${disp.toFixed(0)}`;
+ }else line=`Demo signal · display ${disp.toFixed(0)} ms`;
+ hud.textContent=`${fps.toFixed(0)} fps · ${W}×${H} · ${S.steps|0} pass${(S.steps|0)>1?'es':''}${half?'':' · 8-bit'}\n${line}`;
 }
 requestAnimationFrame(frame);
 // Start on the rear camera. Browsers only start sound after a tap, so the first tap anywhere
