@@ -75,7 +75,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 23</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 24</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -710,14 +710,27 @@ document.body.appendChild(vid);
 // whose audio and video tracks end at different times) stop at the end anyway.
 vid.addEventListener('ended',()=>{if(!vid.srcObject&&vid.src){vid.currentTime=0;vid.play().catch(()=>{})}});
 vid.addEventListener('pause',()=>{if(!vid.srcObject&&vid.src&&vid.duration&&vid.currentTime>=vid.duration-.25){vid.currentTime=0;vid.play().catch(()=>{})}});
+let frameArrive=0;const LAT={cap:0,capReal:false,wait:0};
 let hasCam=0,camAspect=4/3,newFrame=false,camMirror=1,needTap=false;
 // The rear camera is the default every time the site opens.
 S.facing='environment';
 function watchFrames(){
  // Latency hack 5: upload a camera frame the moment the decoder delivers it.
- if(vid.requestVideoFrameCallback){const cb=()=>{newFrame=true;vid.requestVideoFrameCallback(cb)};vid.requestVideoFrameCallback(cb)}
+ // Also measures latency: capture→arrival (when the browser reports the capture time) and
+ // arrival→upload. One callback chain at a time.
+ if(vid.requestVideoFrameCallback){
+  const id=++watchFrames.id;
+  const cb=(t,md)=>{
+   if(id!==watchFrames.id)return;
+   newFrame=true;frameArrive=performance.now();
+   const c=md&&md.captureTime?frameArrive-md.captureTime:NaN;
+   if(c>0&&c<1000)LAT.cap=LAT.cap?LAT.cap*.9+c*.1:c,LAT.capReal=true;
+   vid.requestVideoFrameCallback(cb);
+  };
+  vid.requestVideoFrameCallback(cb);
+ }
 }
-async function startVideo(){await vid.play();camAspect=(vid.videoWidth||4)/(vid.videoHeight||3);srcAsp=camAspect;hasCam=1;watchFrames();if(S.aspect==='source')resize()}
+async function startVideo(){LAT.cap=0;LAT.capReal=false;await vid.play();camAspect=(vid.videoWidth||4)/(vid.videoHeight||3);srcAsp=camAspect;hasCam=1;watchFrames();if(S.aspect==='source')resize()}
 function stopCam(){if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null}hasCam=0;$('camBtn').classList.remove('on')}
 async function startCam(){
  ctx();
@@ -818,6 +831,7 @@ function frame(now){
   // Re-read the shape every frame: phones report or change it late (rotation, portrait streams).
   if(vid.videoWidth&&vid.videoHeight){const ca=vid.videoWidth/vid.videoHeight;if(Math.abs(ca-camAspect)>.001){camAspect=srcAsp=ca;if(S.aspect==='source')resize()}}
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vid);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);newFrame=false;
+  if(frameArrive){const w=performance.now()-frameArrive;if(w>=0&&w<500)LAT.wait=LAT.wait*.9+w*.1}
  }
  autoTick(performance.now());
  const u=fbP.u,t=now/1000,E=effective(Math.min(.1,Math.max(0,dt/1000))),steps=Math.max(1,Math.round(E.steps));
@@ -872,19 +886,35 @@ $('shutter').onclick=async()=>{
 };
 $('flipQuick').onclick=()=>$('flipBtn').onclick();
 
+// Latency estimate. The picture and the sound reach the screen along separate paths; the total
+// is the slower of the two, since that's the delay you notice.
 function drawHud(){
- const fps=1000/ft,disp=ft*1.5;
- let line;
- if(mode==='file'&&actx){
-  const off=disp-S.look;
-  line=`Sound→light ≈ ${off>=0?'+':''}${off.toFixed(0)} ms · output ${(1000*(actx.outputLatency||0)).toFixed(0)} ms compensated`;
- }else if(mode==='video'){
-  line=vidChan?`Video sound read ahead · offset ≈ ${(disp-S.look).toFixed(0)} ms`:`Video sound live · display ${disp.toFixed(0)} ms`;
+ const fps=1000/ft;
+ // Half a frame waiting for the next draw, one frame to draw, plus one compositor frame unless
+ // direct-to-screen drawing is on.
+ const disp=ft*(LOWLAT?1.5:2.5);
+ const R=v=>Math.round(v);
+ let pic=null,picTxt='Picture: no camera or video yet';
+ if(hasCam){
+  if(vid.srcObject){
+   const tr=vid.srcObject.getVideoTracks()[0],fr=(tr&&tr.getSettings().frameRate)||30;
+   const cap=LAT.capReal?LAT.cap:1500/fr+20;
+   pic=cap+LAT.wait+disp;
+   picTxt=`Picture ≈ ${R(pic)} ms: camera ${LAT.capReal?'':'~'}${R(cap)} · wait ${R(LAT.wait)} · display ${R(disp)}`;
+  }else{pic=LAT.wait+disp;picTxt=`Picture ≈ ${R(pic)} ms: video file · wait ${R(LAT.wait)} · display ${R(disp)}`}
+ }
+ let snd,sndTxt;
+ if((mode==='file'&&actx)||(mode==='video'&&vidChan)){
+  snd=disp-S.look;
+  sndTxt=`Sound ≈ ${snd>=0?'+':''}${R(snd)} ms vs. what you hear (read ahead ${R(S.look)} ms)`;
  }else if(mode==='mic'&&actx){
   const inp=1000*(actx.baseLatency||0)+1000*128/actx.sampleRate;
-  line=`Mic→light ≈ ${(inp+disp).toFixed(0)} ms + mic driver · audio ${inp.toFixed(1)} · display ${disp.toFixed(0)}`;
- }else line=`Demo signal · display ${disp.toFixed(0)} ms`;
- hud.textContent=`${fps.toFixed(0)} fps · ${W}×${H} · ${S.steps|0} pass${(S.steps|0)>1?'es':''}${half?'':' · 8-bit'}\n${line}`;
+  snd=inp+10+disp;
+  sndTxt=`Sound ≈ ${R(snd)} ms: mic ${inp.toFixed(1)} · driver ~10 · display ${R(disp)}`;
+ }else if(mode==='video'){snd=disp+20;sndTxt=`Sound ≈ ${R(snd)} ms: video live ~20 · display ${R(disp)}`}
+ else{snd=disp;sndTxt=`Sound ≈ ${R(snd)} ms: demo signal · display ${R(disp)}`}
+ const tot=Math.max(pic??-1e9,snd);
+ hud.textContent=`${fps.toFixed(0)} fps · ${W}×${H} · ${S.steps|0} pass${(S.steps|0)>1?'es':''}${half?'':' · 8-bit'}\nTotal ≈ ${R(tot)} ms (slower path)\n${picTxt}\n${sndTxt}`;
 }
 requestAnimationFrame(frame);
 // Start on the rear camera. Browsers only start sound after a tap, so the first tap anywhere
