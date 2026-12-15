@@ -302,19 +302,44 @@ function loadMine(){try{const o=JSON.parse(localStorage.getItem(PKEY)||'{}');ret
 let mine=loadMine(),armed=null;
 function storeMine(){try{localStorage.setItem(PKEY,JSON.stringify(mine));return true}catch(e){say('This browser would not save presets (storage is blocked or full)');return false}}
 // A snapshot is every setting except per-device ones (render scale, lookahead, camera side).
-function snap(){const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.facing;o.saved=Date.now();return o}
+function snap(){
+ const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.facing;delete o.input;
+ // Inputs too: which picture source and camera, and which sound source.
+ o.input={pic:hasCam?(vid.srcObject?'camera':'video'):'none',facing:S.facing,sound:mode};
+ o.saved=Date.now();return o;
+}
 function renderMine(){
  const names=Object.keys(mine).sort((a,b)=>(mine[b].saved||0)-(mine[a].saved||0));
  $('mine').innerHTML=names.length?names.map((n,i)=>`<div class="pr"><button type="button" class="nm" data-a="load" data-i="${i}" title="${esc(n)}">${esc(n)}</button><button type="button" data-a="over" data-i="${i}">Save over</button><button type="button" data-a="del" data-i="${i}">${armed===n?'Sure?':'Delete'}</button></div>`).join(''):'<p class="empty">Nothing saved yet. Set things up how you like, name it, and tap Save.</p>';
  renderMine.names=names;
 }
+// Bring back the preset's inputs. A video or audio file can't be reopened without you picking
+// it, so for those the page keeps what's loaded and says so.
+async function restoreInput(inp,n){
+ const notes=[];
+ try{
+  if(inp.pic==='camera'){
+   const want=inp.facing||'environment';
+   if(!(vid.srcObject&&S.facing===want)){S.facing=want;await startCam()}
+  }else if(inp.pic==='video'&&!(vid.src&&!vid.srcObject))notes.push('load its video file');
+  else if(inp.pic==='none'&&vid.srcObject){stopCam()}
+  if(inp.sound!==mode){
+   if(inp.sound==='mic'){if(micStream)setMode('mic');else await $('srcMic').onclick()}
+   else if(inp.sound==='demo')$('srcDemo').click();
+   else if(inp.sound==='video'){if(vid.src&&!vid.srcObject)$('srcVid').click();else notes.push('load its video file for the sound')}
+   else if(inp.sound==='file')notes.push('pick its audio file');
+  }
+  say('Loaded '+n+(notes.length?'. To finish it, '+notes.join(' and ')+' in the Input tab.':''));
+ }catch(err){say(blockedMsg('Camera',err));console.warn(err)}
+}
 function applySaved(n){
  const p=mine[n];if(!p)return;
  const keep={res:S.res,look:S.look,facing:S.facing};
- Object.assign(S,JSON.parse(JSON.stringify(p)),keep);delete S.saved;
+ Object.assign(S,JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  if(!S.au||typeof S.au!=='object')S.au={};
  for(const k in PH)delete PH[k];
  sync();save();resize();say('Loaded '+n);
+ if(p.input)restoreInput(p.input,n);
 }
 $('saveForm').addEventListener('submit',e=>{
  e.preventDefault();
@@ -624,7 +649,8 @@ document.body.appendChild(vid);
 vid.addEventListener('ended',()=>{if(!vid.srcObject&&vid.src){vid.currentTime=0;vid.play().catch(()=>{})}});
 vid.addEventListener('pause',()=>{if(!vid.srcObject&&vid.src&&vid.duration&&vid.currentTime>=vid.duration-.25){vid.currentTime=0;vid.play().catch(()=>{})}});
 let hasCam=0,camAspect=4/3,newFrame=false,camMirror=1,needTap=false;
-S.facing=S.facing||'user';
+// The rear camera is the default every time the site opens.
+S.facing='environment';
 function watchFrames(){
  // Latency hack 5: upload a camera frame the moment the decoder delivers it.
  if(vid.requestVideoFrameCallback){const cb=()=>{newFrame=true;vid.requestVideoFrameCallback(cb)};vid.requestVideoFrameCallback(cb)}
@@ -773,6 +799,10 @@ function drawHud(){
  hud.textContent=`${fps.toFixed(0)} fps · ${W}×${H} · ${S.steps|0} passes/frame${half?'':' · 8-bit'}\n${line}`;
 }
 requestAnimationFrame(frame);
+// Start on the rear camera. Browsers only start sound after a tap, so the first tap anywhere
+// wakes the audio.
+addEventListener('pointerdown',()=>{if(actx&&actx.state==='suspended')actx.resume()},{capture:true});
+startCam().catch(err=>{say(blockedMsg('Camera',err));console.warn(err)});
 }
 </script>
 </body>
