@@ -425,8 +425,11 @@ void main(){
  if(M>.5)p0.x=abs(p0.x);
  // Source in a window, like a monitor in the camera's shot.
  vec3 cc=vec3(0);float m=0.;
- if(HC>.5){vec2 cu=q/vec2(CA,1.)/max(sa/CA,1.)/SZ*.5+.5;if(MI>.5)cu.x=1.-cu.x;
-  cc=texture(C,cu).rgb;vec2 e=smoothstep(0.,.015,cu)*smoothstep(1.,.985,cu);m=e.x*e.y*CM;
+ // The input is centre-cropped to the frame's own shape, so its window always has the same
+ // ratio as the frame (and as every copy) whatever shape the camera or video is.
+ if(HC>.5){vec2 w=q/vec2(sa,1.)/SZ*.5+.5;
+  vec2 cu=.5+(w-.5)*(CA>sa?vec2(sa/CA,1.):vec2(1.,CA/sa));if(MI>.5)cu.x=1.-cu.x;
+  cc=texture(C,cu).rgb;vec2 e=smoothstep(0.,.015,w)*smoothstep(1.,.985,w);m=e.x*e.y*CM;
   if(KY>0.)m*=smoothstep(KY,KY+.08,dot(cc,vec3(.299,.587,.114)));}
  vec3 col=LY<.5?cc*m:vec3(0);
  // Each copy is one virtual camera filming the whole previous frame: its own scale, angle and
