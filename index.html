@@ -115,6 +115,8 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
     <div class="row"><button id="mirror">Mirror</button></div><div id="g_l"></div></section>
   <section class="pane" id="t_timing" role="tabpanel" hidden>
     <div id="g_t"></div>
+    <div class="row" style="margin-top:8px"><button id="lowlat">Direct-to-screen drawing: off</button></div>
+    <p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p>
     <p class="keys">Each slider's Audio button makes it follow the sound between its own min and max. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
   </section>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
@@ -364,8 +366,13 @@ sync();
 say('Turn on the Camera or load a Video file in the Input tab to start the loop.');
 
 // ---------- WebGL ----------
-// Latency hack 1: desynchronized canvas lets the browser skip the compositor queue where supported.
-const gl=cv.getContext('webgl2',{desynchronized:true,alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
+// Latency hack 1 (opt-in): a desynchronized canvas skips the compositor queue, saving about a
+// frame. On tile-based phone GPUs it can draw straight to the visible buffer, so the GPU's tiles
+// show mid-render as small flickering rectangles that never appear in screenshots. Off by default.
+let LOWLAT=false;try{LOWLAT=localStorage.getItem('fbviz-lowlat')==='1'}catch(e){}
+$('lowlat').textContent='Direct-to-screen drawing: '+(LOWLAT?'on':'off');$('lowlat').classList.toggle('on',LOWLAT);
+$('lowlat').onclick=()=>{try{localStorage.setItem('fbviz-lowlat',LOWLAT?'0':'1')}catch(e){}save();location.reload()};
+const gl=cv.getContext('webgl2',{desynchronized:LOWLAT,alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
 if(!gl){hud.textContent='WebGL2 is not available in this browser.';throw new Error('no webgl2')}
 const half=!!gl.getExtension('EXT_color_buffer_float')||!!gl.getExtension('EXT_color_buffer_half_float');
 const VS=`#version 300 es
