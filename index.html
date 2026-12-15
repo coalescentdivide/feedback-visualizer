@@ -66,7 +66,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 <div id="hud"></div>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 16</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 17</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="clear">Clear</button>
@@ -151,6 +151,7 @@ const P=[
  ['chroma','Chroma fringe',0,.03,.0005,.006,'l'],
  ['blur','Lens blur',0,2,.05,.5,'l'],
  ['kal','Kaleidoscope slices',0,12,1,0,'l'],
+ ['fade','Edge fade',0,.5,.005,0,'l'],
  ['cam','Source strength',0,1,.01,.85,'s'],
  ['csize','Source size',.15,1,.01,.5,'s'],
  ['ckey','Source key (drop dark parts)',0,.8,.01,0,'s'],
@@ -164,7 +165,7 @@ const NOAU=['res','look','views'];
 const S={aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
-const BASE={views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
+const BASE={views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
 // Recursive copies: each copy is the whole previous frame, shrunk, turned and placed,
 // layered over the source so every change travels down the spiral one level per pass.
 const IFS={blend:1,layer:0,cam:1,csize:1,steps:1,decay:.99,con:1,hue:.01,border:.5};
@@ -406,7 +407,7 @@ const FB=`#version 300 es
 precision highp float;
 uniform sampler2D P,C;
 uniform vec2 R,S,PT;
-uniform float Z,A,H,D,K,M,X,B,T,Q,CM,HC,PD,CA,MI,V,SZ,KY,BL,LY,BO;
+uniform float Z,A,H,D,K,M,X,B,T,Q,CM,HC,PD,CA,MI,V,SZ,KY,BL,LY,BO,EF;
 uniform vec4 CV[3];
 out vec4 o;
 vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
@@ -429,7 +430,7 @@ void main(){
  // ratio as the frame (and as every copy) whatever shape the camera or video is.
  if(HC>.5){vec2 w=q/vec2(sa,1.)/SZ*.5+.5;
   vec2 cu=.5+(w-.5)*(CA>sa?vec2(sa/CA,1.):vec2(1.,CA/sa));if(MI>.5)cu.x=1.-cu.x;
-  cc=texture(C,cu).rgb;vec2 e=smoothstep(0.,.015,w)*smoothstep(1.,.985,w);m=e.x*e.y*CM;
+  cc=texture(C,cu).rgb;vec2 e=smoothstep(0.,max(.015,EF),min(w,1.-w));m=e.x*e.y*CM;
   if(KY>0.)m*=smoothstep(KY,KY+.08,dot(cc,vec3(.299,.587,.114)));}
  vec3 col=LY<.5?cc*m:vec3(0);
  // Each copy is one virtual camera filming the whole previous frame: its own scale, angle and
@@ -445,7 +446,9 @@ void main(){
   v=post(v);
   vec2 u=U(p);float d=min(min(u.x,1.-u.x),min(u.y,1.-u.y));float fw=max(fwidth(d),1e-5);
   float cov=clamp(d/fw,0.,1.);
-  if(BL>.5)col=mix(col,v,cov);else col=max(col,v);
+  // Edge fade: the copy's edges turn transparent (not dark), so they melt into what's behind.
+  if(EF>0.){vec2 dd=smoothstep(0.,EF,min(u,1.-u));cov*=dd.x*dd.y;}
+  if(BL>.5)col=mix(col,v,cov);else col=max(col,v*cov);
   if(BO>0.)col=mix(col,vec3(1),BO*cov*(1.-clamp((d-fw*1.5)/fw,0.,1.)));
  }
  if(LY>.5)col=mix(col,cc,m);
@@ -772,7 +775,7 @@ function frame(now){
  gl.uniform1f(u.X,E.chroma);gl.uniform1f(u.B,E.blur);gl.uniform1f(u.Q,E.con);
  gl.uniform1f(u.T,t);
  gl.uniform1f(u.CM,E.cam);gl.uniform1f(u.HC,hasCam);gl.uniform1f(u.CA,camAspect);gl.uniform1f(u.MI,camMirror);gl.uniform1f(u.SZ,E.csize);gl.uniform1f(u.KY,E.ckey);
- gl.uniform1f(u.BL,S.blend);gl.uniform1f(u.LY,S.layer);gl.uniform1f(u.BO,E.border);
+ gl.uniform1f(u.BL,S.blend);gl.uniform1f(u.LY,S.layer);gl.uniform1f(u.BO,E.border);gl.uniform1f(u.EF,E.fade);
  gl.uniform2f(u.PT,ptr.x,ptr.y);gl.uniform1f(u.PD,ptr.down);
  // Latency hack 6: run the loop several times per display frame, like an analog loop that
  // recirculates far faster than the screen refresh.
