@@ -66,7 +66,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
 <div id="hud"></div>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 19</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 20</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -298,8 +298,21 @@ function randomize(glide){
  const before={};P.forEach(([k])=>before[k]=S[k]);
  // Locked sliders keep their value.
  const put=o=>{for(const k in o)if(!S.lock[k])S[k]=o[k]};
- if(S.blend==1)for(let i=1;i<=S.views;i++)put({['c'+i+'s']:r(.35,.85),['c'+i+'r']:r(-2,2),['c'+i+'x']:r(-.7,.7),['c'+i+'y']:r(-.6,.6)});
- else{put({zoom:r(.96,1.1),rot:r(-.15,.15),sx:r(-.03,.03),sy:r(-.03,.03),kal:Math.random()<.5?0:Math.floor(r(2,9)),hue:r(0,.1),decay:r(.94,.985),con:r(1.05,1.5),chroma:r(0,.015),blur:r(0,1)});S.mirror=Math.random()<.3?1:0}
+ // Every visual slider gets a new value; ranges depend on the blend mode so results still look
+ // good. Left alone: loop passes, render scale, lookahead and the auto-random interval.
+ const pick=(p,a,b)=>Math.random()<p?a:b, ifs=S.blend==1;
+ const o={
+  views:Math.floor(r(1,4)),
+  zoom:ifs?r(.95,1.05):r(.96,1.1), rot:ifs?r(-.1,.1):r(-.15,.15),
+  sx:ifs?r(-.05,.05):r(-.03,.03), sy:ifs?r(-.05,.05):r(-.03,.03),
+  border:pick(.4,0,r(.1,.8)), fade:pick(.5,0,r(.05,.35)),
+  hue:r(0,ifs?.06:.1), decay:ifs?r(.96,.995):r(.94,.985), con:ifs?r(1,1.3):r(1.05,1.5),
+  chroma:r(0,.012), blur:r(0,ifs?.5:1), kal:pick(.5,0,Math.floor(r(2,9))),
+  cam:r(.5,1), csize:r(.4,1), ckey:pick(.5,0,r(0,.5))
+ };
+ for(let i=1;i<=3;i++)Object.assign(o,{['c'+i+'s']:r(.35,.85),['c'+i+'r']:r(-2,2),['c'+i+'x']:r(-.7,.7),['c'+i+'y']:r(-.6,.6)});
+ put(o);
+ if(!S.lock.mirror)S.mirror=Math.random()<.25?1:0;
  const n=Object.keys(S.lock).length;
  shiftBands();
  // Auto random glides to the new look instead of jumping.
