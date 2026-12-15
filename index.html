@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Feedback loop visualizer</title>
-<meta name="claude:search" content="A full-screen video feedback visualizer driven only by a camera or video file that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from an audio file, microphone or a built-in demo signal, and can mix in a webcam or video file. Up to three virtual camera copies, each with its own scale, angle and position, recurse the image into endless fractal spirals and trees. Any slider can be made audio reactive with its own sensitivity and range. A tabbed side panel holds built-in and saved presets, sources, motion, copies, look and timing settings, plus a live latency readout.">
+<meta name="claude:search" content="A full-screen video feedback visualizer driven only by a camera or video file that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from the microphone, a video's soundtrack or an audio file. Up to three virtual camera copies, each with its own scale, angle and position, recurse the image into endless fractal spirals and trees. Any slider can be made audio reactive with its own sensitivity and range. A tabbed side panel holds built-in and saved presets, sources, motion, copies, look and timing settings, plus a live latency readout.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -88,7 +88,7 @@ select{max-width:100%}
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 29</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 30</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -111,7 +111,6 @@ select{max-width:100%}
   <section class="pane" id="t_input" role="tabpanel" hidden>
     <h2>Sound source</h2>
     <div class="row">
-      <button id="srcDemo" class="on">Demo signal</button>
       <button id="srcVid" hidden>Video's sound</button>
       <button id="srcFile">Audio file…</button>
       <button id="srcMic">Microphone</button>
@@ -402,7 +401,7 @@ async function restoreInput(inp,n){
   else if(inp.pic==='none'&&vid.srcObject){stopCam()}
   if(inp.sound!==mode){
    if(inp.sound==='mic'){if(micStream)setMode('mic');else await $('srcMic').onclick()}
-   else if(inp.sound==='demo')$('srcDemo').click();
+   else if(inp.sound==='demo'){stopAudio();setMode('demo')}
    else if(inp.sound==='video'){if(vid.src&&!vid.srcObject)$('srcVid').click();else notes.push('load its video file for the sound')}
    else if(inp.sound==='file')notes.push('pick its audio file');
   }
@@ -630,16 +629,16 @@ function ctx(){
  if(actx.state==='suspended')actx.resume();
  return actx;
 }
-const MODEB={demo:'srcDemo',video:'srcVid',file:'srcFile',mic:'srcMic'};
+// 'demo' is now simply no sound (kept as the name so older saved presets still load).
+const MODEB={video:'srcVid',file:'srcFile',mic:'srcMic'};
 function setMode(m){
- mode=m;Object.values(MODEB).forEach(id=>$(id).classList.remove('on'));$(MODEB[m]).classList.add('on');
+ mode=m;Object.values(MODEB).forEach(id=>$(id).classList.remove('on'));if(MODEB[m])$(MODEB[m]).classList.add('on');
  // The loaded video is heard only while its own sound drives the picture.
  if(!vid.srcObject&&vid.src)vid.muted=m!=='video';
 }
 function stopAudio(){try{srcNode&&srcNode.stop()}catch(e){}srcNode=null;if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}}
 // Mix any AudioBuffer to one mono array so the render loop can index raw samples directly.
 function mono(b){const m=new Float32Array(b.length);for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let i=0;i<d.length;i++)m[i]+=d[i]/b.numberOfChannels}return m}
-$('srcDemo').onclick=()=>{stopAudio();setMode('demo');say('Demo signal (silent, generated in the page)')};
 $('srcVid').onclick=()=>{ctx();stopAudio();setMode('video');unmuteVideo();say("Using the video's own sound")};
 $('srcFile').onclick=()=>{ctx();$('fileIn').click()};
 $('fileIn').onchange=async e=>{
@@ -665,6 +664,8 @@ function useMic(s){
 }
 $('srcMic').onclick=async()=>{
  ctx();
+ // Tapping Microphone again turns the sound off.
+ if(mode==='mic'){stopAudio();setMode('demo');say('Sound off');return}
  try{const s=await getMedia('audio',{audio:MIC});stopAudio();useMic(s);say('Microphone live')}
  catch(err){say(blockedMsg('Microphone',err));console.warn(err)}
 };
@@ -717,8 +718,7 @@ function readWave(now){
   A.getFloatTimeDomainData(tmp);
   wbuf.set(tmp.subarray(1024-N));
  }else{
-  const t=now/1000,ph=(t*2)%1,env=Math.exp(-ph*7),tau=6.2831853;
-  for(let i=0;i<N;i++){const x=i/N;wbuf[i]=Math.sin(x*tau*3+t*1.7)*.35+Math.sin(x*tau*8-t*3.1)*.3*env+Math.sin(x*tau*19+t*.7)*.08+Math.sin(x*tau)*.5*env}
+  wbuf.fill(0);
  }
  // Features from raw samples (no FFT window): RMS and a one-pole low-pass for "bass".
  let s=0,b=0;
@@ -945,9 +945,9 @@ function drawHud(){
   snd=inp+10+disp;
   sndTxt=`Sound ≈ ${R(snd)} ms: mic ${inp.toFixed(1)} · driver ~10 · display ${R(disp)}`;
  }else if(mode==='video'){snd=disp+20;sndTxt=`Sound ≈ ${R(snd)} ms: video live ~20 · display ${R(disp)}`}
- else{snd=disp;sndTxt=`Sound ≈ ${R(snd)} ms: demo signal · display ${R(disp)}`}
- const tot=Math.max(pic??-1e9,snd);
- hud.textContent=`${fps.toFixed(0)} fps · ${W}×${H} · ${S.steps|0} pass${(S.steps|0)>1?'es':''}${half?'':' · 8-bit'}\nTotal ≈ ${R(tot)} ms (slower path)\n${picTxt}\n${sndTxt}`;
+ else{snd=null;sndTxt='Sound: off'}
+ const tot=Math.max(pic??-1e9,snd??-1e9);
+ hud.textContent=`${fps.toFixed(0)} fps · ${W}×${H} · ${S.steps|0} pass${(S.steps|0)>1?'es':''}${half?'':' · 8-bit'}\n${tot>-1e8?`Total ≈ ${R(tot)} ms (slower path)\n`:''}${picTxt}\n${sndTxt}`;
 }
 requestAnimationFrame(frame);
 // Start on the rear camera. Browsers only start sound after a tap, so the first tap anywhere
