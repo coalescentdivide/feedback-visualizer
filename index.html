@@ -105,7 +105,7 @@ select{max-width:100%}
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 32</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 33</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -404,9 +404,32 @@ function randomize(glide){
  if(!S.lock.mirror)S.mirror=Math.random()<.25?1:0;
  const n=Object.keys(S.lock).length;
  shiftBands();
+ const moving=randomMotion(Object.keys(o).filter(k=>k!=='views'&&!S.lock[k]),before);
  // Auto random glides to the new look instead of jumping.
  if(glide){const to={};P.forEach(([k])=>{if(S[k]!==before[k]){to[k]=S[k];S[k]=before[k]}});TW={from:before,to,t0:performance.now(),dur:glide}}
- sync();save();say((glide?'Auto random':'Randomized')+(S.blend!==oldBlend?' · blend: '+$('blend').selectedOptions[0].textContent:'')+(n?' ('+n+' locked kept)':''));
+ sync();save();say((glide?'Auto random':'Randomized')+(S.blend!==oldBlend?' · blend: '+$('blend').selectedOptions[0].textContent:'')+(moving?' · '+moving+' moving':'')+(n?' ('+n+' locked kept)':''));
+}
+// Motion is randomized too (unlocked sliders only): about one slider in six starts moving on
+// its own, with a fresh mode, range and speed. Audio mode is only picked when a sound source is on.
+function randomMotion(keys,before){
+ const r=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+ let moving=0;
+ for(const k of keys){
+  const [mn,mx,st]=RANGE[k],old=S.au[k],shown=+$('r_'+k).value;
+  // A slider that stops moving starts its glide from where it is on screen, not where it rested.
+  if(!(Math.random()<.18)){if(old&&old.on){old.on=0;before[k]=shown;delete PH[k]}continue}
+  const ms=mode!=='demo'?[['glide',.45],['speed',.3],['audio',.25]]:[['glide',.6],['speed',.4]];
+  let u=Math.random(),t=ms[ms.length-1][0];for(const [m,w] of ms){if(u<w){t=m;break}u-=w}
+  const a=S.au[k]={on:1,t,s:r(.6,2),g:r(.4,2),m:Math.random()<.6?1:0,f:Math.random()<.5?1:0,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k),lo:0,hi:0};
+  // The loop's core sliders are touchy, so they get narrower ranges.
+  const w=(mx-mn)*(['zoom','rot','sx','sy','decay','con'].includes(k)?r(.03,.12):r(.08,.35));
+  a.lo=cl(S[k]-w*Math.random(),mn,mx);a.hi=cl(a.lo+w,mn,mx);
+  if(t==='speed'&&a.y&&Math.random()<.35){a.lo=mn;a.hi=mx;a.sp=r(2,10)}
+  if(st>=1&&a.hi-a.lo<1)a.hi=Math.min(mx,a.lo+1);
+  PH[k]={x:a.hi>a.lo?cl((shown-a.lo)/(a.hi-a.lo),0,1):0,v:0};
+  moving++;
+ }
+ return moving;
 }
 $('rand').onclick=()=>{TW=null;randomize()};
 let TW=null,lastAuto=performance.now();
