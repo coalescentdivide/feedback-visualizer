@@ -106,7 +106,7 @@ select{max-width:100%}
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 34</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 35</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -249,7 +249,7 @@ const PRESETS={
  'Camera at monitor':{zoom:1.012,rot:.006,sx:.004,sy:.002,hue:.008,decay:.985,con:1.45,chroma:.003,blur:.6,cam:.8,csize:.75},
  'Fractal fern':{zoom:.92,rot:.2,sx:.06,sy:.04,hue:.07,decay:.95,con:1.4,chroma:.012,blur:.2,mirror:1}
 };
-try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);if(!o.hudOff){S.hud=0;S.hudOff=1}if(!S.au||typeof S.au!=='object')S.au={}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);S.auto=0;if(!o.hudOff){S.hud=0;S.hudOff=1}if(!S.au||typeof S.au!=='object')S.au={}}catch(e){}
 for(const k in S.au){const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k)}
 const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}};
 
@@ -464,7 +464,7 @@ let mine=loadMine(),armed=null;
 function storeMine(){try{localStorage.setItem(PKEY,JSON.stringify(mine));return true}catch(e){say('This browser would not save presets (storage is blocked or full)');return false}}
 // A snapshot is every setting except per-device ones (render scale, lookahead, camera side).
 function snap(){
- const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.facing;delete o.input;delete o.hud;delete o.hudOff;
+ const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.facing;delete o.input;delete o.hud;delete o.hudOff;delete o.auto;
  // Inputs too: which picture source and camera, and which sound source.
  o.input={pic:hasCam?(vid.srcObject?'camera':'video'):'none',facing:S.facing,sound:mode};
  o.saved=Date.now();return o;
@@ -495,7 +495,7 @@ async function restoreInput(inp,n){
 }
 function applySaved(n){
  const p=mine[n];if(!p)return;
- const keep={res:S.res,look:S.look,facing:S.facing,hud:S.hud,hudOff:S.hudOff};
+ const keep={res:S.res,look:S.look,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
  Object.assign(S,JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  if(!S.au||typeof S.au!=='object')S.au={};
  for(const k in PH)delete PH[k];
