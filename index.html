@@ -84,6 +84,7 @@ select{max-width:100%}
 #recBtn:active::after{inset:7px}
 #recTime{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#ff2d3d;color:#fff;font:600 13px/1 system-ui,sans-serif;padding:5px 9px;border-radius:12px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 #recTime[hidden]{display:none}
+.meter{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 2px}.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .06s}
 #gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #gal button{position:relative;padding:0;aspect-ratio:1;overflow:hidden;border-radius:8px;min-height:0}
 #gal img{width:100%;height:100%;object-fit:cover;display:block}
@@ -106,7 +107,7 @@ select{max-width:100%}
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 37</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 38</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -133,6 +134,8 @@ select{max-width:100%}
       <button id="srcFile">Audio file…</button>
       <button id="srcMic">Microphone</button>
     </div>
+    <div class="meter" aria-hidden="true"><i id="mtrL"></i></div>
+    <p class="keys" id="mtrTxt">The bar shows what the picture is hearing right now.</p>
     <h2>Picture source</h2>
     <div class="row">
       <button id="camBtn">Camera</button>
@@ -997,6 +1000,7 @@ function frame(now){
  }
  present();
  if((frame.n=(frame.n||0)+1)%10===0)drawHud();
+ if(frame.n%3===0&&tab==='input'&&!$('panel').classList.contains('hide'))$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';
 }
 function present(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
@@ -1095,7 +1099,9 @@ function recAudio(){
  if(mode==='demo')return null;
  const c=ctx();recDest=c.createMediaStreamDestination();recTaps=[];
  try{
-  if(mode==='mic'&&micStream){const n=c.createMediaStreamSource(micStream);n.connect(recDest);recTaps.push(n)}
+  // The mic goes straight into the recording (a copy of its track), not through the audio
+  // graph: Safari can record silence from a Web Audio stream.
+  if(mode==='mic'&&micStream){const tr=micStream.getAudioTracks()[0];if(tr&&tr.readyState==='live')return tr.clone()}
   else if(mode==='file'&&srcNode){srcNode.connect(recDest);recTaps.push(srcNode)}
   else if(mode==='video'&&vid.src&&!vid.srcObject){tapVideo(c);vidSrc.connect(recDest);recTaps.push(vidSrc)}
  }catch(e){console.warn(e)}
@@ -1128,9 +1134,9 @@ function startRec(){
  r.onerror=()=>{say('Recording stopped by the browser');stopRec()};
  r.start(1000);rec=r;recT0=performance.now();
  $('recBtn').classList.add('on');$('recBtn').setAttribute('aria-label','Stop recording');$('recBtn').title='Stop recording';
- const tt=$('recTime');tt.hidden=false;tt.textContent='● 0:00';
- recTick=setInterval(()=>tt.textContent='● '+mmss((performance.now()-recT0)/1000),250);
- say(at?'Recording with sound':'Recording (no sound source is on)');
+ const tt=$('recTime'),ns=at?'':' · no sound';tt.hidden=false;tt.textContent='● 0:00'+ns;
+ recTick=setInterval(()=>tt.textContent='● '+mmss((performance.now()-recT0)/1000)+ns,250);
+ say(at?'Recording with '+(mode==='mic'?'the microphone':mode==='file'?'the audio file':"the video's sound"):'Recording without sound: no sound source is on (Input tab)');
 }
 function endRecUI(){clearInterval(recTick);$('recBtn').classList.remove('on');$('recBtn').setAttribute('aria-label','Record a video clip');$('recBtn').title='Record a video clip';$('recTime').hidden=true}
 function stopRec(){if(!rec)return;const r=rec;rec=null;endRecUI();try{r.state!=='inactive'&&r.stop()}catch(e){}}
