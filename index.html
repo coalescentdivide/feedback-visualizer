@@ -107,7 +107,7 @@ select{max-width:100%}
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 39</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 40</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -277,7 +277,7 @@ const slHTML=([k,l,mn,mx,st])=>{
  <p class="keys" id="h_${k}"></p>
  <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option></select>
  <select id="m_${k}" aria-label="How it moves"><option value="1">Momentum: beats push it, it coasts back</option><option value="0">Glide: smoothly follows the level</option></select></div>
- <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="0">Bounce back and forth</option><option value="1">Wrap around (loops)</option></select></div>
+ <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="1">Spin forever (full turns)</option><option value="0">Bounce between min and max</option></select></div>
  ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div>`:''}</div>`;
 };
 const byG=g=>P.filter(p=>p[6]===g).map(slHTML).join('');
@@ -321,11 +321,12 @@ function sync(){
    const t=a.t||'audio',au=t==='audio';
    const sel=(id,v)=>$(id).querySelectorAll('button').forEach(x=>{x.setAttribute('aria-checked',x.dataset.t===v);x.setAttribute('aria-selected',x.dataset.t===v)});
    sel('mt_'+k,au?'audio':'auto');sel('ms_'+k,t);$('ms_'+k).hidden=au;
-   $('h_'+k).textContent=MTHINT[t];$('xa_'+k).hidden=!au;$('xs_'+k).hidden=t!=='speed';
+   $('h_'+k).textContent=MTHINT[t];$('xa_'+k).hidden=!au;$('xs_'+k).hidden=t!=='speed'||!wrapDef(k);const spin=t==='speed'&&!!a.y&&!!wrapDef(k);
    $('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);$('y_'+k).value=String(a.y??wrapDef(k));
    b.textContent=on?(au?'Audio':'Auto'):'Motion';
-   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=AUXM[j]&&(AUXM[j]==='audio')!==au;$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
-   $(`z_sp_${k}`).querySelector('span').textContent=t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
+   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(AUXM[j]&&(AUXM[j]==='audio')!==au)||(spin&&(j==='lo'||j==='hi'));$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
+   $(`z_sp_${k}`).querySelector('span').textContent=spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
+   if(spin)$('h_'+k).textContent='Keeps turning round and round, smoothly, forever.';
   }else b.textContent='Motion';
  });
  $('mirror').classList.toggle('on',!!S.mirror);$('autoBtn').classList.toggle('on',!!S.auto);$('dieBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
@@ -352,7 +353,7 @@ P.forEach(([k,,mn,mx,st])=>{
  };
  $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;save()};
  $('m_'+k).onchange=e=>{S.au[k].m=+e.target.value;save()};
- $('y_'+k).onchange=e=>{S.au[k].y=+e.target.value;save()};
+ $('y_'+k).onchange=e=>{S.au[k].y=+e.target.value;delete PH[k];sync();save()};
  // Switching type carries on from where the slider is now, so nothing jumps.
  const setT=t=>{const a=S.au[k],old=PH[k];if(a.t!=='audio')a.at=a.t;a.t=t;if(t!=='audio')a.at=t;PH[k]={x:old?old.x:0,v:0};sync();save()};
  $('mt_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t==='audio'?'audio':(S.au[k].at||'glide'))});
@@ -437,7 +438,7 @@ function randomMotion(keys,before){
   // The loop's core sliders are touchy, so they get narrower ranges.
   const w=(mx-mn)*(['zoom','rot','sx','sy','decay','con'].includes(k)?r(.03,.12):r(.08,.35));
   a.lo=cl(S[k]-w*Math.random(),mn,mx);a.hi=cl(a.lo+w,mn,mx);
-  if(t==='speed'&&a.y&&Math.random()<.35){a.lo=mn;a.hi=mx;a.sp=r(2,10)}
+  if(t==='speed'&&a.y)a.sp=r(1,8);
   if(st>=1&&a.hi-a.lo<1)a.hi=Math.min(mx,a.lo+1);
   PH[k]={x:a.hi>a.lo?cl((shown-a.lo)/(a.hi-a.lo),0,1):0,v:0};
   moving++;
@@ -961,7 +962,9 @@ function effective(dt){
   if(t==='speed'){
    // Steady sweep: one sweep is min to max; it bounces back or wraps round to min.
    const d=(a.sp||12)/60*dt;
-   if(a.y){st.x=(st.x+d)%1}
+   // Angles spin for real: full turns, carried on from where the angle is, never jumping back
+   // (an angle past the end of the slider is the same as one at the other end).
+   if(a.y&&wrapDef(k)){if(st.ang==null)st.ang=+S[k];st.ang+=d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
    else{st.dir=st.dir||1;st.x+=st.dir*d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
   }else if(t==='glide'){
    // Smooth wander: ease from here to a random spot, then pick the next one.
@@ -980,7 +983,7 @@ function effective(dt){
    const tgt=Math.min(1,(a.f?bass:level)*a.s);
    st.x+=(tgt-st.x)*(1-Math.exp(-dt/(tgt>st.x?T*.3:T)));
   }
-  let v=a.lo+(a.hi-a.lo)*st.x;if(RANGE[k][2]>=1)v=Math.round(v);
+  let v=st.spin&&t==='speed'&&a.y?st.ang:a.lo+(a.hi-a.lo)*st.x;if(RANGE[k][2]>=1)v=Math.round(v);
   E[k]=v;
   if(ui){const el=$('r_'+k);if(document.activeElement!==el){el.value=v;$('v_'+k).textContent=fmt(v,RANGE[k][2])}}
  }
