@@ -107,7 +107,7 @@ select{max-width:100%}
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 38</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 39</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -136,6 +136,8 @@ select{max-width:100%}
     </div>
     <div class="meter" aria-hidden="true"><i id="mtrL"></i></div>
     <p class="keys" id="mtrTxt">The bar shows what the picture is hearing right now.</p>
+    <label class="sel" id="micRow" hidden>Mic <select id="micSel" aria-label="Which microphone"></select></label>
+    <p class="keys" id="micNote" hidden>In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p>
     <h2>Picture source</h2>
     <div class="row">
       <button id="camBtn">Camera</button>
@@ -753,18 +755,43 @@ $('fileIn').onchange=async e=>{
 };
 // Latency hack 3: switch off echo cancel / noise suppression / AGC, which each add buffering.
 const MIC={echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0};
-function useMic(s){
+function useMic(s,picked){
  const c=ctx();
  micStream=new MediaStream(s.getAudioTracks());
  an=c.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=0;
  c.createMediaStreamSource(micStream).connect(an);
  setMode('mic');
+ refreshMics(picked);
 }
+// Which microphone. When Bluetooth is connected (a car, headphones) the phone hands the page the
+// Bluetooth hands-free mic, which is tuned for calls and strips out music. So unless you've picked
+// one, the phone's own mic is used instead whenever there is one.
+const BTMIC=/bluetooth|hands.?free|hfp|airpods|headset|buds|car\b|sync|carplay/i,OWNMIC=/iphone|ipad|built.?in|internal|phone microphone|^microphone$/i;
+let micPref=null;try{micPref=localStorage.getItem('fbviz-mic')}catch(e){}
+async function refreshMics(picked){
+ const tr=micStream&&micStream.getAudioTracks()[0];if(!tr||!navigator.mediaDevices.enumerateDevices)return;
+ let ds=[];try{ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId)}catch(e){}
+ const cur=(tr.getSettings&&tr.getSettings().deviceId)||'';
+ const sel=$('micSel');
+ sel.innerHTML=ds.map((d,i)=>`<option value="${d.deviceId}">${(d.label||'Microphone '+(i+1)).replace(/[<&]/g,'')}</option>`).join('');
+ if(cur)sel.value=cur;
+ $('micRow').hidden=ds.length<2;
+ const curLabel=tr.label||'',bt=BTMIC.test(curLabel)||ds.some(d=>BTMIC.test(d.label));
+ $('micNote').hidden=!bt;
+ if(picked)return;
+ if(micPref&&micPref!==cur&&ds.some(d=>d.deviceId===micPref))return switchMic(micPref);
+ if(!micPref&&BTMIC.test(curLabel)){const own=ds.find(d=>OWNMIC.test(d.label)&&!BTMIC.test(d.label));if(own){await switchMic(own.deviceId);say(`Using ${own.label} instead of ${curLabel}, which filters out music`)}}
+}
+async function switchMic(id){
+ try{const md=navigator.mediaDevices;let s;try{s=await md.getUserMedia({audio:{...MIC,deviceId:{exact:id}}})}catch(e){s=await md.getUserMedia({audio:{deviceId:{exact:id}}})}stopAudio();useMic(s,true)}
+ catch(err){say(blockedMsg('Microphone',err));console.warn(err)}
+}
+$('micSel').onchange=e=>{micPref=e.target.value;try{localStorage.setItem('fbviz-mic',micPref)}catch(err){}switchMic(micPref).then(()=>say('Microphone: '+e.target.selectedOptions[0].textContent))};
 $('srcMic').onclick=async()=>{
  ctx();
  // Tapping Microphone again turns the sound off.
  if(mode==='mic'){stopAudio();setMode('demo');say('Sound off');return}
- try{const s=await getMedia('audio',{audio:MIC});stopAudio();useMic(s);say('Microphone live')}
+ try{const s=await getMedia('audio',{audio:micPref?{...MIC,deviceId:{ideal:micPref}}:MIC});stopAudio();useMic(s);say('Microphone live')}
  catch(err){say(blockedMsg('Microphone',err));console.warn(err)}
 };
 // Ask for a device, retrying with plain constraints, and explain the real reason if it fails.
