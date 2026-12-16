@@ -50,6 +50,7 @@ nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;marg
 nav.tabs button,.seg button{padding:8px 4px;font-size:13px}
 nav.tabs button[aria-selected=true],.seg button[aria-selected=true]{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
 .seg{display:flex;gap:4px;margin:12px 0 4px}.seg button{flex:1}
+.seg[hidden]{display:none}.seg.sub{margin:6px 0 2px}.seg.sub button{padding:5px 4px;font-size:12px;min-height:32px}
 .pane h2:first-child{margin-top:4px}
 input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;flex:1}
 .pr{display:flex;gap:6px;align-items:center;margin:6px 0}
@@ -105,7 +106,7 @@ select{max-width:100%}
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 33</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 34</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -157,7 +158,7 @@ select{max-width:100%}
     <div id="g_t"></div>
     <div class="row" style="margin-top:8px"><button id="hudBtn">Info overlay</button><button id="lowlat">Direct-to-screen drawing: off</button></div>
     <p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p>
-    <p class="keys">Each slider's Motion button makes it move on its own between its own min and max: Glide drifts to random spots, Speed sweeps steadily, Audio follows the sound. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
+    <p class="keys">Each slider's Motion button moves it between its own min and max. Auto moves it on its own (Glide drifts to random spots, Speed sweeps steadily); Audio follows the sound. Randomize only ever sets up Auto motion and leaves sliders on Audio alone. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
   </section>
   <section class="pane" id="t_gallery" role="tabpanel" hidden>
     <p class="keys" id="galInfo"></p>
@@ -258,14 +259,16 @@ const AUX={sp:'Speed',s:'Sensitivity',g:'Glide time (seconds)',lo:'Min',hi:'Max'
 const AUXR={s:[0,4,.01],g:[.05,4,.01],sp:[.5,120,.5]};
 const AUXM={sp:'auto',s:'audio',g:'audio'};
 const auxFmt=(j,v,st)=>j==='sp'?(+v).toFixed(v<10?1:0)+' / min':AUXR[j]?(+v).toFixed(2):fmt(v,st);
-const MT=[['glide','Glide'],['speed','Speed'],['audio','Audio']];
+// Two kinds of motion: Auto (moves on its own: Glide or Speed) and Audio (follows the sound).
+const MT=[['auto','Auto'],['audio','Audio']],MTA=[['glide','Glide'],['speed','Speed']];
 const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.',audio:'Follows the sound between min and max.'};
 const slHTML=([k,l,mn,mx,st])=>{
  const au=!NOAU.includes(k);
  return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Motion for ${l}">Motion</button>`:''}</div>
  <div class="rw"><input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${st}" aria-label="${l}"></div>
  ${au?`<div class="aux" id="x_${k}" hidden>
- <div class="seg" id="mt_${k}" role="radiogroup" aria-label="${l} motion type">${MT.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
+ <div class="seg" id="mt_${k}" role="radiogroup" aria-label="${l} motion">${MT.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
+ <div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <p class="keys" id="h_${k}"></p>
  <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option></select>
  <select id="m_${k}" aria-label="How it moves"><option value="1">Momentum: beats push it, it coasts back</option><option value="0">Glide: smoothly follows the level</option></select></div>
@@ -311,10 +314,11 @@ function sync(){
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('x_'+k).hidden=!on;
   if(a){
    const t=a.t||'audio',au=t==='audio';
-   $('mt_'+k).querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x.dataset.t===t)||x.setAttribute('aria-selected',x.dataset.t===t));
+   const sel=(id,v)=>$(id).querySelectorAll('button').forEach(x=>{x.setAttribute('aria-checked',x.dataset.t===v);x.setAttribute('aria-selected',x.dataset.t===v)});
+   sel('mt_'+k,au?'audio':'auto');sel('ms_'+k,t);$('ms_'+k).hidden=au;
    $('h_'+k).textContent=MTHINT[t];$('xa_'+k).hidden=!au;$('xs_'+k).hidden=t!=='speed';
    $('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);$('y_'+k).value=String(a.y??wrapDef(k));
-   b.textContent=on?MT.find(m=>m[0]===t)[1]:'Motion';
+   b.textContent=on?(au?'Audio':'Auto'):'Motion';
    Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=AUXM[j]&&(AUXM[j]==='audio')!==au;$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
    $(`z_sp_${k}`).querySelector('span').textContent=t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
   }else b.textContent='Motion';
@@ -345,7 +349,9 @@ P.forEach(([k,,mn,mx,st])=>{
  $('m_'+k).onchange=e=>{S.au[k].m=+e.target.value;save()};
  $('y_'+k).onchange=e=>{S.au[k].y=+e.target.value;save()};
  // Switching type carries on from where the slider is now, so nothing jumps.
- $('mt_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const a=S.au[k],old=PH[k];a.t=x.dataset.t;PH[k]={x:old?old.x:0,v:0};sync();save()});
+ const setT=t=>{const a=S.au[k],old=PH[k];if(a.t!=='audio')a.at=a.t;a.t=t;if(t!=='audio')a.at=t;PH[k]={x:old?old.x:0,v:0};sync();save()};
+ $('mt_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t==='audio'?'audio':(S.au[k].at||'glide'))});
+ $('ms_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t)});
  Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{const v=+e.target.value;S.au[k][j]=v;$(`w_${j}_${k}`).textContent=auxFmt(j,v,st);save()}));
 });
 // Touch guard: a slider only moves on a deliberate sideways swipe, and moves relative to where
@@ -409,18 +415,20 @@ function randomize(glide){
  if(glide){const to={};P.forEach(([k])=>{if(S[k]!==before[k]){to[k]=S[k];S[k]=before[k]}});TW={from:before,to,t0:performance.now(),dur:glide}}
  sync();save();say((glide?'Auto random':'Randomized')+(S.blend!==oldBlend?' · blend: '+$('blend').selectedOptions[0].textContent:'')+(moving?' · '+moving+' moving':'')+(n?' ('+n+' locked kept)':''));
 }
-// Motion is randomized too (unlocked sliders only): about one slider in six starts moving on
-// its own, with a fresh mode, range and speed. Audio mode is only picked when a sound source is on.
+// Auto motion is randomized too (unlocked sliders only): about one slider in six starts moving on
+// its own, with a fresh Glide/Speed choice, range and speed. Audio is only ever the user's choice,
+// so sliders set to Audio are left exactly as they are, and Randomize never picks it.
 function randomMotion(keys,before){
  const r=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.min(b,Math.max(a,v));
  let moving=0;
  for(const k of keys){
   const [mn,mx,st]=RANGE[k],old=S.au[k],shown=+$('r_'+k).value;
+  if(old&&old.on&&old.t==='audio')continue;
   // A slider that stops moving starts its glide from where it is on screen, not where it rested.
   if(!(Math.random()<.18)){if(old&&old.on){old.on=0;before[k]=shown;delete PH[k]}continue}
-  const ms=mode!=='demo'?[['glide',.45],['speed',.3],['audio',.25]]:[['glide',.6],['speed',.4]];
-  let u=Math.random(),t=ms[ms.length-1][0];for(const [m,w] of ms){if(u<w){t=m;break}u-=w}
-  const a=S.au[k]={on:1,t,s:r(.6,2),g:r(.4,2),m:Math.random()<.6?1:0,f:Math.random()<.5?1:0,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k),lo:0,hi:0};
+  const t=Math.random()<.6?'glide':'speed';
+  // Keep the slider's own audio settings for when the user switches it to Audio.
+  const a=S.au[k]=Object.assign({s:1,g:1.2,m:1,f:0},old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k),lo:0,hi:0});
   // The loop's core sliders are touchy, so they get narrower ranges.
   const w=(mx-mn)*(['zoom','rot','sx','sy','decay','con'].includes(k)?r(.03,.12):r(.08,.35));
   a.lo=cl(S[k]-w*Math.random(),mn,mx);a.hi=cl(a.lo+w,mn,mx);
