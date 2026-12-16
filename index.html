@@ -106,7 +106,7 @@ select{max-width:100%}
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 35</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 36</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -572,7 +572,9 @@ uniform vec4 CV[3];
 out vec4 o;
 vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
 vec2 U(vec2 p){return p/vec2(R.x/R.y,1.)*.5+.5;}
-vec3 tap(vec2 p){vec2 u=U(p);vec2 e=step(vec2(0),u)*step(u,vec2(1));return texture(P,u).rgb*e.x*e.y;}
+// The loop buffer holds premultiplied colour plus coverage in alpha: places no copy or source
+// has reached are transparent, not black, so a copy of the frame carries no dark border.
+vec4 tap(vec2 p){vec2 u=U(p);vec2 e=step(vec2(0),u)*step(u,vec2(1));return texture(P,u)*e.x*e.y;}
 vec3 post(vec3 c){
  c=hue(c,H);c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),Q-1.);
  c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.06);
@@ -592,7 +594,7 @@ void main(){
   vec2 cu=.5+(w-.5)*(CA>sa?vec2(sa/CA,1.):vec2(1.,CA/sa));if(MI>.5)cu.x=1.-cu.x;
   cc=texture(C,cu).rgb;vec2 e=smoothstep(0.,max(.015,EF),min(w,1.-w));m=e.x*e.y*CM;
   if(KY>0.)m*=smoothstep(KY,KY+.08,dot(cc,vec3(.299,.587,.114)));}
- vec3 col=LY<.5?cc*m:vec3(0);
+ vec3 col=LY<.5?cc*m:vec3(0);float al=LY<.5?m:0.;
  // Each copy is one virtual camera filming the whole previous frame: its own scale, angle and
  // position. Shrunken copies of copies form an iterated function system, so the image recurses
  // forever and any change travels down the spiral one level per pass.
@@ -601,30 +603,36 @@ void main(){
   vec4 cv=CV[i];
   float an=A+cv.y,c=cos(an),s=sin(an);
   vec2 p=mat2(c,s,-s,c)*(p0-cv.zw)/(Z*cv.x)+S;
-  vec3 v=vec3(tap(p*(1.+X)).r,tap(p).g,tap(p*(1.-X)).b);
-  if(B>0.){float d=B*2./R.y;vec3 bl=tap(p+vec2(d,0))+tap(p-vec2(d,0))+tap(p+vec2(0,d))+tap(p-vec2(0,d));v=mix(v,bl*.25,.5);}
-  v=post(v);
+  vec4 t0=tap(p);vec4 v4=vec4(tap(p*(1.+X)).r,t0.g,tap(p*(1.-X)).b,t0.a);
+  if(B>0.){float d=B*2./R.y;vec4 bl=tap(p+vec2(d,0))+tap(p-vec2(d,0))+tap(p+vec2(0,d))+tap(p-vec2(0,d));v4=mix(v4,bl*.25,.5);}
+  // Back to straight colour for the look and the blend; coverage fades with persistence.
+  vec3 v=post(v4.a>1e-3?v4.rgb/v4.a:vec3(0));
+  float va=clamp(v4.a*D-(1.-D)*.35,0.,1.);
   vec2 u=U(p);float d=min(min(u.x,1.-u.x),min(u.y,1.-u.y));float fw=max(fwidth(d),1e-5);
   float cov=clamp(d/fw,0.,1.);
   // Edge fade: the copy's edges turn transparent (not dark), so they melt into what's behind.
   if(EF>0.){vec2 dd=smoothstep(0.,EF,min(u,1.-u));cov*=dd.x*dd.y;}
+  float lc=cov;cov*=va;
+  vec3 cb=al>1e-3?col/al:vec3(0);
   int bm=int(BL+.5);
   vec3 bx;
-  if(bm==0)bx=max(col,v);
+  if(bm==0)bx=max(cb,v);
   else if(bm==1)bx=v;
-  else if(bm==2)bx=1.-(1.-col)*(1.-v);
-  else if(bm==3)bx=min(col+v,1.);
-  else if(bm==4)bx=mix(col,v,.5);
-  else if(bm==5)bx=abs(col-v);
-  else if(bm==6)bx=col*v;
-  else if(bm==7)bx=min(col,v);
-  else bx=mix(2.*col*v,1.-2.*(1.-col)*(1.-v),step(.5,col));
-  col=mix(col,bx,cov);
-  if(BO>0.)col=mix(col,vec3(1),BO*cov*(1.-clamp((d-fw*1.5)/fw,0.,1.)));
+  else if(bm==2)bx=1.-(1.-cb)*(1.-v);
+  else if(bm==3)bx=min(cb+v,1.);
+  else if(bm==4)bx=mix(cb,v,.5);
+  else if(bm==5)bx=abs(cb-v);
+  else if(bm==6)bx=cb*v;
+  else if(bm==7)bx=min(cb,v);
+  else bx=mix(2.*cb*v,1.-2.*(1.-cb)*(1.-v),step(.5,cb));
+  // Blend over what's below; where nothing is below, the copy shows as it is.
+  col=mix(col,mix(v,bx,al),cov);al+=cov*(1.-al);
+  if(BO>0.){float ln=BO*lc*(1.-clamp((d-fw*1.5)/fw,0.,1.));col=mix(col,vec3(1),ln);al=mix(al,1.,ln);}
  }
- if(LY>.5)col=mix(col,cc,m);
- col+=hue(vec3(.3,.85,1.),T)*smoothstep(.05,0.,length(q-PT))*PD;
- o=vec4(col,1.);
+ if(LY>.5){col=mix(col,cc,m);al=mix(al,1.,m);}
+ float gw=smoothstep(.05,0.,length(q-PT))*PD;
+ col+=hue(vec3(.3,.85,1.),T)*gw;al=max(al,min(1.,gw));
+ o=vec4(col,al);
 }`;
 const DS=`#version 300 es
 precision highp float;
@@ -687,7 +695,7 @@ function resize(){
  cur=0;
  prev.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});
 }
-function clearFB(){ping.forEach(p=>{gl.bindFramebuffer(gl.FRAMEBUFFER,p.f);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)})}
+function clearFB(){ping.forEach(p=>{gl.bindFramebuffer(gl.FRAMEBUFFER,p.f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)})}
 addEventListener('resize',resize);
 const N=512,wbuf=new Float32Array(N);
 const camT=tex(gl.RGBA,0,0,0,0,gl.LINEAR);
