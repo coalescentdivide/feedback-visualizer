@@ -46,7 +46,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0;displa
 .aux select,label.sel select{min-height:34px;font-size:13px;padding:4px 8px;margin:4px 0}
 label.sel{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0 6px}
 @media(pointer:coarse){input[type=range]{pointer-events:none}}
-nav.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px 0 10px;position:sticky;top:-16px;z-index:1;background:#1a0f1f;padding:8px 0}
+nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0 10px;position:sticky;top:-16px;z-index:1;background:#1a0f1f;padding:8px 0}
 nav.tabs button,.seg button{padding:8px 4px;font-size:13px}
 nav.tabs button[aria-selected=true],.seg button[aria-selected=true]{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
 .seg{display:flex;gap:4px;margin:12px 0 4px}.seg button{flex:1}
@@ -71,16 +71,33 @@ select{max-width:100%}
 #dockL button.on{background:var(--acc);color:#1a0f1f}
 #dock svg,#dockL svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #panel:not(.hide)~#dock{right:332px}
-#shutter{position:fixed;z-index:2;left:50%;bottom:3px;transition:left .2s,bottom .2s;width:66px;height:66px;margin-left:-33px;border-radius:50%;padding:0;border:4px solid #fff;background:rgba(255,255,255,.25);box-shadow:0 2px 10px rgba(0,0,0,.5)}
-#panel:not(.hide)~#shutter{left:calc((100% - 320px)/2)}
+#capture{position:fixed;z-index:2;left:50%;bottom:3px;transition:left .2s,bottom .2s;width:66px;height:66px;margin-left:-33px}
+#panel:not(.hide)~#capture{left:calc((100% - 320px)/2)}
+#shutter{position:relative;display:block;width:100%;height:100%;min-height:0;border-radius:50%;padding:0;border:4px solid #fff;background:rgba(255,255,255,.25);box-shadow:0 2px 10px rgba(0,0,0,.5)}
 #shutter::after{content:'';position:absolute;inset:5px;border-radius:50%;background:#fff}
 #shutter:active::after{inset:9px}
+/* Record: a smaller red button beside the shutter; it turns into a stop square while recording */
+#recBtn{position:absolute;right:calc(100% + 14px);top:50%;width:44px;height:44px;min-height:0;margin-top:-22px;border-radius:50%;padding:0;border:3px solid #fff;background:rgba(0,0,0,.3);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#recBtn::after{content:'';position:absolute;inset:4px;border-radius:50%;background:#ff2d3d;transition:inset .15s,border-radius .15s}
+#recBtn.on::after{inset:10px;border-radius:4px}
+#recBtn:active::after{inset:7px}
+#recTime{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#ff2d3d;color:#fff;font:600 13px/1 system-ui,sans-serif;padding:5px 9px;border-radius:12px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+#recTime[hidden]{display:none}
+#gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#gal button{position:relative;padding:0;aspect-ratio:1;overflow:hidden;border-radius:8px;min-height:0}
+#gal img{width:100%;height:100%;object-fit:cover;display:block}
+#gal .dur{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;padding:2px 5px;border-radius:6px}
+#viewer{position:fixed;inset:0;z-index:6;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+#viewer[hidden]{display:none}
+#vMedia{display:flex;justify-content:center;max-width:100%}
+#vMedia img,#vMedia video{display:block;max-width:100%;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);object-fit:contain;border-radius:6px}
+#viewer .row{justify-content:center}
 #flash{position:fixed;pointer-events:none;background:#fff;opacity:0;z-index:3;transition:opacity .35s}
 #flash.on{opacity:.8;transition:none}
 .keys{font-size:12px;color:var(--dim);margin-top:14px}
-@media(max-width:600px){#panel{width:100%;top:auto;height:55vh;border-left:0;border-top:1px solid var(--line)}#panel.hide{transform:translateY(100%)}#panel:not(.hide)~#dock,#panel:not(.hide)~#dockL{bottom:calc(55vh + 8px)}#panel:not(.hide)~#dock{right:12px}#panel:not(.hide)~#shutter{left:50%;bottom:calc(55vh - 1px)}}
+@media(max-width:600px){#panel{width:100%;top:auto;height:55vh;border-left:0;border-top:1px solid var(--line)}#panel.hide{transform:translateY(100%)}#panel:not(.hide)~#dock,#panel:not(.hide)~#dockL{bottom:calc(55vh + 8px)}#panel:not(.hide)~#dock{right:12px}#panel:not(.hide)~#capture{left:50%;bottom:calc(55vh - 1px)}}
 /* Very narrow screens (zoomed display or large page zoom): smaller round buttons so nothing overlaps */
-@media(max-width:360px){#dock button,#dockL button{width:42px;height:42px}#dock,#dockL{gap:6px}#shutter{width:56px;height:56px;margin-left:-28px}}
+@media(max-width:360px){#dock button,#dockL button{width:42px;height:42px}#dock,#dockL{gap:6px}#capture{width:56px;height:56px;margin-left:-28px}#recBtn{width:38px;height:38px;margin-top:-19px;right:calc(100% + 10px)}}
 @media(max-width:250px){#dock #flipQuick{display:none}}
 </style>
 </head>
@@ -88,7 +105,7 @@ select{max-width:100%}
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 30</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 31</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -142,6 +159,13 @@ select{max-width:100%}
     <p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p>
     <p class="keys">Each slider's Audio button makes it follow the sound between its own min and max. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
   </section>
+  <section class="pane" id="t_gallery" role="tabpanel" hidden>
+    <p class="keys" id="galInfo"></p>
+    <div id="gal"></div>
+    <div class="row" style="margin-top:10px"><button id="galAll">Save all</button><button id="galClear">Delete all</button></div>
+    <div class="row"><button id="autoDl">Also download each capture: off</button></div>
+    <p class="keys" id="galNote"></p>
+  </section>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -154,7 +178,15 @@ select{max-width:100%}
 <div id="dockL">
   <button id="dieBtn" aria-label="Randomize" title="Randomize"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.3" cy="8.3" r="1.5"/><circle cx="15.7" cy="8.3" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8.3" cy="15.7" r="1.5"/><circle cx="15.7" cy="15.7" r="1.5"/></svg></button>
 </div>
-<button id="shutter" aria-label="Take a picture" title="Take a picture"></button>
+<div id="capture">
+  <button id="shutter" aria-label="Take a picture" title="Take a picture"></button>
+  <button id="recBtn" aria-label="Record a video clip" title="Record a video clip"></button>
+  <span id="recTime" hidden></span>
+</div>
+<div id="viewer" hidden role="dialog" aria-label="Capture">
+  <div id="vMedia"></div>
+  <div class="row"><button id="vSave">Save</button><button id="vDel">Delete</button><button id="vClose">Close</button></div>
+</div>
 <div id="flash"></div>
 <script>
 {
@@ -196,7 +228,7 @@ const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source'],[
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
 const NOAU=['res','look','views','autot'];
 const NOLOCK=['res','look','autot'];
-const S={hud:1,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
+const S={hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
 const BASE={views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
@@ -214,7 +246,7 @@ const PRESETS={
  'Camera at monitor':{zoom:1.012,rot:.006,sx:.004,sy:.002,hue:.008,decay:.985,con:1.45,chroma:.003,blur:.6,cam:.8,csize:.75},
  'Fractal fern':{zoom:.92,rot:.2,sx:.06,sy:.04,hue:.07,decay:.95,con:1.4,chroma:.012,blur:.2,mirror:1}
 };
-try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);if(!S.au||typeof S.au!=='object')S.au={}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);if(!o.hudOff){S.hud=0;S.hudOff=1}if(!S.au||typeof S.au!=='object')S.au={}}catch(e){}
 for(const k in S.au){const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1}
 const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}};
 
@@ -241,7 +273,7 @@ $('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1
 $('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button data-p="${n}">${n}</button>`).join('');
 
 // ---------- tabs ----------
-const TABS=[['presets','Presets'],['input','Input'],['motion','Motion'],['copies','Copies'],['look','Look'],['timing','Timing']];
+const TABS=[['presets','Presets'],['input','Input'],['motion','Motion'],['copies','Copies'],['look','Look'],['timing','Timing'],['gallery','Gallery']];
 let tab='presets',ctab=1;
 try{tab=localStorage.getItem('fbviz-tab')||tab}catch(e){}
 if(!TABS.some(t=>t[0]===tab))tab='presets';
@@ -379,7 +411,7 @@ let mine=loadMine(),armed=null;
 function storeMine(){try{localStorage.setItem(PKEY,JSON.stringify(mine));return true}catch(e){say('This browser would not save presets (storage is blocked or full)');return false}}
 // A snapshot is every setting except per-device ones (render scale, lookahead, camera side).
 function snap(){
- const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.facing;delete o.input;
+ const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.facing;delete o.input;delete o.hud;delete o.hudOff;
  // Inputs too: which picture source and camera, and which sound source.
  o.input={pic:hasCam?(vid.srcObject?'camera':'video'):'none',facing:S.facing,sound:mode};
  o.saved=Date.now();return o;
@@ -410,7 +442,7 @@ async function restoreInput(inp,n){
 }
 function applySaved(n){
  const p=mine[n];if(!p)return;
- const keep={res:S.res,look:S.look,facing:S.facing};
+ const keep={res:S.res,look:S.look,facing:S.facing,hud:S.hud,hudOff:S.hudOff};
  Object.assign(S,JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  if(!S.au||typeof S.au!=='object')S.au={};
  for(const k in PH)delete PH[k];
@@ -636,6 +668,8 @@ function setMode(m){
  // The loaded video is heard only while its own sound drives the picture.
  if(!vid.srcObject&&vid.src)vid.muted=m!=='video';
 }
+// Route the video's sound through the audio graph (once) so it can be analysed or recorded.
+function tapVideo(c){if(!vidSrc){vidSrc=c.createMediaElementSource(vid);vidAn=c.createAnalyser();vidAn.fftSize=1024;vidAn.smoothingTimeConstant=0;vidSrc.connect(vidAn);vidSrc.connect(c.destination)}}
 function stopAudio(){try{srcNode&&srcNode.stop()}catch(e){}srcNode=null;if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}}
 // Mix any AudioBuffer to one mono array so the render loop can index raw samples directly.
 function mono(b){const m=new Float32Array(b.length);for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let i=0;i<d.length;i++)m[i]+=d[i]/b.numberOfChannels}return m}
@@ -815,7 +849,7 @@ $('vidIn').onchange=async e=>{
   vidChan=mono(b);vidRate=b.sampleRate;
  }catch(err){
   try{
-   if(!vidSrc){vidSrc=c.createMediaElementSource(vid);vidAn=c.createAnalyser();vidAn.fftSize=1024;vidAn.smoothingTimeConstant=0;vidSrc.connect(vidAn);vidSrc.connect(c.destination)}
+   tapVideo(c);
   }catch(e2){}
  }
 };
@@ -898,24 +932,140 @@ function present(){
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ping[cur].t);
  gl.drawArrays(gl.TRIANGLES,0,3);
 }
-// ---------- snapshot ----------
-// Redraw the frame and read it in the same tap, so phones still count it as a user action and
-// allow the share sheet (Save Image puts it in Photos). Elsewhere it downloads a JPEG.
+// ---------- captures: pictures, clips and the Gallery ----------
+// A website can't write straight into the iPhone Photos library, so every capture lands in
+// this app's own Gallery (stored on the device) the moment you tap. Where browsers allow it
+// (Android, computers) each capture also downloads automatically. On iPhone, the Gallery's
+// Save buttons open the share sheet, whose Save Image / Save Video puts it in Photos.
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let autoDl=!IOS;try{const v=localStorage.getItem('fbviz-autodl');if(v!==null)autoDl=v==='1'}catch(e){}
+let GAL=[],db=null,dbOk=false;
+function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('fbviz-gallery',1);r.onupgradeneeded=()=>r.result.createObjectStore('caps',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+function idb(mode,fn){return new Promise(res=>{if(!db)return res(false);try{const t=db.transaction('caps',mode),r=fn(t.objectStore('caps'));t.oncomplete=()=>res(r&&'result' in r?r.result:true);t.onerror=t.onabort=()=>res(false)}catch(e){res(false)}})}
+const pad2=n=>String(n).padStart(2,'0');
+function stamp(){const d=new Date();return `${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`}
+const mmss=s=>`${Math.floor(s/60)}:${pad2(Math.floor(s%60))}`;
+// Small preview, read in the same moment as the redraw (the drawing buffer isn't kept).
+function thumb(){const t=document.createElement('canvas'),k=240/Math.max(cv.width,cv.height);t.width=Math.max(1,Math.round(cv.width*k));t.height=Math.max(1,Math.round(cv.height*k));t.getContext('2d').drawImage(cv,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.7)}
+function download(g){const a=document.createElement('a');a.href=URL.createObjectURL(g.blob);a.download=g.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+async function addCapture(g){
+ GAL.unshift(g);renderGal();
+ const kept=await idb('readwrite',st=>st.put(g));
+ if(autoDl)try{download(g)}catch(e){}
+ return kept;
+}
+function renderGal(){
+ const np=GAL.filter(g=>!g.type.startsWith('video')).length,nv=GAL.length-np;
+ const mb=GAL.reduce((a,g)=>a+g.blob.size,0)/1048576;
+ $('tb_gallery').textContent=GAL.length?`Gallery ${GAL.length}`:'Gallery';
+ $('galInfo').textContent=GAL.length?`${np} picture${np===1?'':'s'}, ${nv} clip${nv===1?'':'s'} · ${mb<10?mb.toFixed(1):Math.round(mb)} MB${dbOk?' on this device':', kept until this page closes'}. Tap one to save or delete it.`
+  :'Nothing yet. The white button takes a picture and the red one records a clip; both land here.';
+ $('gal').innerHTML=GAL.map(g=>`<button type="button" data-id="${g.id}" aria-label="${g.type.startsWith('video')?'Clip':'Picture'} ${g.name}"><img src="${g.thumb}" alt="">${g.type.startsWith('video')?`<span class="dur">▶ ${mmss(g.dur||0)}</span>`:''}</button>`).join('');
+ $('galAll').hidden=$('galClear').hidden=!GAL.length;
+ $('galAll').textContent=IOS?'Save all to Photos':'Download all';
+ $('autoDl').textContent='Also download each capture: '+(autoDl?'on':'off');$('autoDl').classList.toggle('on',autoDl);$('autoDl').setAttribute('aria-pressed',autoDl);
+ $('galNote').textContent=(IOS?'iPhone and iPad browsers can\'t put files in Photos on their own. Save opens the share sheet: choose Save Image or Save Video. Downloads go to the Files app instead.':'Downloads go to your Downloads folder.')
+  +' The Gallery lives in this browser on this device; '+(IOS?'Safari may clear it if you don\'t open this site for a week or so, so move keepers to Photos.':'clearing site data empties it.');
+}
+// iPhone: share sheet (the only way into Photos). Elsewhere: downloads.
+async function saveOut(list){
+ const files=list.map(g=>new File([g.blob],g.name,{type:g.blob.type||g.type}));
+ if(IOS&&navigator.canShare&&navigator.canShare({files})){
+  try{await navigator.share({files});say(list.length>1?'Choose Save to keep them in Photos':'Choose Save Image or Save Video to keep it in Photos');return}
+  catch(e){if(e.name==='AbortError')return;}
+ }
+ list.forEach((g,i)=>setTimeout(()=>download(g),i*300));
+ say(list.length>1?`Downloading ${list.length} files`:'Downloading '+list[0].name);
+}
+let viewing=null,vURL=null;
+function openView(id){
+ const g=GAL.find(x=>x.id===id);if(!g)return;viewing=g;vURL=URL.createObjectURL(g.blob);
+ const m=$('vMedia');m.textContent='';
+ const el=document.createElement(g.type.startsWith('video')?'video':'img');el.src=vURL;
+ if(el.tagName==='VIDEO'){el.controls=true;el.playsInline=true;el.loop=true;el.autoplay=true}else el.alt='Captured picture';
+ m.appendChild(el);$('vSave').textContent=IOS?'Save to Photos':'Download';$('viewer').hidden=false;
+}
+function closeView(){$('viewer').hidden=true;$('vMedia').textContent='';if(vURL)URL.revokeObjectURL(vURL);vURL=null;viewing=null}
+$('gal').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openView(+b.dataset.id)});
+$('vClose').onclick=closeView;
+$('vSave').onclick=()=>{if(viewing)saveOut([viewing])};
+$('vDel').onclick=async()=>{if(!viewing)return;const id=viewing.id;GAL=GAL.filter(g=>g.id!==id);await idb('readwrite',st=>st.delete(id));closeView();renderGal();say('Deleted')};
+$('galAll').onclick=()=>{if(GAL.length)saveOut(GAL.slice())};
+let clearArm=0;
+$('galClear').onclick=async()=>{
+ if(Date.now()-clearArm>4000){clearArm=Date.now();$('galClear').textContent='Tap again to delete all';setTimeout(()=>$('galClear').textContent='Delete all',4000);return}
+ clearArm=0;GAL=[];await idb('readwrite',st=>st.clear());$('galClear').textContent='Delete all';renderGal();say('Gallery emptied');
+};
+$('autoDl').onclick=()=>{autoDl=!autoDl;try{localStorage.setItem('fbviz-autodl',autoDl?'1':'0')}catch(e){}renderGal()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('viewer').hidden)closeView()});
+(async()=>{
+ db=await idbOpen();
+ if(db){const all=await idb('readonly',st=>st.getAll());if(Array.isArray(all)){dbOk=true;GAL=all.sort((a,b)=>b.id-a.id)}else db=null}
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ renderGal();
+})();
+renderGal();
+
+// Shutter: redraw and read the frame in the same tap, then file it straight away. No share sheet.
+let lastId=0;const newId=()=>(lastId=Math.max(Date.now(),lastId+1));
 $('shutter').onclick=async()=>{
  present();
- const url=cv.toDataURL('image/jpeg',.95);
+ const url=cv.toDataURL('image/jpeg',.95),th=thumb();
  const fl=$('flash');fl.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.remove('on')));
- const d=new Date(),pad=n=>String(n).padStart(2,'0');
- const name=`feedback-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`;
- const bin=atob(url.split(',')[1]),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
- const file=new File([buf],name,{type:'image/jpeg'});
- if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
-  try{await navigator.share({files:[file]});say('Picture ready: choose Save Image to keep it');return}
-  catch(e){if(e.name==='AbortError'){say('Picture not saved');return}}
- }
- try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);say('Saved '+name)}
- catch(e){say('This page is not allowed to save files here')}
+ const bin=atob(url.split(',')[1]),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+ const g={id:newId(),name:`feedback-${stamp()}.jpg`,type:'image/jpeg',blob:new Blob([b],{type:'image/jpeg'}),thumb:th};
+ await addCapture(g);
+ say(`Picture saved to Gallery (${GAL.length})`+(autoDl?' and downloaded':''));
 };
+
+// Record: films the picture at up to 60 fps, with whatever sound is driving it.
+let rec=null,recT0=0,recTick=0,recDest=null,recTaps=[];
+function recAudio(){
+ if(mode==='demo')return null;
+ const c=ctx();recDest=c.createMediaStreamDestination();recTaps=[];
+ try{
+  if(mode==='mic'&&micStream){const n=c.createMediaStreamSource(micStream);n.connect(recDest);recTaps.push(n)}
+  else if(mode==='file'&&srcNode){srcNode.connect(recDest);recTaps.push(srcNode)}
+  else if(mode==='video'&&vid.src&&!vid.srcObject){tapVideo(c);vidSrc.connect(recDest);recTaps.push(vidSrc)}
+ }catch(e){console.warn(e)}
+ return recTaps.length?recDest.stream.getAudioTracks()[0]:null;
+}
+function recMime(){
+ // H.264 in MP4 first: it plays and imports almost everywhere (AAC on Safari, Opus on Chrome).
+ const c=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+ return c.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+}
+function startRec(){
+ if(!window.MediaRecorder||!cv.captureStream){say("This browser can't record clips");return}
+ let stream,r;
+ try{stream=cv.captureStream(60)}catch(e){say("This page isn't allowed to film the picture");return}
+ const at=recAudio();if(at)stream.addTrack(at);
+ const mt=recMime(),opt={videoBitsPerSecond:8e6,audioBitsPerSecond:128e3};if(mt)opt.mimeType=mt;
+ try{r=new MediaRecorder(stream,opt)}catch(e){try{r=new MediaRecorder(stream)}catch(e2){say("Couldn't start recording");endRecUI();return}}
+ present();const th=thumb(),parts=[];
+ r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+ r.onstop=async()=>{
+  const dur=(performance.now()-recT0)/1000;
+  stream.getTracks().forEach(t=>t.stop());
+  recTaps.forEach(n=>{try{n.disconnect(recDest)}catch(e){}});recTaps=[];
+  const type=(r.mimeType||mt||'video/webm').split(';')[0];
+  if(!parts.length){say('Nothing was recorded');return}
+  const g={id:newId(),name:`feedback-${stamp()}.${/mp4/.test(type)?'mp4':'webm'}`,type,blob:new Blob(parts,{type}),thumb:th,dur};
+  await addCapture(g);
+  say(`Clip (${mmss(dur)}) saved to Gallery`+(autoDl?' and downloaded':''));
+ };
+ r.onerror=()=>{say('Recording stopped by the browser');stopRec()};
+ r.start(1000);rec=r;recT0=performance.now();
+ $('recBtn').classList.add('on');$('recBtn').setAttribute('aria-label','Stop recording');$('recBtn').title='Stop recording';
+ const tt=$('recTime');tt.hidden=false;tt.textContent='● 0:00';
+ recTick=setInterval(()=>tt.textContent='● '+mmss((performance.now()-recT0)/1000),250);
+ say(at?'Recording with sound':'Recording (no sound source is on)');
+}
+function endRecUI(){clearInterval(recTick);$('recBtn').classList.remove('on');$('recBtn').setAttribute('aria-label','Record a video clip');$('recBtn').title='Record a video clip';$('recTime').hidden=true}
+function stopRec(){if(!rec)return;const r=rec;rec=null;endRecUI();try{r.state!=='inactive'&&r.stop()}catch(e){}}
+$('recBtn').onclick=()=>{ctx();rec?stopRec():startRec()};
+// Phones pause a hidden page, so finish the clip rather than lose it.
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRec()});
 $('flipQuick').onclick=()=>$('flipBtn').onclick();
 $('dieBtn').onclick=()=>$('rand').click();
 
