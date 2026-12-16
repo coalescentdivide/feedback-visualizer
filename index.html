@@ -105,7 +105,7 @@ select{max-width:100%}
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 31</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 32</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -157,7 +157,7 @@ select{max-width:100%}
     <div id="g_t"></div>
     <div class="row" style="margin-top:8px"><button id="hudBtn">Info overlay</button><button id="lowlat">Direct-to-screen drawing: off</button></div>
     <p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p>
-    <p class="keys">Each slider's Audio button makes it follow the sound between its own min and max. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
+    <p class="keys">Each slider's Motion button makes it move on its own between its own min and max: Glide drifts to random spots, Speed sweeps steadily, Audio follows the sound. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
   </section>
   <section class="pane" id="t_gallery" role="tabpanel" hidden>
     <p class="keys" id="galInfo"></p>
@@ -228,6 +228,8 @@ const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source'],[
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
 const NOAU=['res','look','views','autot'];
 const NOLOCK=['res','look','autot'];
+// Copy angles wrap all the way round when swept, so they can spin forever.
+const wrapDef=k=>/^c\dr$/.test(k)?1:0;
 const S={hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
@@ -247,20 +249,28 @@ const PRESETS={
  'Fractal fern':{zoom:.92,rot:.2,sx:.06,sy:.04,hue:.07,decay:.95,con:1.4,chroma:.012,blur:.2,mirror:1}
 };
 try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);if(!o.hudOff){S.hud=0;S.hudOff=1}if(!S.au||typeof S.au!=='object')S.au={}}catch(e){}
-for(const k in S.au){const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1}
+for(const k in S.au){const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k)}
 const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}};
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
-const AUX={s:'Sensitivity',g:'Glide time (seconds)',lo:'Min',hi:'Max'};
-const AUXR={s:[0,4,.01],g:[.05,4,.01]};
-const auxFmt=(j,v,st)=>AUXR[j]?(+v).toFixed(2):fmt(v,st);
+// Motion menu settings. Audio-only: s, g. Auto motion only: sp. Every mode: lo, hi.
+const AUX={sp:'Speed',s:'Sensitivity',g:'Glide time (seconds)',lo:'Min',hi:'Max'};
+const AUXR={s:[0,4,.01],g:[.05,4,.01],sp:[.5,120,.5]};
+const AUXM={sp:'auto',s:'audio',g:'audio'};
+const auxFmt=(j,v,st)=>j==='sp'?(+v).toFixed(v<10?1:0)+' / min':AUXR[j]?(+v).toFixed(2):fmt(v,st);
+const MT=[['glide','Glide'],['speed','Speed'],['audio','Audio']];
+const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.',audio:'Follows the sound between min and max.'};
 const slHTML=([k,l,mn,mx,st])=>{
  const au=!NOAU.includes(k);
- return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Audio drives ${l}">Audio</button>`:''}</div>
+ return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Motion for ${l}">Motion</button>`:''}</div>
  <div class="rw"><input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${st}" aria-label="${l}"></div>
- ${au?`<div class="aux" id="x_${k}" hidden><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option></select>
- <select id="m_${k}" aria-label="How it moves"><option value="1">Momentum: beats push it, it coasts back</option><option value="0">Glide: smoothly follows the level</option></select>
- ${Object.keys(AUX).map(j=>`<div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} audio ${AUX[j]}"></div>`).join('')}</div>`:''}</div>`;
+ ${au?`<div class="aux" id="x_${k}" hidden>
+ <div class="seg" id="mt_${k}" role="radiogroup" aria-label="${l} motion type">${MT.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
+ <p class="keys" id="h_${k}"></p>
+ <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option></select>
+ <select id="m_${k}" aria-label="How it moves"><option value="1">Momentum: beats push it, it coasts back</option><option value="0">Glide: smoothly follows the level</option></select></div>
+ <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="0">Bounce back and forth</option><option value="1">Wrap around (loops)</option></select></div>
+ ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div>`:''}</div>`;
 };
 const byG=g=>P.filter(p=>p[6]===g).map(slHTML).join('');
 $('g_m').innerHTML=byG('m');
@@ -299,7 +309,15 @@ function sync(){
   const b=$('a_'+k);if(!b)return;
   const a=S.au[k],on=!!(a&&a.on);
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('x_'+k).hidden=!on;
-  if(a){$('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);Object.keys(AUX).forEach(j=>{$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)})}
+  if(a){
+   const t=a.t||'audio',au=t==='audio';
+   $('mt_'+k).querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x.dataset.t===t)||x.setAttribute('aria-selected',x.dataset.t===t));
+   $('h_'+k).textContent=MTHINT[t];$('xa_'+k).hidden=!au;$('xs_'+k).hidden=t!=='speed';
+   $('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);$('y_'+k).value=String(a.y??wrapDef(k));
+   b.textContent=on?MT.find(m=>m[0]===t)[1]:'Motion';
+   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=AUXM[j]&&(AUXM[j]==='audio')!==au;$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
+   $(`z_sp_${k}`).querySelector('span').textContent=t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
+  }else b.textContent='Motion';
  });
  $('mirror').classList.toggle('on',!!S.mirror);$('autoBtn').classList.toggle('on',!!S.auto);$('dieBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
  $('blend').value=String(S.blend);{const lk=!!S.lock.blend,lb=$('l_blend');lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}$('layer').value=String(S.layer);
@@ -317,13 +335,17 @@ P.forEach(([k,,mn,mx,st])=>{
  const lb=$('l_'+k);if(lb)lb.onclick=()=>{S.lock[k]=S.lock[k]?0:1;if(!S.lock[k])delete S.lock[k];sync();save()};
  const b=$('a_'+k);if(!b)return;
  b.onclick=()=>{
-  let a=S.au[k]||(S.au[k]={on:0,s:1,g:1.2,m:1,lo:S[k],hi:S[k],f:0});
+  let a=S.au[k]||(S.au[k]={on:0,t:'glide',sp:12,y:wrapDef(k),s:1,g:1.2,m:1,lo:S[k],hi:S[k],f:0});
   a.on=a.on?0:1;
   if(a.on){a.lo=S[k];if(a.hi<=a.lo)a.hi=Math.min(mx,a.lo+(mx-mn)*.15);if(a.hi<=a.lo)a.lo=Math.max(mn,mx-(mx-mn)*.15)}
+  else{const el=$('r_'+k);el.value=S[k];$('v_'+k).textContent=fmt(S[k],st)}
   sync();save();
  };
  $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;save()};
  $('m_'+k).onchange=e=>{S.au[k].m=+e.target.value;save()};
+ $('y_'+k).onchange=e=>{S.au[k].y=+e.target.value;save()};
+ // Switching type carries on from where the slider is now, so nothing jumps.
+ $('mt_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const a=S.au[k],old=PH[k];a.t=x.dataset.t;PH[k]={x:old?old.x:0,v:0};sync();save()});
  Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{const v=+e.target.value;S.au[k][j]=v;$(`w_${j}_${k}`).textContent=auxFmt(j,v,st);save()}));
 });
 // Touch guard: a slider only moves on a deliberate sideways swipe, and moves relative to where
@@ -866,8 +888,19 @@ function effective(dt){
  const ui=(frame.n|0)%3===0&&!dragging;
  for(const k in S.au){
   const a=S.au[k];if(!a.on||!RANGE[k])continue;
-  const st=PH[k]||(PH[k]={x:0,v:0}),T=Math.max(.05,a.g);
-  if(a.m){
+  const st=PH[k]||(PH[k]={x:0,v:0}),T=Math.max(.05,a.g),t=a.t||'audio';
+  if(t==='speed'){
+   // Steady sweep: one sweep is min to max; it bounces back or wraps round to min.
+   const d=(a.sp||12)/60*dt;
+   if(a.y){st.x=(st.x+d)%1}
+   else{st.dir=st.dir||1;st.x+=st.dir*d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
+  }else if(t==='glide'){
+   // Smooth wander: ease from here to a random spot, then pick the next one.
+   if(st.a==null){st.a=st.x;st.b=Math.random();st.p=0}
+   st.p+=(a.sp||12)/60*dt;
+   if(st.p>=1){st.a=st.b;st.b=Math.random();st.p=0}
+   const e=st.p*st.p*(3-2*st.p);st.x=st.a+(st.b-st.a)*e;
+  }else if(a.m){
    st.v+=(a.f?onB:onL)*a.s*20*dt/T;
    st.v*=Math.exp(-dt/T);
    st.x+=st.v*dt;
