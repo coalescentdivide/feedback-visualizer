@@ -92,7 +92,10 @@ body.clean #cleanBtn{opacity:.35;background:transparent;border-color:transparent
 body.clean #cleanBtn:hover,body.clean #cleanBtn:focus-visible{opacity:1}
 body.clean #cleanBtn .open{display:none}body.clean #cleanBtn .shut{display:inline}
 body.clean.recording #cleanBtn{opacity:.8;color:#ff2d3d}
-body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud{display:none}
+body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clean #pauseTag{display:none}
+#pauseTag{position:fixed;z-index:2;right:12px;top:max(10px,env(safe-area-inset-top));background:rgba(0,0,0,.55);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:14px;pointer-events:none}
+#pauseTag[hidden]{display:none}
+@media(min-width:601px){#panel:not(.hide)~#pauseTag{right:332px}}
 .meter{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 2px}.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .06s}
 #gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #gal button{position:relative;padding:0;aspect-ratio:1;overflow:hidden;border-radius:8px;min-height:0}
@@ -116,7 +119,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud{display:n
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Drag on the picture to paint light into the loop. <span style="opacity:.6">Version 42</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 43</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -134,7 +137,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud{display:n
     <div id="mine"></div>
     <div class="row" style="margin-top:10px"><button id="exp">Export file</button><button id="imp">Import file…</button></div>
     <p class="keys">Your presets are saved in this browser on this device, never on the website. Export a file to move them to another device or browser. Saving with an existing name replaces it.</p>
-    <p class="keys">Keys: 1–9 built-in presets, space randomize, C clear, F fullscreen, H hide panel, B hide buttons.</p>
+    <p class="keys">Keys: 1–9 built-in presets, space randomize, C clear, F fullscreen, H hide panel, B hide buttons, P pause.</p>
   </section>
   <section class="pane" id="t_input" role="tabpanel" hidden>
     <h2>Sound source</h2>
@@ -187,6 +190,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud{display:n
 </aside>
 <button id="cleanBtn" aria-label="Hide on-screen buttons" aria-pressed="false" title="Hide buttons (B)"><svg viewBox="0 0 24 24"><g class="open"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="shut"><path d="M3 3l18 18"/><path d="M10.6 5.6A10 10 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3 3.8M6.2 6.9A16 16 0 0 0 2 12s3.6 6.5 10 6.5a9.6 9.6 0 0 0 4.3-1"/></g></svg></button>
 <div id="hud"></div>
+<div id="pauseTag" hidden>❚❚ Paused · tap to resume</div>
 <div id="dock">
   <button id="flipQuick" aria-label="Switch front and back camera" title="Front/back camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><path d="M15.5 12.5a3.5 3.5 0 0 0-6.2-2.2M8.5 14.5a3.5 3.5 0 0 0 6.2 2.2"/><path d="M9.3 8.3v2h2M14.7 18.7v-2h-2"/></svg></button>
   <button id="toggle" aria-label="Hide settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" stroke-width="2.4"/></svg></button>
@@ -472,14 +476,10 @@ function autoTick(now){
 }
 $('clear').onclick=()=>clearFB();
 $('fs').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>say('Fullscreen not allowed here'))};
-// Clean view hides the buttons (and closes the settings panel); tap again to bring them back.
-let cleanPanel=false;
+// Clean view hides the on-screen buttons and overlays (the settings panel is left as it is).
 function setClean(on){
  document.body.classList.toggle('clean',on);$('cleanBtn').setAttribute('aria-pressed',on);
  $('cleanBtn').setAttribute('aria-label',on?'Show on-screen buttons':'Hide on-screen buttons');
- const pn=$('panel');
- if(on){cleanPanel=!pn.classList.contains('hide');if(cleanPanel)$('toggle').onclick()}
- else if(cleanPanel&&pn.classList.contains('hide')){$('toggle').onclick();cleanPanel=false}
 }
 $('cleanBtn').onclick=()=>setClean(!document.body.classList.contains('clean'));
 addEventListener('keydown',e=>{if((e.key==='b'||e.key==='B')&&!e.target.closest('input,select,textarea'))setClean(!document.body.classList.contains('clean'))});
@@ -576,6 +576,7 @@ addEventListener('keydown',e=>{
  else if(k==='c')clearFB();
  else if(k==='f')$('fs').click();
  else if(k==='h')$('toggle').click();
+ else if(k==='p')setPaused(!paused);
 });
 sync();
 say('Turn on the Camera or load a Video file in the Input tab to start the loop.');
@@ -737,8 +738,27 @@ function onPtr(e){
  const r=cv.getBoundingClientRect(),sa=r.width/r.height;
  ptr.x=((e.clientX-r.left)/r.width*2-1)*sa;ptr.y=-((e.clientY-r.top)/r.height*2-1);
 }
-cv.addEventListener('pointerdown',e=>{ptr.down=1;onPtr(e);cv.setPointerCapture(e.pointerId)});
-addEventListener('pointerup',()=>ptr.down=0);addEventListener('pointercancel',()=>ptr.down=0);
+// A quick tap on the picture pauses or resumes it. Dragging (or holding) paints light, as before;
+// painting waits until the finger moves or stays down, so a tap leaves no mark.
+let tapS=null,tapHold=0,paused=false,pausedAt=0;
+cv.addEventListener('pointerdown',e=>{
+ onPtr(e);cv.setPointerCapture(e.pointerId);
+ tapS={x:e.clientX,y:e.clientY,t:performance.now(),skip:needTap&&mode==='video'};
+ clearTimeout(tapHold);tapHold=setTimeout(()=>{if(tapS&&!paused){ptr.down=1;tapS=null}},250);
+});
+cv.addEventListener('pointermove',e=>{if(tapS&&Math.hypot(e.clientX-tapS.x,e.clientY-tapS.y)>10){tapS=null;if(!paused)ptr.down=1}});
+cv.addEventListener('pointerup',e=>{
+ clearTimeout(tapHold);
+ if(tapS&&!tapS.skip&&performance.now()-tapS.t<350)setPaused(!paused);
+ tapS=null;
+});
+function setPaused(on){
+ const now=performance.now();
+ if(!on&&paused){const gap=now-pausedAt;lastAuto+=gap;if(TW)TW.t0+=gap}
+ paused=on;pausedAt=now;$('pauseTag').hidden=!on;
+ say(on?'Paused. Tap the picture to resume.':'Resumed');
+}
+addEventListener('pointerup',()=>ptr.down=0);addEventListener('pointercancel',()=>{ptr.down=0;tapS=null});
 cv.addEventListener('onpointerrawupdate' in window?'pointerrawupdate':'pointermove',onPtr);
 
 // ---------- audio ----------
@@ -1020,6 +1040,8 @@ function frame(now){
  requestAnimationFrame(frame);
  const dt=now-last;last=now;if(dt>0&&dt<200)ft=ft*.92+dt*.08;
  readWave(performance.now());
+ // Paused: keep showing the same picture (recording keeps going, as a still).
+ if(paused){present();return}
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,camT);
  if(hasCam&&vid.readyState>=2&&(newFrame||!vid.requestVideoFrameCallback)){
   // Re-read the shape every frame: phones report or change it late (rotation, portrait streams).
