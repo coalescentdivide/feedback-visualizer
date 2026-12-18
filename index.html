@@ -96,6 +96,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 #pauseTag{position:fixed;z-index:2;right:12px;top:max(10px,env(safe-area-inset-top));background:rgba(0,0,0,.55);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:14px;pointer-events:none}
 #pauseTag[hidden]{display:none}
 @media(min-width:601px){#panel:not(.hide)~#pauseTag{right:332px}}
+.mrow{display:flex;align-items:center;gap:8px}.mrow .meter{flex:1}#beatDot{font-size:11px;padding:2px 7px;border-radius:9px;color:var(--dim);border:1px solid var(--line)}#beatDot.on{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
 .meter{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 2px}.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .06s}
 #gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #gal button{position:relative;padding:0;aspect-ratio:1;overflow:hidden;border-radius:8px;min-height:0}
@@ -119,7 +120,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 47</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 48</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -149,7 +150,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
       <button id="srcFile">Audio file…</button>
       <button id="srcMic">Microphone</button>
     </div>
-    <div class="meter" aria-hidden="true"><i id="mtrL"></i></div>
+    <div class="mrow"><div class="meter" aria-hidden="true"><i id="mtrL"></i></div><span id="beatDot" title="Lights up on each beat it hears">beat</span></div>
     <p class="keys" id="mtrTxt">The bar shows what the picture is hearing right now.</p>
     <label class="sel" id="micRow" hidden>Mic <select id="micSel" aria-label="Which microphone"></select></label>
     <p class="keys" id="micNote" hidden>In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p>
@@ -295,7 +296,7 @@ const slHTML=([k,l,mn,mx,st])=>{
  <div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <p class="keys" id="h_${k}"></p>
  <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option></select>
- <select id="m_${k}" aria-label="How it moves"><option value="1">Momentum: beats push it, it coasts back</option><option value="0">Glide: smoothly follows the level</option></select></div>
+ <select id="m_${k}" aria-label="How it moves"><option value="1">Momentum: beats push it, it coasts back</option><option value="0">Glide: smoothly follows the level</option><option value="2">Beat bounce: moves steadily, each beat flips its direction</option></select></div>
  <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="1">Spin clockwise forever</option><option value="2">Spin counter-clockwise forever</option><option value="0">Bounce between min and max</option></select></div>
  ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div>`:''}</div>`;
 };
@@ -340,12 +341,14 @@ function sync(){
    const t=a.t||'audio',au=t==='audio';
    const sel=(id,v)=>$(id).querySelectorAll('button').forEach(x=>{x.setAttribute('aria-checked',x.dataset.t===v);x.setAttribute('aria-selected',x.dataset.t===v)});
    sel('mt_'+k,au?'audio':'auto');sel('ms_'+k,t);$('ms_'+k).hidden=au;
-   $('h_'+k).textContent=MTHINT[t];$('xa_'+k).hidden=!au;$('xs_'+k).hidden=t!=='speed'||!isAng(k);const spin=t==='speed'&&!!a.y&&isAng(k);
+   $('h_'+k).textContent=MTHINT[t];$('xa_'+k).hidden=!au;const bb=au&&a.m===2,steady=t==='speed'||bb;$('xs_'+k).hidden=!steady||!isAng(k);const spin=steady&&!!a.y&&isAng(k);
    $('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);$('y_'+k).value=String(a.y??wrapDef(k));
    b.textContent=on?(au?'Audio':'Auto'):'Motion';
-   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(AUXM[j]&&(AUXM[j]==='audio')!==au)||(spin&&(j==='lo'||j==='hi'));$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
+   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
    $(`z_sp_${k}`).querySelector('span').textContent=spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
-   if(spin)$('h_'+k).textContent=`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`;
+   if(spin&&!bb)$('h_'+k).textContent=`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`;
+   if(bb){$('h_'+k).textContent=(spin?'Keeps turning; every beat flips which way it turns':'Sweeps between min and max; every beat flips its direction')+', with a speed kick that dies away over the Kick fade time. Sensitivity sets how strong a beat has to be. Speed sets the steady pace.';$(`z_g_${k}`).querySelector('span').textContent='Kick fade (seconds)'}
+   else $(`z_g_${k}`).querySelector('span').textContent=AUX.g;
   }else b.textContent='Motion';
  });
  $('mirror').classList.toggle('on',!!S.mirror);$('autoBtn').classList.toggle('on',!!S.auto);$('dieBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
@@ -371,7 +374,7 @@ P.forEach(([k,,mn,mx,st])=>{
   sync();save();
  };
  $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;save()};
- $('m_'+k).onchange=e=>{S.au[k].m=+e.target.value;save()};
+ $('m_'+k).onchange=e=>{S.au[k].m=+e.target.value;delete PH[k];sync();save()};
  $('y_'+k).onchange=e=>{S.au[k].y=+e.target.value;delete PH[k];sync();save()};
  // Switching type carries on from where the slider is now, so nothing jumps.
  const setT=t=>{const a=S.au[k],old=PH[k];if(a.t!=='audio')a.at=a.t;a.t=t;if(t!=='audio')a.at=t;PH[k]={x:old?old.x:0,v:0};sync();save()};
@@ -830,6 +833,16 @@ cv.addEventListener('onpointerrawupdate' in window?'pointerrawupdate':'pointermo
 let actx=null,mode='demo',an=null,buf=null,chan=null,startAt=0,srcNode=null,micStream=null;
 let vidChan=null,vidRate=48000,vidSrc=null,vidAn=null;
 let level=0,bass=0,lp=0,lvAvg=0,bsAvg=0,onL=0,onB=0;
+// Beat events: the energy envelope jumps well above its recent average. One beat fires per
+// jump; it re-arms only once the envelope has dropped back, so a ringing kick can't fire twice.
+// hit is how many times louder than usual the beat was, only on the frame it lands, else 0.
+const BT={L:{avg:0,last:0,hit:0,armed:1},B:{avg:0,last:0,hit:0,armed:1}};
+function beat(d,e,now){
+ d.hit=0;const r=(e+.004)/(d.avg+.008);
+ if(d.armed&&r>1.4&&e>.03&&now-d.last>90){d.hit=r;d.last=now;d.armed=0}
+ else if(r<1.15)d.armed=1;
+ d.avg+=(e-d.avg)*(e>d.avg?.03:.08);
+}
 function ctx(){
  // Latency hack 2: ask for the smallest output buffer the hardware allows.
  if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});
@@ -960,10 +973,12 @@ function readWave(now){
  const rms=Math.min(1,Math.sqrt(s/N)*3),bb=Math.min(1,Math.sqrt(b/N)*6);
  // Instant attack, slower release: reacting never waits, only the fall-off is smoothed.
  level=rms>level?rms:level*.88+rms*.12;
+ bass=bb>bass?bb:bass*.85+bb*.15;
  // Onsets: how far the sound jumps above its recent average. These are the beat kicks.
  lvAvg+=(level-lvAvg)*.06;bsAvg+=(bass-bsAvg)*.06;
  onL=Math.max(0,level-lvAvg-.03);onB=Math.max(0,bass-bsAvg-.03);
- bass=bb>bass?bb:bass*.85+bb*.15;
+ beat(BT.L,level,now);beat(BT.B,bass,now);
+ if(BT.L.hit||BT.B.hit)readWave.flash=now;
 }
 
 // ---------- video ----------
@@ -1090,6 +1105,16 @@ function effective(dt){
    st.p+=(a.sp||12)/60*dt;
    if(st.p>=1){st.a=st.b;st.b=Math.random();st.p=0}
    const e=st.p*st.p*(3-2*st.p);st.x=st.a+(st.b-st.a)*e;
+  }else if(a.m===2){
+   // Beat bounce: steady motion; each beat (strong enough for this slider) flips the direction
+   // and gives it a kick that fades out.
+   const hit=(a.f?BT.B:BT.L).hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1);
+   if(!st.dir)st.dir=a.y===2&&isAng(k)?-1:1;
+   if(hit>thr){st.dir=-st.dir;st.boost=2.5}
+   st.boost=(st.boost||0)*Math.exp(-dt/T);
+   const d=(a.sp||12)/60*dt*(1+st.boost)*st.dir;
+   if(a.y&&isAng(k)){if(st.ang==null)st.ang=+S[k];st.ang+=d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
+   else{st.x+=d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
   }else if(a.m){
    st.v+=(a.f?onB:onL)*a.s*20*dt/T;
    st.v*=Math.exp(-dt/T);
@@ -1101,7 +1126,7 @@ function effective(dt){
    const tgt=Math.min(1,(a.f?bass:level)*a.s);
    st.x+=(tgt-st.x)*(1-Math.exp(-dt/(tgt>st.x?T*.3:T)));
   }
-  let v=st.spin&&t==='speed'&&a.y?st.ang:a.lo+(a.hi-a.lo)*st.x;if(RANGE[k][2]>=1)v=Math.round(v);
+  let v=st.spin&&a.y&&(t==='speed'||(t==='audio'&&a.m===2))?st.ang:a.lo+(a.hi-a.lo)*st.x;if(RANGE[k][2]>=1)v=Math.round(v);
   E[k]=v;
   if(ui){const el=$('r_'+k);if(document.activeElement!==el){el.value=v;$('v_'+k).textContent=fmt(v,RANGE[k][2])}}
  }
@@ -1150,7 +1175,7 @@ function frame(now){
  }
  present();
  if((frame.n=(frame.n||0)+1)%10===0)drawHud();
- if(frame.n%3===0&&tab==='input'&&!$('panel').classList.contains('hide'))$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';
+ if(frame.n%3===0&&tab==='input'&&!$('panel').classList.contains('hide')){$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';$('beatDot').classList.toggle('on',performance.now()-(readWave.flash||0)<120)}
 }
 function present(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
