@@ -119,7 +119,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 43</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 44</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -135,8 +135,11 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
     <h2>My presets</h2>
     <form id="saveForm" class="row"><input type="text" id="pname" placeholder="Name this look" maxlength="40" aria-label="Preset name" autocomplete="off"><button type="submit">Save</button></form>
     <div id="mine"></div>
-    <div class="row" style="margin-top:10px"><button id="exp">Export file</button><button id="imp">Import file…</button></div>
-    <p class="keys">Your presets are saved in this browser on this device, never on the website. Export a file to move them to another device or browser. Saving with an existing name replaces it.</p>
+    <h2>Share and import</h2>
+    <p class="keys">Share on a preset sends it as a link: whoever opens it gets that look added to their list. Importing always adds to your list and never replaces a preset you have; a name that's taken gets a number.</p>
+    <form id="linkForm" class="row"><input type="text" id="linkIn" placeholder="Paste a shared preset link" aria-label="Shared preset link" autocomplete="off"><button type="submit">Add</button></form>
+    <div class="row"><button id="imp">Import file…</button><button id="exp">Back up all to a file</button></div>
+    <p class="keys">Your presets live in this browser on this device, never on the website. Back up all to a file to move every preset at once; saving with a name you already use replaces that preset.</p>
     <p class="keys">Keys: 1–9 built-in presets, space randomize, C clear, F fullscreen, H hide panel, B hide buttons, P pause.</p>
   </section>
   <section class="pane" id="t_input" role="tabpanel" hidden>
@@ -500,7 +503,7 @@ function snap(){
 }
 function renderMine(){
  const names=Object.keys(mine).sort((a,b)=>(mine[b].saved||0)-(mine[a].saved||0));
- $('mine').innerHTML=names.length?names.map((n,i)=>`<div class="pr"><button type="button" class="nm" data-a="load" data-i="${i}" title="${esc(n)}">${esc(n)}</button><button type="button" data-a="over" data-i="${i}">Save over</button><button type="button" data-a="del" data-i="${i}">${armed===n?'Sure?':'Delete'}</button></div>`).join(''):'<p class="empty">Nothing saved yet. Set things up how you like, name it, and tap Save.</p>';
+ $('mine').innerHTML=names.length?names.map((n,i)=>`<div class="pr"><button type="button" class="nm" data-a="load" data-i="${i}" title="${esc(n)}">${esc(n)}</button><button type="button" data-a="share" data-i="${i}">Share</button><button type="button" data-a="over" data-i="${i}">Save over</button><button type="button" data-a="del" data-i="${i}">${armed===n?'Sure?':'Delete'}</button></div>`).join(''):'<p class="empty">Nothing saved yet. Set things up how you like, name it, and tap Save.</p>';
  renderMine.names=names;
 }
 // Bring back the preset's inputs. A video or audio file can't be reopened without you picking
@@ -542,6 +545,7 @@ $('mine').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const n=renderMine.names[+b.dataset.i];if(n==null)return;
  if(b.dataset.a==='load'){armed=null;applySaved(n)}
+ else if(b.dataset.a==='share'){armed=null;sharePreset(n)}
  else if(b.dataset.a==='over'){armed=null;mine[n]=snap();if(storeMine())say('Saved over '+n)}
  else if(b.dataset.a==='del'){
   if(armed===n){delete mine[n];armed=null;if(storeMine())say('Deleted '+n)}
@@ -549,6 +553,64 @@ $('mine').addEventListener('click',e=>{
  }
  renderMine();
 });
+// ---------- sharing single presets ----------
+// A preset travels as a link: the page address plus #p= and the preset, compressed when the
+// browser can. Opening the link adds it to the list (never replacing one) and loads it.
+const b64u={enc:b=>{let s='';const a=new Uint8Array(b);for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+ dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const s=atob(t+'==='.slice((t.length+3)%4));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}};
+async function zip(txt,dir){
+ const S2=dir?window.CompressionStream:window.DecompressionStream;if(!S2)return null;
+ try{const st=new Blob([txt]).stream().pipeThrough(new S2('deflate-raw'));return new Uint8Array(await new Response(st).arrayBuffer())}catch(e){return null}
+}
+async function presetLink(n){
+ const p=JSON.parse(JSON.stringify(mine[n]));delete p.saved;
+ const txt=JSON.stringify({n,p});
+ const z=await zip(txt,1);
+ const code=z?'z'+b64u.enc(z):'j'+b64u.enc(new TextEncoder().encode(txt));
+ return location.origin+location.pathname+'#p='+code;
+}
+async function readCode(code){
+ const kind=code[0],raw=b64u.dec(code.slice(1));
+ const bytes=kind==='z'?await zip(raw,0):raw;if(!bytes)throw 0;
+ const o=JSON.parse(new TextDecoder().decode(bytes));
+ if(!o||typeof o.p!=='object'||!('zoom' in o.p))throw 0;
+ return o;
+}
+// Same look already saved under that name: keep one. Otherwise a free name like "Look (2)".
+const sameLook=(a,b)=>{const x={...a},y={...b};delete x.saved;delete y.saved;return JSON.stringify(x)===JSON.stringify(y)};
+function addPreset(name,p){
+ name=String(name||'Shared look').slice(0,40).trim()||'Shared look';
+ for(const k in mine)if(sameLook(mine[k],p))return {name:k,dup:true};
+ let n=name,i=2;while(mine[n])n=`${name.slice(0,34)} (${i++})`;
+ mine[n]={...p,saved:Date.now()};return {name:n,dup:false};
+}
+async function sharePreset(n){
+ let url;try{url=await presetLink(n)}catch(e){say("Couldn't make a link for that preset");return}
+ const coarse=matchMedia('(pointer:coarse)').matches;
+ if(coarse&&navigator.share){try{await navigator.share({title:n,text:`“${n}”, a Feedback loop preset`,url});say('Shared '+n);return}catch(e){if(e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(url);say(`Link to “${n}” copied. Paste it anywhere to share it.`)}
+ catch(e){$('linkIn').value=url;$('linkIn').select();say('Copy the link in the box below to share it')}
+}
+async function importCode(code,load){
+ try{
+  const o=await readCode(code),r=addPreset(o.n,o.p);
+  if(!r.dup&&!storeMine())return;
+  renderMine();
+  if(load)applySaved(r.name);
+  const msg=r.dup?`You already have “${r.name}”`+(load?', loaded it':''):`Added “${r.name}” to My presets`+(load?' and loaded it':'');
+  say(msg);if(load)setTimeout(()=>say(msg),1500);
+  return true;
+ }catch(e){say("That link isn't a preset, or it got cut off");return false}
+}
+$('linkForm').addEventListener('submit',async e=>{
+ e.preventDefault();const v=$('linkIn').value.trim();const m=v.match(/#p=([A-Za-z0-9_-]+)/)||v.match(/^([zj][A-Za-z0-9_-]{20,})$/);
+ if(!m){say('Paste the whole shared link');return}
+ if(await importCode(m[1],false))$('linkIn').value='';
+});
+// Opened from a shared link.
+function fromHash(){const m=location.hash.match(/^#p=([A-Za-z0-9_-]+)/);if(m){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>importCode(m[1],true),300)}}
+fromHash();addEventListener('hashchange',fromHash);
+
 $('exp').onclick=()=>{
  const txt=JSON.stringify({app:'feedback-visualizer',presets:mine},null,1);
  let done=[];
@@ -557,13 +619,16 @@ $('exp').onclick=()=>{
  else say(done.length?'Presets '+done[0]:'Export was blocked here');
 };
 $('imp').onclick=()=>$('presetIn').click();
+// Files add to the list (a backup of many, or one preset); nothing already saved is replaced.
 $('presetIn').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{
-  const o=JSON.parse(await f.text()),src=o&&o.presets&&typeof o.presets==='object'?o.presets:o;
-  let n=0;for(const k in src){const p=src[k];if(p&&typeof p==='object'&&!Array.isArray(p)&&'zoom' in p){mine[String(k).slice(0,40)]=p;n++}}
-  if(!n){say('No presets found in that file');return}
-  if(storeMine()){renderMine();say('Imported '+n+' preset'+(n>1?'s':''))}
+  const txt=(await f.text()).trim();
+  const m=txt.match(/#p=([A-Za-z0-9_-]+)/);if(m){importCode(m[1],false);return}
+  const o=JSON.parse(txt),src=o&&o.presets&&typeof o.presets==='object'?o.presets:(o&&o.p&&o.n?{[o.n]:o.p}:o);
+  let n=0,d=0;for(const k in src){const p=src[k];if(p&&typeof p==='object'&&!Array.isArray(p)&&'zoom' in p){addPreset(k,p).dup?d++:n++}}
+  if(!n&&!d){say('No presets found in that file');return}
+  if(storeMine()){renderMine();say(n?`Added ${n} preset${n>1?'s':''}`+(d?` (${d} you already had)`:''):'You already have all of those')}
  }catch(err){say('That file is not a presets file')}
 };
 renderMine();
