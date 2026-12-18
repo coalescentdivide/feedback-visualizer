@@ -119,7 +119,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 44</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 45</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -808,7 +808,7 @@ function onPtr(e){
 let tapS=null,tapHold=0,paused=false,pausedAt=0;
 cv.addEventListener('pointerdown',e=>{
  onPtr(e);cv.setPointerCapture(e.pointerId);
- tapS={x:e.clientX,y:e.clientY,t:performance.now(),skip:needTap&&mode==='video'};
+ tapS={x:e.clientX,y:e.clientY,t:performance.now(),skip:(needTap&&mode==='video')||cv._skip};cv._skip=0;
  clearTimeout(tapHold);tapHold=setTimeout(()=>{if(tapS&&!paused){ptr.down=1;tapS=null}},250);
 });
 cv.addEventListener('pointermove',e=>{if(tapS&&Math.hypot(e.clientX-tapS.x,e.clientY-tapS.y)>10){tapS=null;if(!paused)ptr.down=1}});
@@ -924,7 +924,7 @@ function blockedMsg(w,err){
   NotAllowedError:inFrame?`${w} is blocked by the embedding page (the claude.ai viewer does this). Open the downloaded HTML file directly.`:`${w} permission was denied. Click the camera/lock icon left of the address bar, set ${w} to Allow, and reload. On a Mac also check System Settings → Privacy & Security → ${w} for your browser.`,
   SecurityError:`${w} is blocked for this page (often file:// in Safari/Firefox). Use Chrome or serve it from localhost.`,
   NotFoundError:`No ${lw} was found. Check it is plugged in and enabled.`,
-  NotReadableError:`The ${lw} is in use by another app (Zoom, Teams, OBS, another tab). Close it and try again.`
+  NotReadableError:`The ${lw} is busy in another app or tab. Close that, then tap here and it'll start again.`
  }[n];
  return (tip||`${w} failed: ${n||err}.`)+(n?` [${n}]`:'');
 }
@@ -998,24 +998,27 @@ function watchFrames(){
 }
 async function startVideo(){LAT.cap=0;LAT.capReal=false;await vid.play();camAspect=(vid.videoWidth||4)/(vid.videoHeight||3);srcAsp=camAspect;hasCam=1;watchFrames();if(S.aspect==='source')resize()}
 function stopCam(){if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null}hasCam=0;$('camBtn').classList.remove('on')}
-async function startCam(){
+// keepSound: bring the camera back without touching the sound (used when a tab takes it back).
+async function startCam(keepSound){
  ctx();
  const v={facingMode:S.facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:120}};
  let s;
- stopCam();stopAudio();$('srcVid').hidden=true;vidChan=null;vid.removeAttribute('src');
+ stopCam();if(!keepSound)stopAudio();$('srcVid').hidden=true;vidChan=null;vid.removeAttribute('src');
  // Camera and mic in one request, so a phone asks once; fall back to picture only.
- try{s=await navigator.mediaDevices.getUserMedia({video:v,audio:MIC})}
- catch(e){s=await getMedia('video',{video:v})}
+ try{s=await navigator.mediaDevices.getUserMedia({video:v,audio:keepSound?false:MIC})}
+ catch(e){if(e&&e.name==='NotReadableError')throw e;s=await getMedia('video',{video:v})}
  vid.srcObject=s;vid.muted=true;
  const fm=(s.getVideoTracks()[0].getSettings()||{}).facingMode;
  camMirror=fm==='environment'?0:1;
  await startVideo();$('camBtn').classList.add('on');
- if(s.getAudioTracks().length){useMic(s);say('Camera and microphone live. Front/back switches cameras.')}
+ if(keepSound){say('Camera back on')}
+ else if(s.getAudioTracks().length){useMic(s);say('Camera and microphone live. Front/back switches cameras.')}
  else say('Camera live, microphone unavailable. Source size and strength set how much of it feeds the loop.');
 }
 $('camBtn').onclick=async()=>{
  if(hasCam&&vid.srcObject){stopCam();if(mode==='mic'){stopAudio();setMode('demo')}return}
- try{await startCam()}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
+ away=null;bc&&bc.postMessage({t:'claim'});
+ try{await busyRetry(()=>startCam())}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
 };
 $('flipBtn').onclick=async()=>{
  S.facing=S.facing==='user'?'environment':'user';save();
@@ -1320,7 +1323,52 @@ requestAnimationFrame(frame);
 // Start on the rear camera. Browsers only start sound after a tap, so the first tap anywhere
 // wakes the audio.
 addEventListener('pointerdown',()=>{if(actx&&actx.state==='suspended')actx.resume()},{capture:true});
-startCam().catch(err=>{say(blockedMsg('Camera',err));console.warn(err)});
+// ---------- one camera, many tabs ----------
+// A hidden tab lets go of the camera and mic and pauses its sound, so it uses next to nothing,
+// and picks them up again when you come back. When another copy of the visualizer starts the
+// camera, this one hands it over instead of the new one failing with "camera in use".
+let away=null,bc=null;
+try{bc=new BroadcastChannel('fbviz-camera');bc.onmessage=e=>{if(e.data&&e.data.t==='claim'&&!away&&(vid.srcObject||micStream)){release();say('Camera handed to your other tab. Come back here, or tap the picture, to take it back.')}}}catch(e){}
+function release(){
+ if(away)return;
+ away={cam:!!vid.srcObject,mic:mode==='mic'&&!!micStream,vid:!!(vid.src&&!vid.srcObject&&!vid.paused)};
+ stopRec();
+ if(away.cam)stopCam();
+ if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
+ if(away.vid)vid.pause();
+ if(actx&&actx.state==='running')actx.suspend();
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// The other tab needs a moment to let go, so "busy" is retried for a few seconds.
+async function busyRetry(fn){
+ for(let i=0;;i++){
+  try{return await fn()}catch(e){
+   if(!(e&&e.name==='NotReadableError')||i>=14||document.hidden)throw e;
+   if(i===2)say('Camera is busy in another tab or app. Waiting for it…');
+   await sleep(300+i*150);
+  }
+ }
+}
+let reclaiming=false;
+async function reclaim(){
+ if(!away||reclaiming||document.hidden)return;
+ const a=away;away=null;reclaiming=true;
+ try{
+  if(actx&&actx.state==='suspended')actx.resume();
+  if(a.vid)vid.play().catch(()=>{});
+  if(a.cam||a.mic)bc&&bc.postMessage({t:'claim'});
+  if(a.cam)await busyRetry(()=>startCam(!a.mic));
+  else if(a.mic)await busyRetry(async()=>{const st=await navigator.mediaDevices.getUserMedia({audio:micPref?{...MIC,deviceId:{ideal:micPref}}:MIC});stopAudio();useMic(st);say('Microphone back on')});
+ }catch(err){say(blockedMsg(a.cam?'Camera':'Microphone',err));console.warn(err);if(err&&err.name==='NotReadableError')away=a}
+ finally{reclaiming=false}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)release();else reclaim()});
+addEventListener('pagehide',release);
+addEventListener('focus',reclaim);
+cv.addEventListener('pointerdown',()=>{if(away){reclaim();cv._skip=1}},{capture:true});
+// Start the camera now, or as soon as this tab is looked at if it opened in the background.
+if(document.hidden)away={cam:true,mic:true,vid:false};
+else{bc&&bc.postMessage({t:'claim'});busyRetry(()=>startCam()).catch(err=>{say(blockedMsg('Camera',err));console.warn(err);if(err&&err.name==='NotReadableError')away={cam:true,mic:true,vid:false}})}
 }
 </script>
 </body>
