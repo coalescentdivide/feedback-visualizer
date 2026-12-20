@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 56</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 57</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -547,7 +547,7 @@ async function restoreInput(inp,n){
  try{
   if(inp.pic==='camera'){
    const want=inp.facing||'environment';
-   if(!(vid.srcObject&&S.facing===want)){S.facing=want;await startCam()}
+   if(!(vid.srcObject&&S.facing===want)){S.facing=want;await startCam(true,'')}
   }else if(inp.pic==='video'&&!(vid.src&&!vid.srcObject))notes.push('load its video file');
   else if(inp.pic==='none'&&vid.srcObject){stopCam()}
   if(inp.sound!==mode){
@@ -1166,8 +1166,10 @@ function watchFrames(){
 }
 async function startVideo(){LAT.cap=0;LAT.capReal=false;await vid.play();camAspect=(vid.videoWidth||4)/(vid.videoHeight||3);srcAsp=camAspect;hasCam=1;watchFrames();if(S.aspect==='source')resize()}
 function stopCam(){if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null}hasCam=0;$('camBtn').classList.remove('on')}
-// keepSound: bring the camera back without touching the sound (used when a tab takes it back).
-async function startCam(keepSound){
+// keepSound: change only the camera and leave the sound alone (flipping cameras, a tab taking it
+// back). Asking for the mic again makes phones pause music that's playing, so it's never re-asked
+// just to switch cameras.
+async function startCam(keepSound,msg){
  ctx();
  const v={facingMode:S.facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:120}};
  let s;
@@ -1181,11 +1183,13 @@ async function startCam(keepSound){
   if(e&&e.name==='NotReadableError'){if(keepSound)throw e;s=await navigator.mediaDevices.getUserMedia({video:v});micBusy=true}
   else s=await getMedia('video',{video:v});
  }
- vid.srcObject=s;vid.muted=true;
+ // The picture element gets the picture only. With the mic's track on it, some phones treat it as
+ // a playing video with sound and pause music from other apps.
+ vid.srcObject=new MediaStream(s.getVideoTracks());vid.muted=true;
  const fm=(s.getVideoTracks()[0].getSettings()||{}).facingMode;
  camMirror=fm==='environment'?0:1;
  await startVideo();$('camBtn').classList.add('on');
- if(keepSound){say('Camera back on')}
+ if(keepSound){if(msg!=='')say(msg||'Camera back on')}
  else if(micBusy){say('Camera on. The microphone is busy in another tab or app; waiting for it…');busyRetry(async()=>{const st=await navigator.mediaDevices.getUserMedia({audio:MIC});stopAudio();useMic(st);say('Camera and microphone live')}).catch(err=>say(blockedMsg('Microphone',err)))}
  else if(s.getAudioTracks().length){useMic(s);say('Camera and microphone live. Front/back switches cameras.')}
  else say('Camera live, microphone unavailable. Source size and strength set how much of it feeds the loop.');
@@ -1197,7 +1201,7 @@ $('camBtn').onclick=async()=>{
 };
 $('flipBtn').onclick=async()=>{
  S.facing=S.facing==='user'?'environment':'user';save();
- try{await startCam()}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
+ try{await startCam(true,S.facing==='user'?'Front camera':'Back camera')}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
 };
 function unmuteVideo(){
  vid.muted=false;
@@ -1520,17 +1524,21 @@ requestAnimationFrame(frame);
 // wakes the audio.
 addEventListener('pointerdown',()=>{if(actx&&actx.state==='suspended')actx.resume()},{capture:true});
 // ---------- one camera, many tabs ----------
-// A hidden tab lets go of the camera and mic and pauses its sound, so it uses next to nothing,
-// and picks them up again when you come back. When another copy of the visualizer starts the
+// A hidden tab lets go of the camera and pauses its sound, so it uses next to nothing, and picks
+// the camera up again when you come back. It keeps the mic: asking for it again on the way back
+// would pause music playing on the phone. It does hand the mic over if another tab asks for it. When another copy of the visualizer starts the
 // camera, this one hands it over instead of the new one failing with "camera in use".
 let away=null,bc=null;
-try{bc=new BroadcastChannel('fbviz-camera');bc.onmessage=e=>{if(e.data&&e.data.t==='claim'&&!away&&(vid.srcObject||micStream)){release();say('Camera handed to your other tab. Come back here, or tap the picture, to take it back.')}}}catch(e){}
-function release(){
+try{bc=new BroadcastChannel('fbviz-camera');bc.onmessage=e=>{if(!e.data||e.data.t!=='claim')return;
+ if(!away&&(vid.srcObject||micStream)){release();say('Camera handed to your other tab. Come back here, or tap the picture, to take it back.')}
+ else if(away&&micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;away.mic=away.mic||mode==='mic'}}}catch(e){}
+function release(keepMic){
  if(away)return;
- away={cam:!!vid.srcObject,mic:mode==='mic'&&!!micStream,vid:!!(vid.src&&!vid.srcObject&&!vid.paused)};
+ keepMic=keepMic===true;
+ away={cam:!!vid.srcObject,mic:!keepMic&&mode==='mic'&&!!micStream,vid:!!(vid.src&&!vid.srcObject&&!vid.paused)};
  stopRec();
  if(away.cam)stopCam();
- if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
+ if(micStream&&!keepMic){micStream.getTracks().forEach(t=>t.stop());micStream=null}
  if(away.vid)vid.pause();
  if(actx&&actx.state==='running')actx.suspend();
 }
@@ -1561,7 +1569,7 @@ async function reclaim(){
  }catch(err){say(blockedMsg(a.cam?'Camera':'Microphone',err));console.warn(err);if(err&&err.name==='NotReadableError')away=a}
  finally{reclaiming=false}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)release();else reclaim()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)release(true);else reclaim()});
 addEventListener('pagehide',release);document.addEventListener('freeze',release);
 addEventListener('focus',reclaim);
 cv.addEventListener('pointerdown',()=>{if(away){reclaim();cv._skip=1}},{capture:true});
