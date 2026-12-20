@@ -39,6 +39,7 @@ details.sub>summary{cursor:pointer;font-size:14px;color:var(--dim);padding:8px 0
 .top span:first-child{flex:1}
 .val{color:var(--dim);font-variant-numeric:tabular-nums}
 button.au{min-height:30px;padding:3px 9px;font-size:12px}
+div.row.inv{align-items:center;gap:8px;margin:2px 0 4px}div.row.inv .keys{margin:0}
 button.au.exp{padding:3px 6px;display:inline-grid;place-items:center}button.au.exp[hidden]{display:none}
 button.au.exp svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 button.au.exp.open svg{transform:rotate(180deg)}
@@ -125,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 53</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 54</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -304,7 +305,8 @@ const slHTML=([k,l,mn,mx,st])=>{
  <div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <p class="keys" id="h_${k}"></p>
  <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option></select>
- <select id="m_${k}" aria-label="How it moves"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="0">Glide: smoothly follows the level</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option></select></div>
+ <select id="m_${k}" aria-label="How it moves"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="0">Glide: smoothly follows the level</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option></select>
+ <div class="row inv"><button type="button" class="au" id="iv_${k}" aria-pressed="false">Invert</button><span class="keys" id="ivt_${k}"></span></div></div>
  <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="1">Spin clockwise forever</option><option value="2">Spin counter-clockwise forever</option><option value="0">Bounce between min and max</option></select></div>
  ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div>`:''}</div>`;
 };
@@ -362,6 +364,8 @@ function sync(){
    $('h_'+k).textContent=MTHINT[t];$('xa_'+k).hidden=!au;const bb=au&&a.m===2,steady=t==='speed'||bb;$('xs_'+k).hidden=!steady||!isAng(k);const spin=steady&&!!a.y&&isAng(k);
    $('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);$('y_'+k).value=String(a.y??wrapDef(k));
    b.textContent=on?(au?'Audio':'Auto'):'Motion';
+   {const iv=$('iv_'+k),inv=!!a.inv;iv.classList.toggle('on',inv);iv.setAttribute('aria-pressed',inv);iv.parentNode.hidden=spin;
+    $('ivt_'+k).textContent=inv?'Sound moves it from max down toward min; it rests at max.':'Sound moves it from min up toward max.'}
    Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
    $(`z_sp_${k}`).querySelector('span').textContent=spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
    if(spin&&!bb)$('h_'+k).textContent=`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`;
@@ -386,6 +390,7 @@ P.forEach(([k,,mn,mx,st])=>{
  const lb=$('l_'+k);if(lb)lb.onclick=()=>{S.lock[k]=S.lock[k]?0:1;if(!S.lock[k])delete S.lock[k];sync();save()};
  const b=$('a_'+k);if(!b)return;
  $('e_'+k).onclick=()=>{OPEN[k]=!OPEN[k];sync()};
+ $('iv_'+k).onclick=()=>{const a=S.au[k];if(!a)return;a.inv=a.inv?0:1;sync();save()};
  b.onclick=()=>{
   let a=S.au[k]||(S.au[k]={on:0,t:'glide',sp:12,y:wrapDef(k),s:1,g:1.2,m:1,lo:S[k],hi:S[k],f:0});
   a.on=a.on?0:1;
@@ -1247,7 +1252,9 @@ function effective(dt){
    const tgt=Math.min(1,(a.f?bass:level)*a.s);
    st.x+=(tgt-st.x)*(1-Math.exp(-dt/(tgt>st.x?T*.3:T)));
   }
-  let v=st.spin&&a.y&&(t==='speed'||(t==='audio'&&a.m===2))?st.ang:a.lo+(a.hi-a.lo)*st.x;if(RANGE[k][2]>=1)v=Math.round(v);
+  // Invert (audio only): the sound pushes it from max toward min instead.
+  const xx=t==='audio'&&a.inv?1-st.x:st.x;
+  let v=st.spin&&a.y&&(t==='speed'||(t==='audio'&&a.m===2))?st.ang:a.lo+(a.hi-a.lo)*xx;if(RANGE[k][2]>=1)v=Math.round(v);
   E[k]=v;
   if(ui){const el=$('r_'+k);if(document.activeElement!==el){el.value=v;$('v_'+k).textContent=fmt(v,RANGE[k][2])}}
  }
