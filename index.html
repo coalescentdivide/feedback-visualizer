@@ -120,7 +120,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 49</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 50</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -909,14 +909,34 @@ cv.addEventListener('onpointerrawupdate' in window?'pointerrawupdate':'pointermo
 // ---------- audio ----------
 let actx=null,mode='demo',an=null,buf=null,chan=null,startAt=0,srcNode=null,micStream=null;
 let vidChan=null,vidRate=48000,vidSrc=null,vidAn=null;
+// The bass band: a steep (24 dB per octave) low-pass at 110 Hz, so kick drums and bass come
+// through and voices, claps and hi-hats mostly don't. Decoded files get it applied up front;
+// live sound (mic, video element) runs through the same filter in the audio graph.
+const LOWHZ=110,LN=1024,lbuf=new Float32Array(LN);
+let chanLow=null,vidLow=null,micLowAn=null,vidLowAn=null;
+function lowpass(x,sr){
+ const w=2*Math.PI*LOWHZ/sr,cw=Math.cos(w),al=Math.sin(w)/(2*.7071);
+ const b0=(1-cw)/2/(1+al),b1=(1-cw)/(1+al),a1=-2*cw/(1+al),a2=(1-al)/(1+al);
+ let y=new Float32Array(x.length),src=x;
+ for(let pass=0;pass<2;pass++){let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<src.length;i++){const v=src[i],o=b0*v+b1*x1+b0*x2-a1*y1-a2*y2;x2=x1;x1=v;y2=y1;y1=o;y[i]=o}src=y;if(!pass)y=new Float32Array(x.length)}
+ return src;
+}
+function lowTap(c,node){
+ const f1=c.createBiquadFilter(),f2=c.createBiquadFilter();[f1,f2].forEach(f=>{f.type='lowpass';f.frequency.value=LOWHZ;f.Q.value=.7071});
+ const a=c.createAnalyser();a.fftSize=2048;a.smoothingTimeConstant=0;node.connect(f1);f1.connect(f2);f2.connect(a);return a;
+}
 let level=0,bass=0,lp=0,lvAvg=0,bsAvg=0,onL=0,onB=0;
 // Beat events: the energy envelope jumps well above its recent average. One beat fires per
 // jump; it re-arms only once the envelope has dropped back, so a ringing kick can't fire twice.
 // hit is how many times louder than usual the beat was, only on the frame it lands, else 0.
 const BT={L:{avg:0,last:0,hit:0,armed:1},B:{avg:0,last:0,hit:0,armed:1}};
-function beat(d,e,now){
+function beat(d,e,now,all){if(!all)d.e=e;
  d.hit=0;const r=(e+.004)/(d.avg+.008);
- if(d.armed&&r>1.4&&e>.03&&now-d.last>90){d.hit=r;d.last=now;d.armed=0}
+ // Bass beats also need the low band to jump at least as much as the sound as a whole: a kick
+ // does, a clap or a shout (loud everywhere, little real bass) doesn't.
+ // It also has to be mostly low: at least ~35% of the sound's level must be below the cutoff.
+ const ok=!all||(r>=.9*((all.e+.004)/(all.avg+.008))&&e/5>.35*(all.e/3));d.e=e;
+ if(d.armed&&ok&&r>1.4&&e>.02&&now-d.last>90){d.hit=r;d.last=now;d.armed=0}
  else if(r<1.15)d.armed=1;
  d.avg+=(e-d.avg)*(e>d.avg?.03:.08);
 }
@@ -934,7 +954,7 @@ function setMode(m){
  if(!vid.srcObject&&vid.src)vid.muted=m!=='video';
 }
 // Route the video's sound through the audio graph (once) so it can be analysed or recorded.
-function tapVideo(c){if(!vidSrc){vidSrc=c.createMediaElementSource(vid);vidAn=c.createAnalyser();vidAn.fftSize=1024;vidAn.smoothingTimeConstant=0;vidSrc.connect(vidAn);vidSrc.connect(c.destination)}}
+function tapVideo(c){if(!vidSrc){vidSrc=c.createMediaElementSource(vid);vidAn=c.createAnalyser();vidAn.fftSize=1024;vidAn.smoothingTimeConstant=0;vidSrc.connect(vidAn);vidLowAn=lowTap(c,vidSrc);vidSrc.connect(c.destination)}}
 function stopAudio(){try{srcNode&&srcNode.stop()}catch(e){}srcNode=null;if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}}
 // Mix any AudioBuffer to one mono array so the render loop can index raw samples directly.
 function mono(b){const m=new Float32Array(b.length);for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let i=0;i<d.length;i++)m[i]+=d[i]/b.numberOfChannels}return m}
@@ -944,7 +964,7 @@ $('fileIn').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
  say('Decoding '+f.name+'…');
  try{
-  const c=ctx();buf=await c.decodeAudioData(await f.arrayBuffer());chan=mono(buf);
+  const c=ctx();buf=await c.decodeAudioData(await f.arrayBuffer());chan=mono(buf);chanLow=lowpass(chan,buf.sampleRate);
   stopAudio();
   srcNode=c.createBufferSource();srcNode.buffer=buf;srcNode.loop=true;srcNode.connect(c.destination);
   startAt=c.currentTime+.05;srcNode.start(startAt);
@@ -958,7 +978,7 @@ function useMic(s,picked){
  const c=ctx();
  micStream=new MediaStream(s.getAudioTracks());
  an=c.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=0;
- c.createMediaStreamSource(micStream).connect(an);
+ const ms=c.createMediaStreamSource(micStream);ms.connect(an);micLowAn=lowTap(c,ms);
  setMode('mic');
  refreshMics(picked);
 }
@@ -1030,31 +1050,36 @@ function readWave(now){
   let pos=Math.floor((t-startAt)*buf.sampleRate)-N;
   const L=chan.length;
   for(let i=0;i<N;i++){let j=(pos+i)%L;if(j<0)j+=L;wbuf[i]=chan[j]}
+  if(chanLow)for(let i=0;i<LN;i++){let j=(pos+N-LN+i)%L;if(j<0)j+=L;lbuf[i]=chanLow[j]}
  }else if(mode==='video'&&vidChan){
   // Same trick for a video file: its soundtrack is decoded up front and read at the video's
   // playhead, so the picture reacts to the sound you are hearing, minus display delay.
   const t=vid.currentTime-(actx&&actx.outputLatency||0)+S.look/1000;
   const L=vidChan.length;let pos=Math.floor(t*vidRate)-N;
   for(let i=0;i<N;i++){let j=(pos+i)%L;if(j<0)j+=L;wbuf[i]=vidChan[j]}
+  if(vidLow)for(let i=0;i<LN;i++){let j=(pos+N-LN+i)%L;if(j<0)j+=L;lbuf[i]=vidLow[j]}
  }else if((mode==='mic'&&an)||(mode==='video'&&vidAn)){
   const A=mode==='mic'?an:vidAn;
   const tmp=readWave.tmp||(readWave.tmp=new Float32Array(1024));
   A.getFloatTimeDomainData(tmp);
   wbuf.set(tmp.subarray(1024-N));
+  const LA=mode==='mic'?micLowAn:vidLowAn,lt=readWave.lt||(readWave.lt=new Float32Array(2048));
+  if(LA){LA.getFloatTimeDomainData(lt);lbuf.set(lt.subarray(2048-LN))}else lbuf.fill(0);
  }else{
-  wbuf.fill(0);
+  wbuf.fill(0);lbuf.fill(0);
  }
  // Features from raw samples (no FFT window): RMS and a one-pole low-pass for "bass".
  let s=0,b=0;
- for(let i=0;i<N;i++){const v=wbuf[i];s+=v*v;lp+=(v-lp)*.02;b+=lp*lp}
- const rms=Math.min(1,Math.sqrt(s/N)*3),bb=Math.min(1,Math.sqrt(b/N)*6);
+ for(let i=0;i<N;i++){const v=wbuf[i];s+=v*v}
+ for(let i=0;i<LN;i++)b+=lbuf[i]*lbuf[i];
+ const rms=Math.min(1,Math.sqrt(s/N)*3),bb=Math.min(1,Math.sqrt(b/LN)*5);
  // Instant attack, slower release: reacting never waits, only the fall-off is smoothed.
  level=rms>level?rms:level*.88+rms*.12;
  bass=bb>bass?bb:bass*.85+bb*.15;
  // Onsets: how far the sound jumps above its recent average. These are the beat kicks.
  lvAvg+=(level-lvAvg)*.06;bsAvg+=(bass-bsAvg)*.06;
  onL=Math.max(0,level-lvAvg-.03);onB=Math.max(0,bass-bsAvg-.03);
- beat(BT.L,level,now);beat(BT.B,bass,now);
+ beat(BT.L,level,now);beat(BT.B,bass,now,BT.L);
  if(BT.L.hit||BT.B.hit)readWave.flash=now;
 }
 
@@ -1148,7 +1173,7 @@ $('vidIn').onchange=async e=>{
  try{
   if(f.size>250e6)throw 0;
   const b=await c.decodeAudioData(await f.arrayBuffer());
-  vidChan=mono(b);vidRate=b.sampleRate;
+  vidChan=mono(b);vidRate=b.sampleRate;vidLow=lowpass(vidChan,vidRate);
  }catch(err){
   try{
    tapVideo(c);
