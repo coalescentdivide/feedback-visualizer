@@ -39,6 +39,11 @@ details.sub>summary{cursor:pointer;font-size:14px;color:var(--dim);padding:8px 0
 .top span:first-child{flex:1}
 .val{color:var(--dim);font-variant-numeric:tabular-nums}
 button.au{min-height:30px;padding:3px 9px;font-size:12px}
+button.au.exp{padding:3px 6px;display:inline-grid;place-items:center}button.au.exp[hidden]{display:none}
+button.au.exp svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+button.au.exp.open svg{transform:rotate(180deg)}
+details.info{margin:6px 0}details.info summary{font-size:12px;color:var(--dim);cursor:pointer;padding:4px 0;list-style:none}
+details.info summary::-webkit-details-marker{display:none}details.info summary::before{content:'ⓘ ';}details.info[open] summary{color:var(--fg,#fff)}
 .rw{touch-action:pan-y;padding:5px 0}
 input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0;display:block}
 .aux{margin:2px 0 6px 4px;padding-left:10px;border-left:2px solid var(--acc)}
@@ -120,7 +125,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 50</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 51</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -292,7 +297,7 @@ const MT=[['auto','Auto'],['audio','Audio']],MTA=[['glide','Glide'],['speed','Sp
 const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.',audio:'Follows the sound between min and max.'};
 const slHTML=([k,l,mn,mx,st])=>{
  const au=!NOAU.includes(k);
- return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Motion for ${l}">Motion</button>`:''}</div>
+ return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Motion for ${l}">Motion</button><button class="au exp" id="e_${k}" aria-expanded="false" aria-controls="x_${k}" aria-label="${l} motion settings" hidden><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`:''}</div>
  <div class="rw"><input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${st}" aria-label="${l}"></div>
  ${au?`<div class="aux" id="x_${k}" hidden>
  <div class="seg" id="mt_${k}" role="radiogroup" aria-label="${l} motion">${MT.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
@@ -332,6 +337,16 @@ function copyTabs(){
 $('ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ctab=+b.dataset.c;copyTabs()}});
 showTab(tab);
 
+// Which sliders have their Motion settings opened (folded away by default, so the sliders stay
+// close together and you can watch them move).
+const OPEN={};
+function foldHelp(){
+ const skip=new Set(['galInfo','micNote']);
+ const ps=[...document.querySelectorAll('#panel p.keys')].filter(p=>!skip.has(p.id)&&!/^h_/.test(p.id)&&!p.closest('.aux'));
+ const runs=[];ps.forEach(p=>{const r=runs[runs.length-1];let prev=p.previousElementSibling;if(r&&prev===r[r.length-1])r.push(p);else runs.push([p])});
+ runs.forEach(r=>{const d=document.createElement('details');d.className='info';const su=document.createElement('summary');su.textContent='About this';d.appendChild(su);r[0].before(d);r.forEach(p=>d.appendChild(p))});
+}
+foldHelp();
 function sync(){
  if(!S.lock||typeof S.lock!=='object')S.lock={};
  P.forEach(([k,,,,st])=>{
@@ -339,7 +354,7 @@ function sync(){
   const lb=$('l_'+k);if(lb){const lk=!!S.lock[k];lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}
   const b=$('a_'+k);if(!b)return;
   const a=S.au[k],on=!!(a&&a.on);
-  b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('x_'+k).hidden=!on;
+  b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);const op=on&&!!OPEN[k],eb=$('e_'+k);$('x_'+k).hidden=!op;eb.hidden=!on;eb.setAttribute('aria-expanded',op);eb.classList.toggle('open',op);
   if(a){
    const t=a.t||'audio',au=t==='audio';
    const sel=(id,v)=>$(id).querySelectorAll('button').forEach(x=>{x.setAttribute('aria-checked',x.dataset.t===v);x.setAttribute('aria-selected',x.dataset.t===v)});
@@ -369,6 +384,7 @@ P.forEach(([k,,mn,mx,st])=>{
  });
  const lb=$('l_'+k);if(lb)lb.onclick=()=>{S.lock[k]=S.lock[k]?0:1;if(!S.lock[k])delete S.lock[k];sync();save()};
  const b=$('a_'+k);if(!b)return;
+ $('e_'+k).onclick=()=>{OPEN[k]=!OPEN[k];sync()};
  b.onclick=()=>{
   let a=S.au[k]||(S.au[k]={on:0,t:'glide',sp:12,y:wrapDef(k),s:1,g:1.2,m:1,lo:S[k],hi:S[k],f:0});
   a.on=a.on?0:1;
