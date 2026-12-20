@@ -43,7 +43,7 @@ div.row.inv{align-items:center;gap:8px;margin:2px 0 4px}div.row.inv .keys{margin
 button.au.exp{padding:3px 6px;display:inline-grid;place-items:center}button.au.exp[hidden]{display:none}
 button.au.exp svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 button.au.exp.open svg{transform:rotate(180deg)}
-details.info{margin:6px 0}details.info summary{font-size:12px;color:var(--dim);cursor:pointer;padding:4px 0;list-style:none}
+details.info{margin:6px 0}details.info.sub{margin:2px 0 4px}details.info[hidden]{display:none}details.info summary{font-size:12px;color:var(--dim);cursor:pointer;padding:4px 0;list-style:none}
 details.info summary::-webkit-details-marker{display:none}details.info summary::before{content:'ⓘ ';}details.info[open] summary{color:var(--fg,#fff)}
 .rw{touch-action:pan-y;padding:5px 0}
 input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0;display:block}
@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 54</span></p>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 55</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -159,7 +159,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
     <div class="mrow"><div class="meter" aria-hidden="true"><i id="mtrL"></i></div><span id="beatDot" title="Lights up on each beat it hears">beat</span></div>
     <p class="keys" id="mtrTxt">The bar shows what the picture is hearing right now.</p>
     <label class="sel" id="micRow" hidden>Mic <select id="micSel" aria-label="Which microphone"></select></label>
-    <p class="keys" id="micNote" hidden>In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p>
+    <details class="info" id="micNote" hidden><summary>Using a car or Bluetooth?</summary><p class="keys">In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p></details>
     <h2>Picture source</h2>
     <div class="row">
       <button id="camBtn">Camera</button>
@@ -284,14 +284,14 @@ const PRESETS={
  'Fractal fern':{zoom:.92,rot:.2,sx:.06,sy:.04,hue:.07,decay:.95,con:1.4,chroma:.012,blur:.2,mirror:1}
 };
 try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);S.auto=0;if(!o.hudOff){S.hud=0;S.hudOff=1}if(!S.au||typeof S.au!=='object')S.au={}}catch(e){}
-for(const k in S.au){const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k)}
+for(const k in S.au){const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.in==null)a.in=.3}
 const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}};
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
 // Motion menu settings. Audio-only: s, g. Auto motion only: sp. Every mode: lo, hi.
-const AUX={sp:'Speed',s:'Sensitivity',g:'Glide time (seconds)',lo:'Min',hi:'Max'};
-const AUXR={s:[0,4,.01],g:[.05,4,.01],sp:[.5,120,.5]};
-const AUXM={sp:'auto',s:'audio',g:'audio'};
+const AUX={sp:'Speed',s:'Sensitivity',g:'Glide time (seconds)',in:'Inertia (seconds)',lo:'Min',hi:'Max'};
+const AUXR={s:[0,4,.01],g:[.05,4,.01],in:[0,6,.05],sp:[.5,120,.5]};
+const AUXM={sp:'auto',s:'audio',g:'audio',in:'audio'};
 const auxFmt=(j,v,st)=>j==='sp'?(+v).toFixed(v<10?1:0)+' / min':AUXR[j]?(+v).toFixed(2):fmt(v,st);
 // Two kinds of motion: Auto (moves on its own: Glide or Speed) and Audio (follows the sound).
 const MT=[['auto','Auto'],['audio','Audio']],MTA=[['glide','Glide'],['speed','Speed']];
@@ -303,10 +303,10 @@ const slHTML=([k,l,mn,mx,st])=>{
  ${au?`<div class="aux" id="x_${k}" hidden>
  <div class="seg" id="mt_${k}" role="radiogroup" aria-label="${l} motion">${MT.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
- <p class="keys" id="h_${k}"></p>
+ <details class="info"><summary>How this works</summary><p class="keys" id="h_${k}"></p><p class="keys" id="ivt_${k}"></p></details>
  <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option></select>
  <select id="m_${k}" aria-label="How it moves"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="0">Glide: smoothly follows the level</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option></select>
- <div class="row inv"><button type="button" class="au" id="iv_${k}" aria-pressed="false">Invert</button><span class="keys" id="ivt_${k}"></span></div></div>
+ <div class="row inv"><button type="button" class="au" id="iv_${k}" aria-pressed="false">Invert</button></div></div>
  <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="1">Spin clockwise forever</option><option value="2">Spin counter-clockwise forever</option><option value="0">Bounce between min and max</option></select></div>
  ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div>`:''}</div>`;
 };
@@ -344,7 +344,7 @@ showTab(tab);
 const OPEN={};
 function foldHelp(){
  const skip=new Set(['galInfo','micNote']);
- const ps=[...document.querySelectorAll('#panel p.keys')].filter(p=>!skip.has(p.id)&&!/^h_/.test(p.id)&&!p.closest('.aux'));
+ const ps=[...document.querySelectorAll('#panel p.keys')].filter(p=>!skip.has(p.id)&&!p.closest('details')&&!p.closest('.aux'));
  const runs=[];ps.forEach(p=>{const r=runs[runs.length-1];let prev=p.previousElementSibling;if(r&&prev===r[r.length-1])r.push(p);else runs.push([p])});
  runs.forEach(r=>{const d=document.createElement('details');d.className='info';const su=document.createElement('summary');su.textContent='About this';d.appendChild(su);r[0].before(d);r.forEach(p=>d.appendChild(p))});
 }
@@ -365,11 +365,11 @@ function sync(){
    $('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);$('y_'+k).value=String(a.y??wrapDef(k));
    b.textContent=on?(au?'Audio':'Auto'):'Motion';
    {const iv=$('iv_'+k),inv=!!a.inv;iv.classList.toggle('on',inv);iv.setAttribute('aria-pressed',inv);iv.parentNode.hidden=spin;
-    $('ivt_'+k).textContent=inv?'Sound moves it from max down toward min; it rests at max.':'Sound moves it from min up toward max.'}
-   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
+    $('ivt_'+k).textContent=!au||spin?'':inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.'}
+   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):j==='in'?!bb:(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
    $(`z_sp_${k}`).querySelector('span').textContent=spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
    if(spin&&!bb)$('h_'+k).textContent=`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`;
-   if(bb){$('h_'+k).textContent=(spin?'Turns':'Sweeps between min and max')+' only while there is sound: the louder, the faster, and it stands still in silence. Every beat flips '+(spin?'which way it turns':'its direction')+' and adds a speed kick that dies away over the Kick fade time. Sensitivity scales how much the sound moves it and how strong a beat must be. Speed is its pace at full volume.';$(`z_g_${k}`).querySelector('span').textContent='Kick fade (seconds)'}
+   if(bb){$('h_'+k).textContent=(spin?'Turns':'Sweeps between min and max')+' only while there is sound: the louder, the faster, and it stands still in silence. Every beat flips '+(spin?'which way it turns':'its direction')+' and adds a speed kick that dies away over the Kick fade time. Sensitivity scales how much the sound moves it and how strong a beat must be. Speed is its pace at full volume. Inertia is how long it takes to coast to a stop when the sound stops (0 stops at once).';$(`z_g_${k}`).querySelector('span').textContent='Kick fade (seconds)'}
    else if(au&&a.m===1){$('h_'+k).textContent='Each beat sends it from min up to max and straight back at the same speed. Pulse time is the whole trip. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Pulse time (seconds)'}
    else $(`z_g_${k}`).querySelector('span').textContent=AUX.g;
   }else b.textContent='Motion';
@@ -392,7 +392,7 @@ P.forEach(([k,,mn,mx,st])=>{
  $('e_'+k).onclick=()=>{OPEN[k]=!OPEN[k];sync()};
  $('iv_'+k).onclick=()=>{const a=S.au[k];if(!a)return;a.inv=a.inv?0:1;sync();save()};
  b.onclick=()=>{
-  let a=S.au[k]||(S.au[k]={on:0,t:'glide',sp:12,y:wrapDef(k),s:1,g:1.2,m:1,lo:S[k],hi:S[k],f:0});
+  let a=S.au[k]||(S.au[k]={on:0,t:'glide',sp:12,y:wrapDef(k),s:1,g:1.2,m:1,in:.3,lo:S[k],hi:S[k],f:0});
   a.on=a.on?0:1;
   if(a.on){a.lo=S[k];if(a.hi<=a.lo)a.hi=Math.min(mx,a.lo+(mx-mn)*.15);if(a.hi<=a.lo)a.lo=Math.max(mn,mx-(mx-mn)*.15)}
   else{const el=$('r_'+k);el.value=S[k];$('v_'+k).textContent=fmt(S[k],st)}
@@ -481,7 +481,7 @@ function randomMotion(keys,before){
   if(!(Math.random()<.18)){if(old&&old.on){old.on=0;before[k]=shown;delete PH[k]}continue}
   const t=Math.random()<.6?'glide':'speed';
   // Keep the slider's own audio settings for when the user switches it to Audio.
-  const a=S.au[k]=Object.assign({s:1,g:1.2,m:1,f:0},old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k)?(Math.random()<.5?1:2):0,lo:0,hi:0});
+  const a=S.au[k]=Object.assign({s:1,g:1.2,m:1,f:0,in:.3},old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k)?(Math.random()<.5?1:2):0,lo:0,hi:0});
   // The loop's core sliders are touchy, so they get narrower ranges.
   const w=(mx-mn)*(['zoom','rot','sx','sy','decay','con'].includes(k)?r(.03,.12):r(.08,.35));
   a.lo=cl(S[k]-w*Math.random(),mn,mx);a.hi=cl(a.lo+w,mn,mx);
@@ -1096,8 +1096,11 @@ function readWave(now){
  for(let i=0;i<LN;i++)b+=lbuf[i]*lbuf[i];
  const rms=Math.min(1,Math.sqrt(s/N)*3),bb=Math.min(1,Math.sqrt(b/LN)*5);
  // Instant attack, slower release: reacting never waits, only the fall-off is smoothed.
- level=rms>level?rms:level*.88+rms*.12;
- bass=bb>bass?bb:bass*.85+bb*.15;
+ // Release is timed in seconds, not frames, so a slow phone fades just as fast as a quick one.
+ const wn=performance.now(),wdt=Math.min(.1,Math.max(0,(wn-(readWave.t0||wn))/1000));readWave.t0=wn;
+ const kl=Math.exp(-wdt/.13),kb=Math.exp(-wdt/.1);
+ level=rms>level?rms:level*kl+rms*(1-kl);
+ bass=bb>bass?bb:bass*kb+bb*(1-kb);
  // Onsets: how far the sound jumps above its recent average. These are the beat kicks.
  lvAvg+=(level-lvAvg)*.06;bsAvg+=(bass-bsAvg)*.06;
  onL=Math.max(0,level-lvAvg-.03);onB=Math.max(0,bass-bsAvg-.03);
@@ -1237,8 +1240,11 @@ function effective(dt){
    if(hit>thr){st.dir=-st.dir;st.boost=1.5}
    st.boost=(st.boost||0)*Math.exp(-dt/T);
    const drive=Math.min(1.5,(a.f?bass:level)*a.s*2);
-   st.dr=(st.dr||0)+(drive-(st.dr||0))*(1-Math.exp(-dt/.12));
-   const d=(a.sp||12)/60*dt*(st.dr+st.boost)*st.dir;
+   // Inertia: speeding up follows the sound at once; when the sound drops it slows over this time.
+   const dr0=st.dr||0;st.dr=dr0+(drive-dr0)*(1-Math.exp(-dt/(drive>dr0?.05:Math.max(.02,a.in??.3))));
+   if(st.dr<.005)st.dr=0;
+   // The beat kick rides on the sound level, so once the sound is gone only Inertia keeps it moving.
+   const d=(a.sp||12)/60*dt*st.dr*(1+st.boost)*st.dir;
    if(a.y&&isAng(k)){if(st.ang==null)st.ang=+S[k];st.ang+=d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
    else{st.x+=d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
   }else if(a.m){
