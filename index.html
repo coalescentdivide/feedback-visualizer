@@ -125,7 +125,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 52</span></p>
+  <p class="sub">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop. <span style="opacity:.6">Version 53</span></p>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -304,7 +304,7 @@ const slHTML=([k,l,mn,mx,st])=>{
  <div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <p class="keys" id="h_${k}"></p>
  <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option></select>
- <select id="m_${k}" aria-label="How it moves"><option value="1">Momentum: beats push it, it coasts back</option><option value="0">Glide: smoothly follows the level</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option></select></div>
+ <select id="m_${k}" aria-label="How it moves"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="0">Glide: smoothly follows the level</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option></select></div>
  <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="1">Spin clockwise forever</option><option value="2">Spin counter-clockwise forever</option><option value="0">Bounce between min and max</option></select></div>
  ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div>`:''}</div>`;
 };
@@ -366,6 +366,7 @@ function sync(){
    $(`z_sp_${k}`).querySelector('span').textContent=spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
    if(spin&&!bb)$('h_'+k).textContent=`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`;
    if(bb){$('h_'+k).textContent=(spin?'Turns':'Sweeps between min and max')+' only while there is sound: the louder, the faster, and it stands still in silence. Every beat flips '+(spin?'which way it turns':'its direction')+' and adds a speed kick that dies away over the Kick fade time. Sensitivity scales how much the sound moves it and how strong a beat must be. Speed is its pace at full volume.';$(`z_g_${k}`).querySelector('span').textContent='Kick fade (seconds)'}
+   else if(au&&a.m===1){$('h_'+k).textContent='Each beat sends it from min up to max and straight back at the same speed. Pulse time is the whole trip. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Pulse time (seconds)'}
    else $(`z_g_${k}`).querySelector('span').textContent=AUX.g;
   }else b.textContent='Motion';
  });
@@ -1236,12 +1237,12 @@ function effective(dt){
    if(a.y&&isAng(k)){if(st.ang==null)st.ang=+S[k];st.ang+=d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
    else{st.x+=d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
   }else if(a.m){
-   st.v+=(a.f?onB:onL)*a.s*20*dt/T;
-   st.v*=Math.exp(-dt/T);
-   st.x+=st.v*dt;
-   st.x-=st.x*(1-Math.exp(-dt/(T*1.5)));
-   if(st.x>1){st.x=1;st.v=Math.min(0,st.v)}
-   if(st.x<0){st.x=0;st.v=Math.max(0,st.v)}
+   // Pulse: a beat sends it from where it rests (min) up to max and straight back down at the
+   // same speed; the whole trip takes the pulse time. A new beat on the way turns it back up.
+   const hit=(a.f?BT.B:BT.L).hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1),r=2/T;
+   if(hit>thr)st.up=1;
+   if(st.up){st.x+=r*dt;if(st.x>=1){st.x=1;st.up=0}}
+   else st.x=Math.max(0,st.x-r*dt);
   }else{
    const tgt=Math.min(1,(a.f?bass:level)*a.s);
    st.x+=(tgt-st.x)*(1-Math.exp(-dt/(tgt>st.x?T*.3:T)));
