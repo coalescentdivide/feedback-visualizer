@@ -102,7 +102,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 #pauseTag{position:fixed;z-index:2;right:12px;top:max(10px,env(safe-area-inset-top));background:rgba(0,0,0,.55);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:14px;pointer-events:none}
 #pauseTag[hidden]{display:none}
 @media(min-width:601px){#panel:not(.hide)~#pauseTag{right:332px}}
-.mrow{display:flex;align-items:center;gap:8px}.mrow .meter{flex:1}#beatDot{font-size:11px;padding:2px 7px;border-radius:9px;color:var(--dim);border:1px solid var(--line)}#beatDot.on{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
+.mrow{display:flex;align-items:center;gap:8px}.mrow .meter{flex:1}.bd{font-size:11px;padding:2px 7px;border-radius:9px;color:var(--dim);border:1px solid var(--line)}.bd.on{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
 .meter{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 2px}.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .06s}
 #gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #gal button{position:relative;padding:0;aspect-ratio:1;overflow:hidden;border-radius:8px;min-height:0}
@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 55</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 56</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -156,10 +156,13 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
       <button id="srcFile">Audio file…</button>
       <button id="srcMic">Microphone</button>
     </div>
-    <div class="mrow"><div class="meter" aria-hidden="true"><i id="mtrL"></i></div><span id="beatDot" title="Lights up on each beat it hears">beat</span></div>
+    <div class="mrow"><div class="meter" aria-hidden="true"><i id="mtrL"></i></div><span class="bd" id="beatDot" title="Lights up on each beat it hears">beat</span><span class="bd" id="bdB" title="Lights up on each bass beat">bass</span><span class="bd" id="bdT" title="Lights up on each treble hit">treble</span></div>
     <p class="keys" id="mtrTxt">The bar shows what the picture is hearing right now.</p>
     <label class="sel" id="micRow" hidden>Mic <select id="micSel" aria-label="Which microphone"></select></label>
     <details class="info" id="micNote" hidden><summary>Using a car or Bluetooth?</summary><p class="keys">In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p></details>
+    <h2>Bass and treble</h2>
+    <div id="g_b"></div>
+    <details class="info"><summary>How these work</summary><p class="keys">Sliders set to follow bass hear only the sound below the bass cutoff, and sliders set to follow treble hear only the sound above the treble cutoff. Watch the bass and treble lights above while music plays. If bass lights up on voices or claps, lower the bass cutoff. If treble lights up on everything, raise the treble cutoff. These stay as you set them when you switch presets.</p></details>
     <h2>Picture source</h2>
     <div class="row">
       <button id="camBtn">Camera</button>
@@ -254,13 +257,15 @@ const P=[
  ['ckey','Source key (drop dark parts)',0,.8,.01,0,'s'],
  ['steps','Loop passes per frame',1,8,1,2,'t'],
  ['look','Lookahead ms (file)',0,80,1,25,'t'],
+ ['lowhz','Bass cutoff (Hz)',40,400,5,110,'b'],
+ ['hihz','Treble cutoff (Hz)',1000,12000,100,4000,'b'],
  ['res','Render scale',.3,1,.05,.75,'t'],
  ['autot','Seconds between randoms',2,120,1,15,'a']
 ];
 const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
-const NOAU=['res','look','views','autot'];
-const NOLOCK=['res','look','autot'];
+const NOAU=['res','look','views','autot','lowhz','hihz'];
+const NOLOCK=['res','look','autot','lowhz','hihz'];
 // Copy angles wrap all the way round when swept, so they can spin forever.
 const wrapDef=k=>/^c\dr$/.test(k)?1:0;
 // Rotation sliders can spin forever, either way round.
@@ -304,7 +309,7 @@ const slHTML=([k,l,mn,mx,st])=>{
  <div class="seg" id="mt_${k}" role="radiogroup" aria-label="${l} motion">${MT.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <details class="info"><summary>How this works</summary><p class="keys" id="h_${k}"></p><p class="keys" id="ivt_${k}"></p></details>
- <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option></select>
+ <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option><option value="2">Follows treble</option></select>
  <select id="m_${k}" aria-label="How it moves"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="0">Glide: smoothly follows the level</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option></select>
  <div class="row inv"><button type="button" class="au" id="iv_${k}" aria-pressed="false">Invert</button></div></div>
  <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="1">Spin clockwise forever</option><option value="2">Spin counter-clockwise forever</option><option value="0">Bounce between min and max</option></select></div>
@@ -315,6 +320,7 @@ $('g_m').innerHTML=byG('m');
 $('g_l').innerHTML=byG('l');
 $('g_t').innerHTML=byG('t');
 $('g_a').innerHTML=byG('a');
+$('g_b').innerHTML=byG('b');
 $('g_s').innerHTML=`<label class="sel">Source <select id="layer"><option value="0">Behind the copies</option><option value="1">On top of the loop</option></select></label>`+byG('s');
 $('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option></select><button type="button" class="au" id="l_blend" aria-pressed="false" aria-label="Lock blend against Randomize">Lock</button></label>`+byG('c');
 [1,2,3].forEach(i=>$('g_c'+i).innerHTML=byG('c'+i));
@@ -385,7 +391,7 @@ P.forEach(([k,,mn,mx,st])=>{
   const v=+e.target.value,a=S.au[k];
   if(a&&a.on){const w=a.hi-a.lo;a.lo=v;a.hi=Math.min(mx,v+w)}
   S[k]=v;$('v_'+k).textContent=fmt(v,st);
-  if(k==='res')resize();if(k==='views'||(a&&a.on))sync();save();
+  if(k==='res')resize();if(k==='lowhz'||k==='hihz')setBands(k==='hihz');if(k==='views'||(a&&a.on))sync();save();
  });
  const lb=$('l_'+k);if(lb)lb.onclick=()=>{S.lock[k]=S.lock[k]?0:1;if(!S.lock[k])delete S.lock[k];sync();save()};
  const b=$('a_'+k);if(!b)return;
@@ -524,7 +530,7 @@ let mine=loadMine(),armed=null;
 function storeMine(){try{localStorage.setItem(PKEY,JSON.stringify(mine));return true}catch(e){say('This browser would not save presets (storage is blocked or full)');return false}}
 // A snapshot is every setting except per-device ones (render scale, lookahead, camera side).
 function snap(){
- const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.facing;delete o.input;delete o.hud;delete o.hudOff;delete o.auto;
+ const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.lowhz;delete o.hihz;delete o.facing;delete o.input;delete o.hud;delete o.hudOff;delete o.auto;
  // Inputs too: which picture source and camera, and which sound source.
  o.input={pic:hasCam?(vid.srcObject?'camera':'video'):'none',facing:S.facing,sound:mode};
  o.saved=Date.now();return o;
@@ -555,7 +561,7 @@ async function restoreInput(inp,n){
 }
 function applySaved(n){
  const p=mine[n];if(!p)return;
- const keep={res:S.res,look:S.look,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
+ const keep={res:S.res,look:S.look,lowhz:S.lowhz,hihz:S.hihz,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
  Object.assign(S,JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  if(!S.au||typeof S.au!=='object')S.au={};
  for(const k in PH)delete PH[k];
@@ -931,33 +937,50 @@ cv.addEventListener('onpointerrawupdate' in window?'pointerrawupdate':'pointermo
 // ---------- audio ----------
 let actx=null,mode='demo',an=null,buf=null,chan=null,startAt=0,srcNode=null,micStream=null;
 let vidChan=null,vidRate=48000,vidSrc=null,vidAn=null;
-// The bass band: a steep (24 dB per octave) low-pass at 110 Hz, so kick drums and bass come
-// through and voices, claps and hi-hats mostly don't. Decoded files get it applied up front;
-// live sound (mic, video element) runs through the same filter in the audio graph.
-const LOWHZ=110,LN=1024,lbuf=new Float32Array(LN);
-let chanLow=null,vidLow=null,micLowAn=null,vidLowAn=null;
-function lowpass(x,sr){
- const w=2*Math.PI*LOWHZ/sr,cw=Math.cos(w),al=Math.sin(w)/(2*.7071);
- const b0=(1-cw)/2/(1+al),b1=(1-cw)/(1+al),a1=-2*cw/(1+al),a2=(1-al)/(1+al);
- let y=new Float32Array(x.length),src=x;
- for(let pass=0;pass<2;pass++){let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<src.length;i++){const v=src[i],o=b0*v+b1*x1+b0*x2-a1*y1-a2*y2;x2=x1;x1=v;y2=y1;y1=o;y[i]=o}src=y;if(!pass)y=new Float32Array(x.length)}
- return src;
+// The bass band: a steep (24 dB per octave) low-pass at the bass cutoff (110 Hz to start), so
+// kick drums and bass come through and voices, claps and hi-hats mostly don't. Decoded files get
+// it applied up front; live sound (mic, video element) runs through the same filter in the audio graph.
+// The treble band is the mirror image: a steep high-pass at the treble cutoff (4000 Hz to start),
+// so hi-hats, cymbals and snare crack come through and kicks and bass don't. It settles in a few
+// milliseconds, so it simply runs over the newest samples every frame, for every source.
+const LN=1024,lbuf=new Float32Array(LN),RW=1024,raw=new Float32Array(RW),hbuf=new Float32Array(N);
+let chanLow=null,vidLow=null,micLowAn=null,vidLowAn=null;const LOWF=[];
+function biq(hz,sr,hp){
+ const w=2*Math.PI*Math.min(hz,sr*.45)/sr,cw=Math.cos(w),al=Math.sin(w)/(2*.7071),n=1+al;
+ return hp?[(1+cw)/2/n,-(1+cw)/n,(1+cw)/2/n,-2*cw/n,(1-al)/n]:[(1-cw)/2/n,(1-cw)/n,(1-cw)/2/n,-2*cw/n,(1-al)/n];
 }
+// Two passes of the same biquad = 24 dB per octave. out may be a shorter array: it gets the tail.
+function filt2(x,c,out){
+ const [b0,b1,b2,a1,a2]=c,L=x.length,o0=L-out.length;let src=x,y=out.length===L?out:new Float32Array(L);
+ for(let pass=0;pass<2;pass++){let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<L;i++){const v=src[i],o=b0*v+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=v;y2=y1;y1=o;y[i]=o}if(!pass){src=y;y=new Float32Array(L)}}
+ if(y!==out)out.set(y.subarray(o0));return out;
+}
+function lowpass(x,sr){return filt2(x,biq(S.lowhz||110,sr,0),new Float32Array(x.length))}
 function lowTap(c,node){
- const f1=c.createBiquadFilter(),f2=c.createBiquadFilter();[f1,f2].forEach(f=>{f.type='lowpass';f.frequency.value=LOWHZ;f.Q.value=.7071});
+ const f1=c.createBiquadFilter(),f2=c.createBiquadFilter();[f1,f2].forEach(f=>{f.type='lowpass';f.frequency.value=S.lowhz||110;f.Q.value=.7071;LOWF.push(f)});
  const a=c.createAnalyser();a.fftSize=2048;a.smoothingTimeConstant=0;node.connect(f1);f1.connect(f2);f2.connect(a);return a;
 }
-let level=0,bass=0,lp=0,lvAvg=0,bsAvg=0,onL=0,onB=0;
+// A cutoff slider moved: live filters follow at once; decoded sound is re-filtered once you stop.
+let bandT=0;
+function setBands(hp){
+ if(hp)return; // treble is filtered fresh every frame
+ LOWF.forEach(f=>f.frequency.value=S.lowhz);
+ clearTimeout(bandT);bandT=setTimeout(()=>{if(chan&&buf)chanLow=lowpass(chan,buf.sampleRate);if(vidChan)vidLow=lowpass(vidChan,vidRate)},300);
+}
+let level=0,bass=0,treb=0,lp=0,lvAvg=0,bsAvg=0,onL=0,onB=0;
 // Beat events: the energy envelope jumps well above its recent average. One beat fires per
 // jump; it re-arms only once the envelope has dropped back, so a ringing kick can't fire twice.
 // hit is how many times louder than usual the beat was, only on the frame it lands, else 0.
-const BT={L:{avg:0,last:0,hit:0,armed:1},B:{avg:0,last:0,hit:0,armed:1}};
+// Treble scale and share (calibrated on test mixes so music's treble moves sliders about as much as its loudness).
+const TK=12,TSH=.1;
+const BT={L:{avg:0,last:0,hit:0,armed:1,k:3},B:{avg:0,last:0,hit:0,armed:1,k:5,sh:.35},T:{avg:0,last:0,hit:0,armed:1,k:TK,sh:TSH}};
+const BAND=[BT.L,BT.B,BT.T];
 function beat(d,e,now,all){if(!all)d.e=e;
  d.hit=0;const r=(e+.004)/(d.avg+.008);
- // Bass beats also need the low band to jump at least as much as the sound as a whole: a kick
- // does, a clap or a shout (loud everywhere, little real bass) doesn't.
- // It also has to be mostly low: at least ~35% of the sound's level must be below the cutoff.
- const ok=!all||(r>=.9*((all.e+.004)/(all.avg+.008))&&e/5>.35*(all.e/3));d.e=e;
+ // Bass (or treble) beats also need their band to jump at least as much as the sound as a whole:
+ // a kick does, a clap or a shout (loud everywhere, little real bass) doesn't.
+ // The band must also carry a fair share of the sound: for bass at least ~35% of the level.
+ const ok=!all||(r>=.9*((all.e+.004)/(all.avg+.008))&&e/d.k>d.sh*(all.e/all.k));d.e=e;
  if(d.armed&&ok&&r>1.4&&e>.02&&now-d.last>90){d.hit=r;d.last=now;d.armed=0}
  else if(r<1.15)d.armed=1;
  d.avg+=(e-d.avg)*(e>d.avg?.03:.08);
@@ -1071,41 +1094,44 @@ function readWave(now){
   t+=S.look/1000;
   let pos=Math.floor((t-startAt)*buf.sampleRate)-N;
   const L=chan.length;
-  for(let i=0;i<N;i++){let j=(pos+i)%L;if(j<0)j+=L;wbuf[i]=chan[j]}
+  for(let i=0;i<RW;i++){let j=(pos+N-RW+i)%L;if(j<0)j+=L;raw[i]=chan[j]}
   if(chanLow)for(let i=0;i<LN;i++){let j=(pos+N-LN+i)%L;if(j<0)j+=L;lbuf[i]=chanLow[j]}
  }else if(mode==='video'&&vidChan){
   // Same trick for a video file: its soundtrack is decoded up front and read at the video's
   // playhead, so the picture reacts to the sound you are hearing, minus display delay.
   const t=vid.currentTime-(actx&&actx.outputLatency||0)+S.look/1000;
   const L=vidChan.length;let pos=Math.floor(t*vidRate)-N;
-  for(let i=0;i<N;i++){let j=(pos+i)%L;if(j<0)j+=L;wbuf[i]=vidChan[j]}
+  for(let i=0;i<RW;i++){let j=(pos+N-RW+i)%L;if(j<0)j+=L;raw[i]=vidChan[j]}
   if(vidLow)for(let i=0;i<LN;i++){let j=(pos+N-LN+i)%L;if(j<0)j+=L;lbuf[i]=vidLow[j]}
  }else if((mode==='mic'&&an)||(mode==='video'&&vidAn)){
   const A=mode==='mic'?an:vidAn;
-  const tmp=readWave.tmp||(readWave.tmp=new Float32Array(1024));
-  A.getFloatTimeDomainData(tmp);
-  wbuf.set(tmp.subarray(1024-N));
+  A.getFloatTimeDomainData(raw);
   const LA=mode==='mic'?micLowAn:vidLowAn,lt=readWave.lt||(readWave.lt=new Float32Array(2048));
   if(LA){LA.getFloatTimeDomainData(lt);lbuf.set(lt.subarray(2048-LN))}else lbuf.fill(0);
  }else{
-  wbuf.fill(0);lbuf.fill(0);
+  raw.fill(0);lbuf.fill(0);
  }
+ wbuf.set(raw.subarray(RW-N));
+ const sr=mode==='file'&&buf?buf.sampleRate:mode==='video'&&vidChan?vidRate:actx?actx.sampleRate:48000;
+ if(readWave.hz!==S.hihz||readWave.sr!==sr){readWave.hz=S.hihz;readWave.sr=sr;readWave.hc=biq(S.hihz,sr,1)}
+ filt2(raw,readWave.hc,hbuf);
  // Features from raw samples (no FFT window): RMS and a one-pole low-pass for "bass".
- let s=0,b=0;
- for(let i=0;i<N;i++){const v=wbuf[i];s+=v*v}
+ let s=0,b=0,h=0;
+ for(let i=0;i<N;i++){const v=wbuf[i];s+=v*v;h+=hbuf[i]*hbuf[i]}
  for(let i=0;i<LN;i++)b+=lbuf[i]*lbuf[i];
- const rms=Math.min(1,Math.sqrt(s/N)*3),bb=Math.min(1,Math.sqrt(b/LN)*5);
+ const rms=Math.min(1,Math.sqrt(s/N)*3),bb=Math.min(1,Math.sqrt(b/LN)*5),tb=Math.min(1,Math.sqrt(h/N)*TK);
  // Instant attack, slower release: reacting never waits, only the fall-off is smoothed.
  // Release is timed in seconds, not frames, so a slow phone fades just as fast as a quick one.
  const wn=performance.now(),wdt=Math.min(.1,Math.max(0,(wn-(readWave.t0||wn))/1000));readWave.t0=wn;
  const kl=Math.exp(-wdt/.13),kb=Math.exp(-wdt/.1);
  level=rms>level?rms:level*kl+rms*(1-kl);
  bass=bb>bass?bb:bass*kb+bb*(1-kb);
+ treb=tb>treb?tb:treb*kb+tb*(1-kb);
  // Onsets: how far the sound jumps above its recent average. These are the beat kicks.
  lvAvg+=(level-lvAvg)*.06;bsAvg+=(bass-bsAvg)*.06;
  onL=Math.max(0,level-lvAvg-.03);onB=Math.max(0,bass-bsAvg-.03);
- beat(BT.L,level,now);beat(BT.B,bass,now,BT.L);
- if(BT.L.hit||BT.B.hit)readWave.flash=now;
+ beat(BT.L,level,now);beat(BT.B,bass,now,BT.L);beat(BT.T,treb,now,BT.L);
+ if(BT.L.hit||BT.B.hit||BT.T.hit)readWave.flash=now;if(BT.B.hit)readWave.fB=now;if(BT.T.hit)readWave.fT=now;
 }
 
 // ---------- video ----------
@@ -1235,11 +1261,11 @@ function effective(dt){
   }else if(a.m===2){
    // Beat bounce: the sound drives it. How loud it is sets the speed (silence = standing still),
    // each beat (strong enough for this slider) flips the direction and adds a kick that fades.
-   const hit=(a.f?BT.B:BT.L).hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1);
+   const hit=BAND[a.f|0].hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1);
    if(!st.dir)st.dir=a.y===2&&isAng(k)?-1:1;
    if(hit>thr){st.dir=-st.dir;st.boost=1.5}
    st.boost=(st.boost||0)*Math.exp(-dt/T);
-   const drive=Math.min(1.5,(a.f?bass:level)*a.s*2);
+   const drive=Math.min(1.5,[level,bass,treb][a.f|0]*a.s*2);
    // Inertia: speeding up follows the sound at once; when the sound drops it slows over this time.
    const dr0=st.dr||0;st.dr=dr0+(drive-dr0)*(1-Math.exp(-dt/(drive>dr0?.05:Math.max(.02,a.in??.3))));
    if(st.dr<.005)st.dr=0;
@@ -1250,12 +1276,12 @@ function effective(dt){
   }else if(a.m){
    // Pulse: a beat sends it from where it rests (min) up to max and straight back down at the
    // same speed; the whole trip takes the pulse time. A new beat on the way turns it back up.
-   const hit=(a.f?BT.B:BT.L).hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1),r=2/T;
+   const hit=BAND[a.f|0].hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1),r=2/T;
    if(hit>thr)st.up=1;
    if(st.up){st.x+=r*dt;if(st.x>=1){st.x=1;st.up=0}}
    else st.x=Math.max(0,st.x-r*dt);
   }else{
-   const tgt=Math.min(1,(a.f?bass:level)*a.s);
+   const tgt=Math.min(1,[level,bass,treb][a.f|0]*a.s);
    st.x+=(tgt-st.x)*(1-Math.exp(-dt/(tgt>st.x?T*.3:T)));
   }
   // Invert (audio only): the sound pushes it from max toward min instead.
@@ -1310,7 +1336,7 @@ function frame(now){
  guardStep(Math.min(.1,Math.max(0,dt/1000)));
  present();
  if((frame.n=(frame.n||0)+1)%10===0)drawHud();
- if(frame.n%3===0&&tab==='input'&&!$('panel').classList.contains('hide')){$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';$('beatDot').classList.toggle('on',performance.now()-(readWave.flash||0)<120)}
+ if(frame.n%3===0&&tab==='input'&&!$('panel').classList.contains('hide')){$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120)}
 }
 function present(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
