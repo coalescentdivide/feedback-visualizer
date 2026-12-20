@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 57</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 58</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -270,7 +270,7 @@ const NOLOCK=['res','look','autot','lowhz','hihz'];
 const wrapDef=k=>/^c\dr$/.test(k)?1:0;
 // Rotation sliders can spin forever, either way round.
 const isAng=k=>/^c\dr$/.test(k)||k==='rot';
-const S={hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,lo:1.03,hi:1.07,f:1}}};
+const S={hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,atk:.03,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
 const BASE={views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
@@ -289,18 +289,20 @@ const PRESETS={
  'Fractal fern':{zoom:.92,rot:.2,sx:.06,sy:.04,hue:.07,decay:.95,con:1.4,chroma:.012,blur:.2,mirror:1}
 };
 try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);S.auto=0;if(!o.hudOff){S.hud=0;S.hudOff=1}if(!S.au||typeof S.au!=='object')S.au={}}catch(e){}
-for(const k in S.au){const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.in==null)a.in=.3}
+for(const k in S.au){const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.in==null)a.in=.3;if(a.atk==null)a.atk=.03}
 const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}};
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
 // Motion menu settings. Audio-only: s, g. Auto motion only: sp. Every mode: lo, hi.
-const AUX={sp:'Speed',s:'Sensitivity',g:'Glide time (seconds)',in:'Inertia (seconds)',lo:'Min',hi:'Max'};
-const AUXR={s:[0,4,.01],g:[.05,4,.01],in:[0,6,.05],sp:[.5,120,.5]};
-const AUXM={sp:'auto',s:'audio',g:'audio',in:'audio'};
+const AUX={sp:'Speed',s:'Sensitivity',atk:'Attack (seconds)',g:'Glide time (seconds)',in:'Inertia (seconds)',lo:'Min',hi:'Max'};
+const AUXR={s:[0,4,.01],atk:[0,1,.01],g:[.05,4,.01],in:[0,6,.05],sp:[.5,120,.5]};
+// Defaults for settings added later, so older presets and links fill them in.
+const AUXD={in:.3,atk:.03};
+const AUXM={sp:'auto',s:'audio',atk:'audio',g:'audio',in:'audio'};
 const auxFmt=(j,v,st)=>j==='sp'?(+v).toFixed(v<10?1:0)+' / min':AUXR[j]?(+v).toFixed(2):fmt(v,st);
 // Two kinds of motion: Auto (moves on its own: Glide or Speed) and Audio (follows the sound).
 const MT=[['auto','Auto'],['audio','Audio']],MTA=[['glide','Glide'],['speed','Speed']];
-const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.',audio:'Follows the sound between min and max.'};
+const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.',audio:'Follows the sound between min and max. Attack is how fast it jumps when the sound hits (short = right on the beat), Glide time is how slowly it settles back.'};
 const slHTML=([k,l,mn,mx,st])=>{
  const au=!NOAU.includes(k);
  return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Motion for ${l}">Motion</button><button class="au exp" id="e_${k}" aria-expanded="false" aria-controls="x_${k}" aria-label="${l} motion settings" hidden><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`:''}</div>
@@ -372,11 +374,11 @@ function sync(){
    b.textContent=on?(au?'Audio':'Auto'):'Motion';
    {const iv=$('iv_'+k),inv=!!a.inv;iv.classList.toggle('on',inv);iv.setAttribute('aria-pressed',inv);iv.parentNode.hidden=spin;
     $('ivt_'+k).textContent=!au||spin?'':inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.'}
-   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):j==='in'?!bb:(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
+   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):j==='in'?!bb:j==='atk'?(!au||bb):(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));if(a[j]==null&&j in AUXD)a[j]=AUXD[j];$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
    $(`z_sp_${k}`).querySelector('span').textContent=spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
    if(spin&&!bb)$('h_'+k).textContent=`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`;
    if(bb){$('h_'+k).textContent=(spin?'Turns':'Sweeps between min and max')+' only while there is sound: the louder, the faster, and it stands still in silence. Every beat flips '+(spin?'which way it turns':'its direction')+' and adds a speed kick that dies away over the Kick fade time. Sensitivity scales how much the sound moves it and how strong a beat must be. Speed is its pace at full volume. Inertia is how long it takes to coast to a stop when the sound stops (0 stops at once).';$(`z_g_${k}`).querySelector('span').textContent='Kick fade (seconds)'}
-   else if(au&&a.m===1){$('h_'+k).textContent='Each beat sends it from min up to max and straight back at the same speed. Pulse time is the whole trip. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Pulse time (seconds)'}
+   else if(au&&a.m===1){$('h_'+k).textContent='Each beat sends it from min up to max, then back down at a steady speed. Attack is how long the trip up takes: keep it short and the peak lands right on the beat; set it to half the pulse time for an even up-and-down. Pulse time is the whole trip. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Pulse time (seconds)'}
    else $(`z_g_${k}`).querySelector('span').textContent=AUX.g;
   }else b.textContent='Motion';
  });
@@ -398,7 +400,7 @@ P.forEach(([k,,mn,mx,st])=>{
  $('e_'+k).onclick=()=>{OPEN[k]=!OPEN[k];sync()};
  $('iv_'+k).onclick=()=>{const a=S.au[k];if(!a)return;a.inv=a.inv?0:1;sync();save()};
  b.onclick=()=>{
-  let a=S.au[k]||(S.au[k]={on:0,t:'glide',sp:12,y:wrapDef(k),s:1,g:1.2,m:1,in:.3,lo:S[k],hi:S[k],f:0});
+  let a=S.au[k]||(S.au[k]={on:0,t:'glide',sp:12,y:wrapDef(k),s:1,g:1.2,m:1,in:.3,atk:.03,lo:S[k],hi:S[k],f:0});
   a.on=a.on?0:1;
   if(a.on){a.lo=S[k];if(a.hi<=a.lo)a.hi=Math.min(mx,a.lo+(mx-mn)*.15);if(a.hi<=a.lo)a.lo=Math.max(mn,mx-(mx-mn)*.15)}
   else{const el=$('r_'+k);el.value=S[k];$('v_'+k).textContent=fmt(S[k],st)}
@@ -487,7 +489,7 @@ function randomMotion(keys,before){
   if(!(Math.random()<.18)){if(old&&old.on){old.on=0;before[k]=shown;delete PH[k]}continue}
   const t=Math.random()<.6?'glide':'speed';
   // Keep the slider's own audio settings for when the user switches it to Audio.
-  const a=S.au[k]=Object.assign({s:1,g:1.2,m:1,f:0,in:.3},old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k)?(Math.random()<.5?1:2):0,lo:0,hi:0});
+  const a=S.au[k]=Object.assign({s:1,g:1.2,m:1,f:0,in:.3,atk:.03},old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k)?(Math.random()<.5?1:2):0,lo:0,hi:0});
   // The loop's core sliders are touchy, so they get narrower ranges.
   const w=(mx-mn)*(['zoom','rot','sx','sy','decay','con'].includes(k)?r(.03,.12):r(.08,.35));
   a.lo=cl(S[k]-w*Math.random(),mn,mx);a.hi=cl(a.lo+w,mn,mx);
@@ -943,7 +945,7 @@ let vidChan=null,vidRate=48000,vidSrc=null,vidAn=null;
 // The treble band is the mirror image: a steep high-pass at the treble cutoff (4000 Hz to start),
 // so hi-hats, cymbals and snare crack come through and kicks and bass don't. It settles in a few
 // milliseconds, so it simply runs over the newest samples every frame, for every source.
-const LN=1024,lbuf=new Float32Array(LN),RW=1024,raw=new Float32Array(RW),hbuf=new Float32Array(N);
+const LN=512,lbuf=new Float32Array(LN),RW=1024,raw=new Float32Array(RW),hbuf=new Float32Array(N);
 let chanLow=null,vidLow=null,micLowAn=null,vidLowAn=null;const LOWF=[];
 function biq(hz,sr,hp){
  const w=2*Math.PI*Math.min(hz,sr*.45)/sr,cw=Math.cos(w),al=Math.sin(w)/(2*.7071),n=1+al;
@@ -1278,15 +1280,18 @@ function effective(dt){
    if(a.y&&isAng(k)){if(st.ang==null)st.ang=+S[k];st.ang+=d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
    else{st.x+=d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
   }else if(a.m){
-   // Pulse: a beat sends it from where it rests (min) up to max and straight back down at the
-   // same speed; the whole trip takes the pulse time. A new beat on the way turns it back up.
-   const hit=BAND[a.f|0].hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1),r=2/T;
+   // Pulse: a beat sends it from where it rests (min) up to max in the attack time, then back
+   // down at a steady speed; the whole trip takes the pulse time. A new beat turns it back up.
+   // A short attack puts the peak right on the beat instead of halfway through the trip.
+   const hit=BAND[a.f|0].hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1),at=Math.min(a.atk??.03,T*.95);
+   const ru=1/Math.max(.004,at),rd=1/Math.max(.05,T-at);
    if(hit>thr)st.up=1;
-   if(st.up){st.x+=r*dt;if(st.x>=1){st.x=1;st.up=0}}
-   else st.x=Math.max(0,st.x-r*dt);
+   if(st.up){st.x+=ru*dt;if(st.x>=1){st.x=1;st.up=0}}
+   else st.x=Math.max(0,st.x-rd*dt);
   }else{
    const tgt=Math.min(1,[level,bass,treb][a.f|0]*a.s);
-   st.x+=(tgt-st.x)*(1-Math.exp(-dt/(tgt>st.x?T*.3:T)));
+   // Rises within the attack time, falls back over the glide time.
+   st.x+=(tgt-st.x)*(1-Math.exp(-dt/(tgt>st.x?Math.max(.002,(a.atk??.03)/3):T)));
   }
   // Invert (audio only): the sound pushes it from max toward min instead.
   const xx=t==='audio'&&a.inv?1-st.x:st.x;
@@ -1524,9 +1529,9 @@ requestAnimationFrame(frame);
 // wakes the audio.
 addEventListener('pointerdown',()=>{if(actx&&actx.state==='suspended')actx.resume()},{capture:true});
 // ---------- one camera, many tabs ----------
-// A hidden tab lets go of the camera and pauses its sound, so it uses next to nothing, and picks
-// the camera up again when you come back. It keeps the mic: asking for it again on the way back
-// would pause music playing on the phone. It does hand the mic over if another tab asks for it. When another copy of the visualizer starts the
+// A hidden tab lets go of the camera and mic and pauses its sound, so it uses next to nothing,
+// and picks them up again when you come back. It has to let go right away: a phone stops a
+// background tab's code soon after, and then it couldn't hand them to a new tab that asks. When another copy of the visualizer starts the
 // camera, this one hands it over instead of the new one failing with "camera in use".
 let away=null,bc=null;
 try{bc=new BroadcastChannel('fbviz-camera');bc.onmessage=e=>{if(!e.data||e.data.t!=='claim')return;
@@ -1569,7 +1574,7 @@ async function reclaim(){
  }catch(err){say(blockedMsg(a.cam?'Camera':'Microphone',err));console.warn(err);if(err&&err.name==='NotReadableError')away=a}
  finally{reclaiming=false}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)release(true);else reclaim()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)release();else reclaim()});
 addEventListener('pagehide',release);document.addEventListener('freeze',release);
 addEventListener('focus',reclaim);
 cv.addEventListener('pointerdown',()=>{if(away){reclaim();cv._skip=1}},{capture:true});
