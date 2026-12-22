@@ -57,6 +57,8 @@ def expect(what, state, loud, seconds=20):
                 print(f"PASS {what}: {line}", flush=True)
                 return
     shot("failed")
+    print("players:", re.findall(r"AudioPlaybackConfiguration.*", adb("shell", "dumpsys", "audio")))
+    print(adb("shell", "dumpsys", "audio")[:12000])
     print(adb("logcat", "-d", "-t", "200"))
     sys.exit(f"FAIL {what}: wanted {state}, last was {line}")
 
@@ -89,6 +91,8 @@ shot("3-waiting")
 
 tap("Play test beep")
 expect("own test beep", "HEARING", True)
+time.sleep(5)
+expect("after the beep", "WAITING", False, seconds=5)
 
 tone()
 expect("another app, while the meter is in the background", "HEARING", True)

@@ -118,6 +118,11 @@ public class MainActivity extends Activity {
                 .build();
         beep.write(pcm, 0, pcm.length);
         beep.play();
+        // Without an explicit stop Android keeps listing a finished track as playing.
+        AudioTrack playing = beep;
+        getWindow().getDecorView().postDelayed(() -> {
+            if (playing == beep && playing.getState() == AudioTrack.STATE_INITIALIZED) playing.stop();
+        }, 1200);
     }
 
     @Override

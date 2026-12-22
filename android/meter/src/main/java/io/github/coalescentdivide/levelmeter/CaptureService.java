@@ -11,9 +11,11 @@ import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioPlaybackCaptureConfiguration;
+import android.media.AudioPlaybackConfiguration;
 import android.media.AudioRecord;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -111,6 +113,7 @@ public class CaptureService extends Service {
         long now = SystemClock.elapsedRealtime();
         long lastSound = 0, quietPlayingSince = 0, nextCheck = now, nextSlot = now + 100, nextLog = now;
         float slotPeak = FLOOR_DB, logPeak = FLOOR_DB;
+        boolean playing = false;
         try {
             while (running) {
                 int n = record.read(buf, 0, buf.length);
@@ -136,7 +139,7 @@ public class CaptureService extends Service {
                 }
                 if (now >= nextCheck) {
                     nextCheck = now + 250;
-                    boolean playing = audio.isMusicActive();
+                    playing = isPlaying(audio);
                     boolean heard = lastSound != 0 && now - lastSound < 1000;
                     if (!playing || heard) quietPlayingSince = 0;
                     else if (quietPlayingSince == 0) quietPlayingSince = now;
@@ -147,7 +150,7 @@ public class CaptureService extends Service {
                     else state = State.BLOCKED;
                 }
                 if (now >= nextLog) {
-                    Log.i(TAG, "state=" + state + " peak=" + Math.round(logPeak));
+                    Log.i(TAG, "state=" + state + " peak=" + Math.round(logPeak) + " playing=" + playing);
                     logPeak = FLOOR_DB;
                     nextLog = now + 1000;
                 }
@@ -157,6 +160,17 @@ public class CaptureService extends Service {
         } finally {
             record.release();
         }
+    }
+
+    private static boolean isPlaying(AudioManager audio) {
+        if (audio.isMusicActive()) return true;
+        if (Build.VERSION.SDK_INT > 29) return false;
+        // Android 10 can miss apps that block capture above, but still lists them as active players.
+        for (AudioPlaybackConfiguration c : audio.getActivePlaybackConfigurations()) {
+            int usage = c.getAudioAttributes().getUsage();
+            if (usage == AudioAttributes.USAGE_MEDIA || usage == AudioAttributes.USAGE_GAME) return true;
+        }
+        return false;
     }
 
     private static float db(int peak) {
