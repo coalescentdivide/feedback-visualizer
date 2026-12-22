@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 65</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 66</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -302,7 +302,7 @@ const PRESETS={
 try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);S.auto=0;if(!o.hudOff){S.hud=0;S.hudOff=1}}catch(e){}
 // A slider's motion settings before the user has touched them. The ghost pulse starts on a steady
 // speed; everything else starts on a slow glide.
-const newAu=k=>Object.assign({on:0,t:'glide',sp:12,y:wrapDef(k),s:1,g:1.2,m:1,in:.3,atk:.03,lo:S[k],hi:S[k],f:0},k==='ghost'?{t:'speed',at:'speed',sp:60,f:1}:null);
+const newAu=k=>Object.assign({on:0,t:'glide',sp:12,y:wrapDef(k),s:1,g:1.2,m:1,in:.3,atk:.03,pk:1,lo:S[k],hi:S[k],f:0},k==='ghost'?{t:'speed',at:'speed',sp:60,f:1}:null);
 // Settings saved by an older version: fill in what was added since, drop what no longer exists.
 function tidy(){
  if(!S.au||typeof S.au!=='object')S.au={};
@@ -318,6 +318,9 @@ function tidy(){
  for(const k in S.au){
   if(!RANGE[k]){delete S.au[k];continue}
   const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.in==null)a.in=.3;if(a.atk==null)a.atk=.03;
+  // Glide used to ease back with a long tail; now it falls at a steady speed. The same setting
+  // would drop much sooner, so older ones are stretched to take about as long as they did.
+  if(!a.pk){if(a.t==='audio'&&a.m===0)a.g=Math.min(15,a.g*2.5);a.pk=1}
  }
 }
 tidy();
@@ -325,7 +328,7 @@ const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}}
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
 // Motion menu settings. Audio-only: s, g. Auto motion only: sp. Every mode: lo, hi.
-const AUX={sp:'Speed',s:'Sensitivity',atk:'Attack (seconds)',g:'Glide time (seconds)',in:'Inertia (seconds)',lo:'Min',hi:'Max'};
+const AUX={sp:'Speed',s:'Sensitivity',atk:'Attack (seconds)',g:'Fall time (seconds)',in:'Inertia (seconds)',lo:'Min',hi:'Max'};
 const AUXR={s:[0,4,.01],atk:[0,1,.01],g:[.05,4,.01],in:[0,6,.05],sp:[.5,120,.5]};
 // Defaults for settings added later, so older presets and links fill them in.
 const AUXD={in:.3,atk:.03};
@@ -333,7 +336,7 @@ const AUXM={sp:'auto',s:'audio',atk:'audio',g:'audio',in:'audio'};
 const auxFmt=(j,v,st)=>j==='sp'?(+v).toFixed(v<10?1:0)+' / min':AUXR[j]?(+v).toFixed(2):fmt(v,st);
 // Two kinds of motion: Auto (moves on its own: Glide or Speed) and Audio (follows the sound).
 const MT=[['auto','Auto'],['audio','Audio']],MTA=[['glide','Glide'],['speed','Speed']];
-const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.',audio:'Follows the sound between min and max. Attack is how fast it jumps when the sound hits (short = right on the beat), Glide time is how slowly it settles back.'};
+const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.',audio:'Works like the peak marker on a level meter. Each sound pushes it up from min toward max, the louder the further, and sounds that come close together add up and push it higher. Then it slowly falls back at a steady speed. Fall time is how long it takes to drop from max to min. Sensitivity sets how far each sound pushes it. Attack is how fast it jumps up (short = right on the beat).'};
 const slHTML=([k,l,mn,mx,st])=>{
  const au=!NOAU.includes(k);
  return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Motion for ${l}">Motion</button><button class="au exp" id="e_${k}" aria-expanded="false" aria-controls="x_${k}" aria-label="${l} motion settings" hidden><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`:''}</div>
@@ -343,7 +346,7 @@ const slHTML=([k,l,mn,mx,st])=>{
  <div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <details class="info"><summary>How this works</summary><p class="keys" id="h_${k}"></p><p class="keys" id="ivt_${k}"></p></details>
  <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option><option value="2">Follows treble</option></select>
- <select id="m_${k}" aria-label="How it moves"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="3">Wrap: each beat sweeps it one way, then it jumps back to the start</option><option value="0">Glide: smoothly follows the level</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option></select>
+ <select id="m_${k}" aria-label="How it moves"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="3">Wrap: each beat sweeps it one way, then it jumps back to the start</option><option value="0">Glide: sounds push it up and add together, then it slowly falls</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option></select>
  <div class="row inv"><button type="button" class="au" id="iv_${k}" aria-pressed="false">Invert</button></div></div>
  <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="1">Spin clockwise forever</option><option value="2">Spin counter-clockwise forever</option><option value="0">Bounce between min and max</option></select></div>
  ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div>`:''}</div>`;
@@ -416,6 +419,7 @@ function sync(){
    else if(au&&a.m===1){$('h_'+k).textContent='Each beat sends it from min up to max, then back down at a steady speed. Attack is how long the trip up takes: keep it short and the peak lands right on the beat; set it to half the pulse time for an even up-and-down. Pulse time is the whole trip. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Pulse time (seconds)'}
    else if(au&&a.m===3){$('h_'+k).textContent='Each beat starts a sweep from min toward max at a steady speed. When it reaches max it jumps straight back to min and waits for the next beat; a beat that comes sooner starts the sweep over. Sweep time is how long the trip takes: about the time between beats gives a steady saw-tooth beat. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Sweep time (seconds)'}
    else $(`z_g_${k}`).querySelector('span').textContent=AUX.g;
+   $(`q_g_${k}`).max=au&&a.m===0?15:AUXR.g[1];$(`q_g_${k}`).value=a.g;
    // The ghost pulse is its own movement, so its menu only asks what sets it off.
    if(k==='ghost'){
     $('ms_ghost').hidden=$('m_ghost').hidden=$('iv_ghost').parentNode.hidden=true;$('ivt_ghost').textContent='';
@@ -452,7 +456,7 @@ P.forEach(([k,,mn,mx,st])=>{
   sync();save();
  };
  $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;save()};
- $('m_'+k).onchange=e=>{S.au[k].m=+e.target.value;delete PH[k];sync();save()};
+ $('m_'+k).onchange=e=>{const a=S.au[k];a.m=+e.target.value;if(a.m)a.g=Math.min(a.g,AUXR.g[1]);else if(a.g===1.2)a.g=3;delete PH[k];sync();save()};
  $('y_'+k).onchange=e=>{S.au[k].y=+e.target.value;delete PH[k];sync();save()};
  // Switching type carries on from where the slider is now, so nothing jumps.
  const setT=t=>{const a=S.au[k],old=PH[k];if(a.t!=='audio')a.at=a.t;a.t=t;if(t!=='audio')a.at=t;PH[k]={x:old?old.x:0,v:0};sync();save()};
@@ -544,7 +548,7 @@ function randomMotion(keys,before){
   if(!(Math.random()<.18)){if(old&&old.on){old.on=0;before[k]=shown;delete PH[k]}continue}
   const t=Math.random()<.6?'glide':'speed';
   // Keep the slider's own audio settings for when the user switches it to Audio.
-  const a=S.au[k]=Object.assign({s:1,g:1.2,m:1,f:0,in:.3,atk:.03},old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k)?(Math.random()<.5?1:2):0,lo:0,hi:0});
+  const a=S.au[k]=Object.assign({s:1,g:1.2,m:1,f:0,in:.3,atk:.03,pk:1},old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k)?(Math.random()<.5?1:2):0,lo:0,hi:0});
   // The loop's core sliders are touchy, so they get narrower ranges.
   const w=(mx-mn)*(['zoom','rot','sx','sy','decay','con'].includes(k)?r(.03,.12):r(.08,.35));
   a.lo=cl(S[k]-w*Math.random(),mn,mx);a.hi=cl(a.lo+w,mn,mx);
@@ -1312,8 +1316,22 @@ $('vidIn').onchange=async e=>{
 // slider itself moves so you can see it.
 // Each reactive slider has its own little physics state, so it never snaps:
 //  Momentum: beats add velocity; the slider coasts, friction slows it, and it drifts home.
-//  Glide: eases toward the sound level, rising faster than it falls.
+//  Glide: a level meter's peak marker (see peakStep).
 const PH={};
+// Glide works like the peak marker on a level meter. Each new sound pushes the peak up by its own
+// height, as a share of the room left above it: from rest a sound takes it to that sound's level,
+// and more sounds stack on top, ever closer to max without slamming into it. Between sounds it
+// falls at a steady speed (max to min in the fall time), but never below the level right now.
+// st.ref follows the level up at once and down over a quarter second: only a rise clearly above
+// it counts as a new sound, so a steady tone or hiss holds its level instead of pumping it up.
+function peakStep(st,l,dt,atk,fall){
+ const ref=(st.ref||0)*Math.exp(-dt/.25);
+ let pk=Math.max(0,(st.pk??st.x)-dt/fall);
+ if(l>ref*1.15+.02)pk=1-(1-pk)*(1-l)/Math.max(1e-3,1-ref);
+ st.ref=Math.max(ref,l);st.pk=pk=Math.min(1,Math.max(pk,l));
+ // The slider climbs to the peak within the attack time, then rides down with it.
+ st.x=pk>st.x?st.x+(pk-st.x)*(1-Math.exp(-dt/Math.max(.002,atk/3))):pk;
+}
 function effective(dt){
  const E=Object.assign({},S);
  const ui=(frame.n|0)%3===0&&!dragging;
@@ -1364,9 +1382,7 @@ function effective(dt){
    if(st.up){st.x+=ru*dt;if(st.x>=1){st.x=1;st.up=0}}
    else st.x=Math.max(0,st.x-rd*dt);
   }else{
-   const tgt=Math.min(1,[level,bass,treb][a.f|0]*a.s);
-   // Rises within the attack time, falls back over the glide time.
-   st.x+=(tgt-st.x)*(1-Math.exp(-dt/(tgt>st.x?Math.max(.002,(a.atk??.03)/3):T)));
+   peakStep(st,Math.min(1,[level,bass,treb][a.f|0]*a.s),dt,a.atk??.03,T);
   }
   // Invert (audio only): the sound pushes it from max toward min instead.
   const xx=t==='audio'&&a.inv?1-st.x:st.x;
