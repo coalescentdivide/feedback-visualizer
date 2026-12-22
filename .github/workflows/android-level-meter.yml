@@ -1,0 +1,71 @@
+name: Android level meter
+
+on:
+  push:
+    branches: [android-level-meter]
+    paths: ["android/**", ".github/workflows/android-level-meter.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: 8.14.3 }
+      - run: gradle --no-daemon :meter:assembleRelease :tone:assembleDebug
+        working-directory: android
+      - run: |
+          mkdir out
+          cp android/meter/build/outputs/apk/release/meter-release.apk out/level-meter.apk
+          cp android/tone/build/outputs/apk/debug/tone-debug.apk out/tone.apk
+      - uses: actions/upload-artifact@v7
+        with: { name: apks, path: out }
+
+  check:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 35]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: apks, path: out }
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          script: python3 android/ci/check.py out/level-meter.apk out/tone.apk
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "shots-${{ matrix.api }}", path: shots, if-no-files-found: ignore }
+
+  publish:
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: apks, path: out }
+      - run: |
+          gh release view level-meter >/dev/null 2>&1 || gh release create level-meter \
+            --prerelease --target "$GITHUB_SHA" --title "Level meter test app (Android)" \
+            --notes "A small test app that shows whether Android lets it hear what another app is playing. Needs Android 10 or newer. Download level-meter.apk on the phone and open it."
+          gh release upload level-meter out/level-meter.apk --clobber
