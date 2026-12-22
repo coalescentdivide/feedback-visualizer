@@ -8,6 +8,8 @@ import android.os.Bundle;
 
 /** Stands in for a music app in the automated test. Plays until it is force-stopped. */
 public class ToneActivity extends Activity {
+    private static AudioTrack track; // held here, or garbage collection stops the tone
+
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -16,7 +18,7 @@ public class ToneActivity extends Activity {
         for (int i = 0; i < pcm.length; i++) {
             pcm[i] = (short) (Math.sin(2 * Math.PI * 440 * i / 48000) * 16384);
         }
-        AudioTrack track = new AudioTrack.Builder()
+        track = new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
