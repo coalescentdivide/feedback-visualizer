@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 67</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 68</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -257,6 +257,7 @@ const P=[
  ['blur','Lens blur',0,2,.05,.5,'l'],
  ['kal','Kaleidoscope slices',0,12,1,0,'l'],
  ['fade','Edge fade',0,.5,.005,0,'l'],
+ ['fcirc','Fade distance (0 circle, 1 edges only)',0,1,.01,1,'l'],
  ['trail','Motion trails',0,.97,.01,0,'l'],
  ['ghost','Ghost pulse',0,1,.01,0,'g'],
  ['gnum','Number of pulses',1,6,1,2,'h'],
@@ -284,7 +285,7 @@ const isAng=k=>/^c\dr$/.test(k)||k==='rot';
 const S={trailMode:0,hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,atk:.03,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
-const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
+const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
 // Recursive copies: each copy is the whole previous frame, shrunk, turned and placed,
 // layered over the source so every change travels down the spiral one level per pass.
 const IFS={blend:1,layer:0,cam:1,csize:1,steps:1,decay:.99,con:1,hue:.01,border:.5};
@@ -519,7 +520,7 @@ function randomize(glide){
   views:Math.floor(r(1,4)),
   zoom:ifs?r(.95,1.05):r(.96,1.1), rot:ifs?r(-.1,.1):r(-.15,.15),
   sx:ifs?r(-.05,.05):r(-.03,.03), sy:ifs?r(-.05,.05):r(-.03,.03),
-  border:pick(.4,0,r(.1,.8)), fade:pick(.5,0,r(.05,.35)),
+  border:pick(.4,0,r(.1,.8)), fade:pick(.5,0,r(.05,.35)), fcirc:pick(.7,1,r(.4,.95)),
   hue:r(0,ifs?.06:.1), decay:ifs?r(.96,.995):r(.94,.985), con:ifs?r(1,1.3):r(1.05,1.5),
   chroma:r(0,.012), blur:r(0,ifs?.5:1), kal:pick(.5,0,Math.floor(r(2,9))),
   layer:ifs?pick(.5,0,r(.05,.6)):pick(.5,1,r(.3,1)),
@@ -626,7 +627,7 @@ async function restoreInput(inp,n){
 function applySaved(n){
  const p=mine[n];if(!p)return;
  const keep={res:S.res,look:S.look,lowhz:S.lowhz,hihz:S.hihz,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
- Object.assign(S,{trail:0,ghost:0},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
+ Object.assign(S,{trail:0,ghost:0,fcirc:1},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  tidy();
  for(const k in PH)delete PH[k];
  sync();save();resize();say('Loaded '+n);
@@ -760,11 +761,19 @@ const FB=`#version 300 es
 precision highp float;
 uniform sampler2D P,C;
 uniform vec2 R,S,PT;
-uniform float Z,A,H,D,K,M,X,B,T,Q,CM,HC,PD,CA,MI,V,SZ,KY,BL,LY,BO,EF;
+uniform float Z,A,H,D,K,M,X,B,T,Q,CM,HC,PD,CA,MI,V,SZ,KY,BL,LY,BO,EF,FC;
 uniform vec4 CV[3];
 out vec4 o;
 vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
 vec2 U(vec2 p){return p/vec2(R.x/R.y,1.)*.5+.5;}
+// Edge fade, 0 (gone) to 1 (solid), for a spot u in a picture. With FC at 1 it fades each edge over
+// the width ef. As FC drops, the gradient reaches further in and the outline rounds off, until at 0
+// it's a circle fading all the way from the centre to the nearest edge. The circle is never outside
+// the edges, so lowering FC only ever fades more.
+float soft(vec2 u,float ef){
+ float sa=R.x/R.y,ci=1.-length((u-.5)*2.*vec2(sa,1.))/min(sa,1.);
+ vec2 e=smoothstep(0.,mix(1.,2.*ef,FC),mix(vec2(ci),2.*min(u,1.-u),FC));return e.x*e.y;
+}
 // The loop buffer holds premultiplied colour plus coverage in alpha: places no copy or source
 // has reached are transparent, not black, so a copy of the frame carries no dark border.
 vec4 tap(vec2 p){vec2 u=U(p);vec2 e=step(vec2(0),u)*step(u,vec2(1));return texture(P,u)*e.x*e.y;}
@@ -786,7 +795,7 @@ void main(){
  // Past 1 the window is bigger than the frame: the source fills it and is cropped, zoomed in.
  if(HC>.5){vec2 w=q/vec2(sa,1.)/SZ*.5+.5;
   vec2 cu=.5+(w-.5)*(CA>sa?vec2(sa/CA,1.):vec2(1.,CA/sa));if(MI>.5)cu.x=1.-cu.x;
-  cc=texture(C,cu).rgb;vec2 e=smoothstep(0.,max(.015,EF),min(w,1.-w));m=e.x*e.y*CM;
+  cc=texture(C,cu).rgb;m=soft(w,max(.015,EF))*CM;
   if(KY>0.)m*=smoothstep(KY,KY+.08,dot(cc,vec3(.299,.587,.114)));}
  // The source is split between a layer behind the copies and one on top of them (LY: 0 all
  // behind, 1 all on top). The two parts always add up to the source's own strength, so where no
@@ -809,7 +818,7 @@ void main(){
   vec2 u=U(p);float d=min(min(u.x,1.-u.x),min(u.y,1.-u.y));float fw=max(fwidth(d),1e-5);
   float cov=clamp(d/fw,0.,1.);
   // Edge fade: the copy's edges turn transparent (not dark), so they melt into what's behind.
-  if(EF>0.){vec2 dd=smoothstep(0.,EF,min(u,1.-u));cov*=dd.x*dd.y;}
+  if(EF>0.||FC<1.)cov*=soft(u,EF);
   float lc=cov;cov*=va;
   vec3 cb=al>1e-3?col/al:vec3(0);
   int bm=int(BL+.5);
@@ -1486,7 +1495,7 @@ function frame(now){
  gl.uniform1f(u.CM,E.cam);gl.uniform1f(u.HC,hasCam);gl.uniform1f(u.CA,camAspect);gl.uniform1f(u.MI,camMirror);gl.uniform1f(u.SZ,E.csize);gl.uniform1f(u.KY,E.ckey);
  // A little of the source on top goes a long way, because every pass adds it again, so the low
  // end of the slider is stretched out.
- gl.uniform1f(u.BL,S.blend);gl.uniform1f(u.LY,Math.pow(Math.min(1,Math.max(0,E.layer)),1.5));gl.uniform1f(u.BO,E.border);gl.uniform1f(u.EF,E.fade);
+ gl.uniform1f(u.BL,S.blend);gl.uniform1f(u.LY,Math.pow(Math.min(1,Math.max(0,E.layer)),1.5));gl.uniform1f(u.BO,E.border);gl.uniform1f(u.EF,E.fade);gl.uniform1f(u.FC,Math.min(1,Math.max(0,E.fcirc)));
  gl.uniform2f(u.PT,ptr.x,ptr.y);gl.uniform1f(u.PD,ptr.down);
  // Latency hack 6: run the loop several times per display frame, like an analog loop that
  // recirculates far faster than the screen refresh.
