@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 69</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 70</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -600,9 +600,17 @@ function snap(){
  o.input={pic:hasCam?(vid.srcObject?'camera':'video'):'none',facing:S.facing,sound:mode};
  o.saved=Date.now();return o;
 }
+// Overwrite and Delete ask first: the first tap turns the button into "Sure?" for 4 seconds (armed
+// holds which one), the second does it. It keeps its width so the next tap can't land elsewhere.
+const askBtn=(n,i,a,label)=>{const on=armed&&armed.n===n&&armed.a===a;return `<button type="button" data-a="${a}" data-i="${i}"${on?` style="min-width:${armed.w}px"`:''}>${on?'Sure?':label}</button>`};
+function sure(n,a,b){
+ if(armed&&armed.n===n&&armed.a===a){armed=null;return true}
+ const me=armed={n,a,w:Math.ceil(b.getBoundingClientRect().width)};setTimeout(()=>{if(armed===me){armed=null;renderMine()}},4000);
+ return false;
+}
 function renderMine(){
  const names=Object.keys(mine).sort((a,b)=>(mine[b].saved||0)-(mine[a].saved||0));
- $('mine').innerHTML=names.length?names.map((n,i)=>`<div class="pr"><button type="button" class="nm" data-a="load" data-i="${i}" title="${esc(n)}">${esc(n)}</button><button type="button" data-a="share" data-i="${i}">Share</button><button type="button" data-a="over" data-i="${i}">Save over</button><button type="button" data-a="del" data-i="${i}">${armed===n?'Sure?':'Delete'}</button></div>`).join(''):'<p class="empty">Nothing saved yet. Set things up how you like, name it, and tap Save.</p>';
+ $('mine').innerHTML=names.length?names.map((n,i)=>`<div class="pr"><button type="button" class="nm" data-a="load" data-i="${i}" title="${esc(n)}">${esc(n)}</button><button type="button" data-a="share" data-i="${i}">Share</button>${askBtn(n,i,'over','Overwrite')}${askBtn(n,i,'del','Delete')}</div>`).join(''):'<p class="empty">Nothing saved yet. Set things up how you like, name it, and tap Save.</p>';
  renderMine.names=names;
 }
 // Bring back the preset's inputs. A video or audio file can't be reopened without you picking
@@ -645,11 +653,8 @@ $('mine').addEventListener('click',e=>{
  const n=renderMine.names[+b.dataset.i];if(n==null)return;
  if(b.dataset.a==='load'){armed=null;applySaved(n)}
  else if(b.dataset.a==='share'){armed=null;sharePreset(n)}
- else if(b.dataset.a==='over'){armed=null;mine[n]=snap();if(storeMine())say('Saved over '+n)}
- else if(b.dataset.a==='del'){
-  if(armed===n){delete mine[n];armed=null;if(storeMine())say('Deleted '+n)}
-  else{armed=n;setTimeout(()=>{if(armed===n){armed=null;renderMine()}},4000)}
- }
+ else if(b.dataset.a==='over'){if(sure(n,'over',b)){mine[n]=snap();if(storeMine())say('Overwrote '+n)}}
+ else if(b.dataset.a==='del'){if(sure(n,'del',b)){delete mine[n];if(storeMine())say('Deleted '+n)}}
  renderMine();
 });
 // ---------- sharing single presets ----------
