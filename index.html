@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 68</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 69</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -363,7 +363,7 @@ $('g_t').innerHTML=byG('t');
 $('g_a').innerHTML=byG('a');
 $('g_b').innerHTML=byG('b');
 $('g_s').innerHTML=byG('s');
-$('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option></select><button type="button" class="au" id="l_blend" aria-pressed="false" aria-label="Lock blend against Randomize">Lock</button></label>`+byG('c');
+$('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option><option value="9">Wraparound add (rainbow)</option><option value="10">Liquid (layers push each other)</option><option value="11">Color only (copies tint)</option></select><button type="button" class="au" id="l_blend" aria-pressed="false" aria-label="Lock blend against Randomize">Lock</button></label>`+byG('c');
 [1,2,3].forEach(i=>$('g_c'+i).innerHTML=byG('c'+i));
 $('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button data-p="${n}">${n}</button>`).join('');
 
@@ -513,7 +513,7 @@ function randomize(glide){
  const pick=(p,a,b)=>Math.random()<p?a:b;
  // Blend mode too (unless locked): layer over most often, since it makes the clearest fractals.
  const oldBlend=S.blend;
- if(!S.lock.blend)S.blend=Math.random()<.4?1:[0,2,3,4,5,6,7,8][Math.floor(Math.random()*8)];
+ if(!S.lock.blend)S.blend=Math.random()<.4?1:[0,2,3,4,5,6,7,8,9,10,11][Math.floor(Math.random()*11)];
  const ifs=S.blend==1;
  const ghAudio=ghostOn()&&S.au.ghost.t==='audio';
  const o={
@@ -782,19 +782,42 @@ vec3 post(vec3 c){
  c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.06);
  return clamp(c*D-(1.-D)*.35,0.,1.);
 }
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+// Wraparound add: the layers add up, and a channel that passes white comes back down instead of
+// clipping, so brightness turns into rainbow contour bands. The layer below (a) counts for more, for
+// several bands; the copy (b) counts for a little less than itself, so the loop settles instead of
+// strobing. The slow T makes the bands roll.
+vec3 wrapAdd(vec3 a,vec3 b){return 1.-abs(1.-mod(3.5*a+.8*b+T*.12,2.));}
+// Color only: keeps the brightness of base and takes its colour mostly from tint. Colour builds up
+// from pass to pass; a hint of colour picked by brightness gets it going even in a grey picture.
+vec3 tintBy(vec3 base,vec3 tint){
+ float l=lum(base);
+ vec3 c=.25*(base-l)+tint-lum(tint)+.05*cos(6.2832*(l+T*.05+vec3(0,.33,.67)));
+ c+=l-lum(c);float lo=min(c.r,min(c.g,c.b)),hi=max(c.r,max(c.g,c.b));
+ if(lo<0.)c=l+(c-l)*l/max(l-lo,1e-4);
+ if(hi>1.)c=l+(c-l)*(1.-l)/max(hi-l,1e-4);
+ return c;
+}
+// Liquid: a slow swirling current that brightness l pushes along. glow is the soft brightness of
+// the last frame around a spot, smooth so edges bend instead of tearing.
+float glow(vec2 p){vec2 a=vec2(.1,.04),b=vec2(-.04,.1);return .25*(lum(tap(p+a).rgb)+lum(tap(p-a).rgb)+lum(tap(p+b).rgb)+lum(tap(p-b).rgb));}
+vec2 flow(vec2 p,float l){
+ float a=l*3.;
+ return 2.2*(.25+l)*vec2(sin(4.5*p.y+T*.7+a)+.5*sin(8.*p.x-T*.9),cos(4.5*p.x-T*.6+a)+.5*cos(7.*p.y+T));
+}
 void main(){
- float sa=R.x/R.y;
+ float sa=R.x/R.y;int bm=int(BL+.5);
  vec2 q=(gl_FragCoord.xy/R*2.-1.)*vec2(sa,1.);
  vec2 p0=q;
  if(K>1.5){float s=6.2831853/K;float a=atan(p0.y,p0.x);a=mod(a,s);a=abs(a-.5*s);p0=length(p0)*vec2(cos(a),sin(a));}
  if(M>.5)p0.x=abs(p0.x);
  // Source in a window, like a monitor in the camera's shot.
- vec3 cc=vec3(0);float m=0.;
+ vec3 cc=vec3(0);float m=0.;vec2 cu=vec2(.5);
  // The input is centre-cropped to the frame's own shape, so its window always has the same
  // ratio as the frame (and as every copy) whatever shape the camera or video is.
  // Past 1 the window is bigger than the frame: the source fills it and is cropped, zoomed in.
  if(HC>.5){vec2 w=q/vec2(sa,1.)/SZ*.5+.5;
-  vec2 cu=.5+(w-.5)*(CA>sa?vec2(sa/CA,1.):vec2(1.,CA/sa));if(MI>.5)cu.x=1.-cu.x;
+  cu=.5+(w-.5)*(CA>sa?vec2(sa/CA,1.):vec2(1.,CA/sa));if(MI>.5)cu.x=1.-cu.x;
   cc=texture(C,cu).rgb;m=soft(w,max(.015,EF))*CM;
   if(KY>0.)m*=smoothstep(KY,KY+.08,dot(cc,vec3(.299,.587,.114)));}
  // The source is split between a layer behind the copies and one on top of them (LY: 0 all
@@ -810,6 +833,9 @@ void main(){
   vec4 cv=CV[i];
   float an=A+cv.y,c=cos(an),s=sin(an);
   vec2 p=mat2(c,s,-s,c)*(p0-cv.zw)/(Z*cv.x)+S;
+  // Liquid pushes each copy by its own brightness and the source's. A copy the size of the frame
+  // passes the same spot over and over, so it gets a much smaller push per pass.
+  if(bm==10)p+=mix(.006,.045,clamp(abs(1.-Z*cv.x)*4.,0.,1.))*flow(p,mix(glow(p),lum(cc),m*.6));
   vec4 t0=tap(p);vec4 v4=vec4(tap(p*(1.+X)).r,t0.g,tap(p*(1.-X)).b,t0.a);
   if(B>0.){float d=B*2./R.y;vec4 bl=tap(p+vec2(d,0))+tap(p-vec2(d,0))+tap(p+vec2(0,d))+tap(p-vec2(0,d));v4=mix(v4,bl*.25,.5);}
   // Back to straight colour for the look and the blend; coverage fades with persistence.
@@ -821,7 +847,6 @@ void main(){
   if(EF>0.||FC<1.)cov*=soft(u,EF);
   float lc=cov;cov*=va;
   vec3 cb=al>1e-3?col/al:vec3(0);
-  int bm=int(BL+.5);
   vec3 bx;
   if(bm==0)bx=max(cb,v);
   else if(bm==1)bx=v;
@@ -831,12 +856,22 @@ void main(){
   else if(bm==5)bx=abs(cb-v);
   else if(bm==6)bx=cb*v;
   else if(bm==7)bx=min(cb,v);
+  else if(bm==9)bx=wrapAdd(cb,v);
+  else if(bm==10)bx=mix(cb,v,.92);
+  else if(bm==11)bx=tintBy(cb,v);
   else bx=mix(2.*cb*v,1.-2.*(1.-cb)*(1.-v),step(.5,cb));
   // Blend over what's below; where nothing is below, the copy shows as it is.
   col=mix(col,mix(v,bx,al),cov);al+=cov*(1.-al);
   if(BO>0.){float ln=BO*lc*(1.-clamp((d-fw*1.5)/fw,0.,1.));col=mix(col,vec3(1),ln);al=mix(al,1.,ln);}
  }
- if(mt>0.){col=mix(col,cc,mt);al=mix(al,1.,mt);}
+ // The part of the source that's on top normally just covers the copies. These three blends work
+ // there too: it wraps with them, is tinted by them, or is bent by their brightness.
+ if(mt>0.){
+  vec3 tp=cc,cb=al>1e-3?col/al:vec3(0);
+  if(bm==9)tp=mix(cc,wrapAdd(cc,cb),al);
+  else if(bm==10)tp=mix(texture(C,cu+.045*flow(q,glow(q))).rgb,cb,.5*al);
+  else if(bm==11)tp=mix(cc,tintBy(cc,cb),al);
+  col=mix(col,tp,mt);al=mix(al,1.,mt);}
  float gw=smoothstep(.05,0.,length(q-PT))*PD;
  col+=hue(vec3(.3,.85,1.),T)*gw;al=max(al,min(1.,gw));
  o=vec4(col,al);
