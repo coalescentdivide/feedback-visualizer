@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 61</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 62</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -187,8 +187,9 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
     <label class="sel">Flash guard <select id="guardSel" aria-label="Flash guard"></select></label>
     <p class="keys">Watches every part of the picture for fast flashing or strobing (a photosensitive seizure risk) and slows it down there, leaving steady motion alone. Strong catches slower flicker too. Off shows the raw loop.</p>
     <div id="g_l"></div>
-    <label class="sel">Trail style <select id="trailMode" aria-label="Trail style"><option value="0">Afterglow: bright parts linger</option><option value="1">Smear: everything blends</option></select></label>
-    <details class="info"><summary>About motion trails</summary><p class="keys">Trails are added to what you see, after the loop, so they don't feed back into it or blur the copies. Higher leaves longer trails. Afterglow keeps light streaks on a dark background; Smear blends every frame into the next, like a slow camera shutter.</p></details></section>
+    <label class="sel">Trail style <select id="trailMode" aria-label="Trail style"><option value="0">Afterglow: bright parts linger</option><option value="1">Smear: everything blends</option><option value="2">Echo: separate copies, like mouse trails</option></select></label>
+    <div id="g_e" hidden></div>
+    <details class="info"><summary>About motion trails</summary><p class="keys">Trails are added to what you see, after the loop, so they don't feed back into it or blur the copies. Afterglow keeps light streaks on a dark background, and Smear blends every frame into the next, like a slow camera shutter: for both, a higher Motion trails value leaves longer trails. Echo leaves separate copies of the last moments behind, like the trail on a Windows mouse pointer: Echo copies makes the trail shorter or longer, Echo spacing sets the time between copies, and Motion trails sets how solid the copies stay before they fade. Copies show wherever they are brighter than the picture.</p></details></section>
   <section class="pane" id="t_timing" role="tabpanel" hidden>
     <div id="g_t"></div>
     <div class="row" style="margin-top:8px"><button id="hudBtn">Info overlay</button><button id="lowlat">Direct-to-screen drawing: off</button></div>
@@ -255,6 +256,8 @@ const P=[
  ['kal','Kaleidoscope slices',0,12,1,0,'l'],
  ['fade','Edge fade',0,.5,.005,0,'l'],
  ['trail','Motion trails',0,.97,.01,0,'l'],
+ ['techo','Echo copies',1,12,1,5,'e'],
+ ['tgap','Echo spacing (seconds)',.02,.6,.01,.1,'e'],
  ['cam','Source strength',0,1,.01,.85,'s'],
  ['csize','Source size',.15,3,.01,.5,'s'],
  ['ckey','Source key (drop dark parts)',0,.8,.01,0,'s'],
@@ -323,6 +326,7 @@ const slHTML=([k,l,mn,mx,st])=>{
 const byG=g=>P.filter(p=>p[6]===g).map(slHTML).join('');
 $('g_m').innerHTML=byG('m');
 $('g_l').innerHTML=byG('l');
+$('g_e').innerHTML=byG('e');
 $('g_t').innerHTML=byG('t');
 $('g_a').innerHTML=byG('a');
 $('g_b').innerHTML=byG('b');
@@ -386,7 +390,7 @@ function sync(){
    else $(`z_g_${k}`).querySelector('span').textContent=AUX.g;
   }else b.textContent='Motion';
  });
- $('mirror').classList.toggle('on',!!S.mirror);$('trailMode').value=String(S.trailMode|0);$('autoBtn').classList.toggle('on',!!S.auto);$('dieBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
+ $('mirror').classList.toggle('on',!!S.mirror);$('trailMode').value=String(S.trailMode|0);$('g_e').hidden=S.trailMode!==2;$('autoBtn').classList.toggle('on',!!S.auto);$('dieBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
  $('blend').value=String(S.blend);{const lk=!!S.lock.blend,lb=$('l_blend');lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}$('layer').value=String(S.layer);
  copyTabs();
 }
@@ -446,7 +450,12 @@ function applyPreset(n){
  shiftBands();sync();save();say(n);
 }
 $('mirror').onclick=()=>{S.mirror=S.mirror?0:1;sync();save()};
-$('trailMode').onchange=e=>{S.trailMode=+e.target.value;save()};
+$('trailMode').onchange=e=>{
+ S.trailMode=+e.target.value;
+ // Picking a style while trails are off would show nothing, so turn them on.
+ if(!S.trail&&!(S.au.trail&&S.au.trail.on))S.trail=.8;
+ sync();save();
+};
 $('blend').onchange=e=>{S.blend=+e.target.value;save()};
 $('l_blend').onclick=()=>{if(S.lock.blend)delete S.lock.blend;else S.lock.blend=1;sync();save()};
 $('layer').onchange=e=>{S.layer=+e.target.value;save()};
@@ -469,7 +478,8 @@ function randomize(glide){
   border:pick(.4,0,r(.1,.8)), fade:pick(.5,0,r(.05,.35)),
   hue:r(0,ifs?.06:.1), decay:ifs?r(.96,.995):r(.94,.985), con:ifs?r(1,1.3):r(1.05,1.5),
   chroma:r(0,.012), blur:r(0,ifs?.5:1), kal:pick(.5,0,Math.floor(r(2,9))),
-  cam:r(.5,1), csize:r(.4,1), ckey:pick(.5,0,r(0,.5)), trail:pick(.7,0,r(.3,.9))
+  cam:r(.5,1), csize:r(.4,1), ckey:pick(.5,0,r(0,.5)), trail:pick(.7,0,r(.3,.9)),
+  ...(S.trailMode===2?{techo:Math.floor(r(2,10)),tgap:r(.04,.2)}:{})
  };
  for(let i=1;i<=3;i++)Object.assign(o,{['c'+i+'s']:r(.35,.85),['c'+i+'r']:r(-2,2),['c'+i+'x']:r(-.7,.7),['c'+i+'y']:r(-.6,.6)});
  put(o);
@@ -569,7 +579,7 @@ async function restoreInput(inp,n){
 function applySaved(n){
  const p=mine[n];if(!p)return;
  const keep={res:S.res,look:S.look,lowhz:S.lowhz,hihz:S.hihz,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
- Object.assign(S,JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
+ Object.assign(S,{trail:0},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  if(!S.au||typeof S.au!=='object')S.au={};
  for(const k in PH)delete PH[k];
  sync();save();resize();say('Loaded '+n);
@@ -783,6 +793,15 @@ void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=texture(P,u).rgb;
  if(TK>0.){vec3 pv=texture(TP,u).rgb;c=TM>.5?mix(c,pv,TK):max(c,pv*TK);}
  if(FIN<.5){o=vec4(c,1.);return;}
  float v=1.-.35*dot(u-.5,u-.5)*2.;o=vec4(pow(c,vec3(.9))*v,1.);}`;
+// Echo trails: separate copies of earlier moments. A copy is born on top of the live picture, so
+// it never pops in; it stays put and fades steadily, and the oldest fades out completely.
+const ES=`#version 300 es
+precision highp float;precision highp sampler2DArray;
+uniform sampler2D P;uniform sampler2DArray EA;uniform vec2 R;uniform float K,N,PH;uniform int HD,CT;out vec4 o;
+void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=texture(P,u).rgb;
+ for(int i=0;i<CT;i++){float n=float(i)+PH;if(n>=N)break;
+  c=max(c,texture(EA,vec3(u,float((HD-i+12)%12))).rgb*pow(K,n)*min(1.,N-n));}
+ float v=1.-.35*dot(u-.5,u-.5)*2.;o=vec4(pow(c,vec3(.9))*v,1.);}`;
 // Flash guard step, per region. Steady change (a pan, a fade, something moving through) travels
 // in one direction, so the region's path length matches how far it actually got. Strobing goes
 // back and forth: a long path that gets nowhere. When path far exceeds progress the region is
@@ -819,6 +838,8 @@ function tex(fmt,w,h,type,ifmt,filter){
 }
 let W=0,H=0,ping=[],cur=0;
 let TR=[],trC=0,trOn=0,trailK=0;
+// Echo style: the last moments, one per layer. n filled, hd newest, ph how far to the next (0-1).
+const EN=12,EC={t:null,f:null,w:0,h:0,n:0,hd:0,ph:0,at:0,N:0,copies:5,gap:.1,p:null,bad:0};
 // The frame sits in the space the panel leaves free, at the chosen shape, centred with black
 // around it. "Snap" picks whichever common shape is closest to that free space.
 const ASPECTS={'1:1':1,'4:3':4/3,'3:4':3/4,'3:2':1.5,'2:3':2/3,'16:9':16/9,'9:16':9/16};
@@ -911,7 +932,7 @@ function guardStep(dt){
  if(!guardStep.checked){guardStep.checked=1;const er=gl.getError();if(er){GD.ok=0;$('guardSel').disabled=true;console.warn('flash guard unavailable',er)}}
 }
 
-function clearFB(){trOn=0;ping.forEach(p=>{gl.bindFramebuffer(gl.FRAMEBUFFER,p.f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)})}
+function clearFB(){trOn=0;EC.n=0;ping.forEach(p=>{gl.bindFramebuffer(gl.FRAMEBUFFER,p.f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)})}
 addEventListener('resize',resize);
 const N=512,wbuf=new Float32Array(N);
 const camT=tex(gl.RGBA,0,0,0,0,gl.LINEAR);
@@ -1327,7 +1348,7 @@ function frame(now){
  const dt=now-last;last=now;if(dt>0&&dt<200)ft=ft*.92+dt*.08;
  readWave(performance.now());
  // Paused: keep showing the same picture (recording keeps going, as a still).
- if(paused){present(true);return}
+ if(paused){present();return}
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,camT);
  if(hasCam&&vid.readyState>=2&&(newFrame||!vid.requestVideoFrameCallback)){
   // Re-read the shape every frame: phones report or change it late (rotation, portrait streams).
@@ -1360,45 +1381,83 @@ function frame(now){
   cur=1-cur;
  }
  guardStep(Math.min(.1,Math.max(0,dt/1000)));
- trailK=E.trail;present(true);
+ trailK=E.trail;EC.copies=E.techo;EC.gap=E.tgap;present(true);
  if((frame.n=(frame.n||0)+1)%10===0)drawHud();
  if(frame.n%3===0&&tab==='input'&&!$('panel').classList.contains('hide')){$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120)}
 }
 // Motion trails live in their own pair of buffers (TR, declared up top), made only once trails are on.
 function makeTrail(){
  TR.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});
+ // Making a texture also binds it, so use the trails' own slot and leave the flash guard's alone.
+ gl.activeTexture(gl.TEXTURE5);
  TR=[0,1].map(()=>{
   const t=half?tex(gl.RGBA,W,H,gl.HALF_FLOAT,gl.RGBA16F,gl.LINEAR):tex(gl.RGBA,W,H,gl.UNSIGNED_BYTE,gl.RGBA8,gl.LINEAR);
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
   return {t,f};
  });TR.w=W;TR.h=H;trOn=0;
 }
-// step: a new frame was drawn, so the trails move on one frame. Without it (a capture redrawing
-// the same frame) the trails are shown as they are.
+function freeEcho(){if(EC.t){gl.deleteTexture(EC.t);gl.deleteFramebuffer(EC.f);EC.t=EC.f=null}EC.n=0}
+// Echo copies are kept a little smaller than the picture on big screens, to save memory.
+function makeEcho(){
+ freeEcho();
+ if(!EC.p){try{EC.p=prog(ES)}catch(e){EC.bad=1;console.warn('echo trails unavailable',e);return}}
+ const k=Math.min(1,1024/Math.max(W,H));EC.w=Math.max(1,Math.round(W*k));EC.h=Math.max(1,Math.round(H*k));EC.W=W;EC.H=H;
+ gl.activeTexture(gl.TEXTURE6);EC.t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,EC.t);
+ gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.RGBA8,EC.w,EC.h,EN);
+ for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,a,b);
+ EC.f=gl.createFramebuffer();EC.hd=0;EC.ph=1;EC.at=0;EC.N=EC.copies;
+}
+// Move the echo on by the time that passed, and keep a new copy once per spacing.
+function stepEcho(){
+ const now=performance.now(),dt=EC.at?Math.min(.1,(now-EC.at)/1000):0;EC.at=now;
+ EC.ph+=dt/Math.max(.01,EC.gap);
+ // The trail grows and shrinks smoothly when the number of copies changes.
+ EC.N+=(EC.copies-EC.N)*(1-Math.exp(-dt/.08));
+ if(EC.ph<1)return;
+ EC.ph%=1;EC.hd=(EC.hd+1)%EN;EC.n=Math.min(EN,EC.n+1);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,EC.f);gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,EC.t,0,EC.hd);
+ gl.viewport(0,0,EC.w,EC.h);gl.uniform2f(dsP.u.R,EC.w,EC.h);
+ gl.uniform1f(dsP.u.G,0);gl.uniform1f(dsP.u.TK,0);gl.uniform1f(dsP.u.FIN,0);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TR[trC].t);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.viewport(0,0,W,H);
+}
+// step: a new frame was drawn, so the trails move on one frame. Without it (paused, or a capture
+// redrawing the same frame) the trails are shown as they are.
 function present(step){
  gl.useProgram(dsP.p);gl.uniform1i(dsP.u.P,0);gl.uniform2f(dsP.u.R,W,H);gl.viewport(0,0,W,H);
- const g=GD&&GD.ok&&GUARD[guard][0]&&!GD.init;
- gl.uniform1i(dsP.u.M,3);gl.uniform1i(dsP.u.Sf,4);gl.uniform1i(dsP.u.TP,5);gl.uniform1f(dsP.u.LV,GD?GD.lv:0);gl.uniform1f(dsP.u.TM,S.trailMode|0);
+ const g=GD&&GD.ok&&GUARD[guard][0]&&!GD.init,echo=S.trailMode===2&&!EC.bad;
+ gl.uniform1i(dsP.u.M,3);gl.uniform1i(dsP.u.Sf,4);gl.uniform1i(dsP.u.TP,5);gl.uniform1f(dsP.u.LV,GD?GD.lv:0);gl.uniform1f(dsP.u.TM,S.trailMode===1?1:0);
  if(GD){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,GD.mT);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,GD.s[GD.c].a)}
  const tk=Math.min(.97,Math.max(0,trailK||0));
- if(tk>.001){
+ if(!echo&&EC.t)freeEcho();
+ // A trail slider that moves by itself can touch 0 on every beat: keep the buffers for that.
+ if(tk>.001||(S.au.trail&&S.au.trail.on)){
   if(!TR.length||TR.w!==W||TR.h!==H)makeTrail();
+  if(echo&&(!EC.t||EC.W!==W||EC.H!==H))makeEcho();
   if(step||!trOn){
-   // Same trail length at any frame rate: the fade is per 60th of a second.
-   const k=trOn?Math.pow(tk,Math.min(4,ft/16.7)):0;
+   // Same trail length at any frame rate: the fade is per 60th of a second. Echo keeps its own
+   // copies, so here it only needs the live picture.
+   const k=trOn&&!echo?Math.pow(tk,Math.min(4,ft/16.7)):0;
    gl.bindFramebuffer(gl.FRAMEBUFFER,TR[1-trC].f);
    gl.uniform1f(dsP.u.G,g?1:0);gl.uniform1f(dsP.u.TK,k);gl.uniform1f(dsP.u.FIN,0);
    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,TR[trC].t);
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ping[cur].t);
    gl.drawArrays(gl.TRIANGLES,0,3);trC=1-trC;trOn=1;
+   if(echo&&EC.t)stepEcho();
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  gl.uniform1f(dsP.u.G,0);gl.uniform1f(dsP.u.TK,0);gl.uniform1f(dsP.u.FIN,1);
+  if(echo&&EC.t){
+   const u=EC.p.u;gl.useProgram(EC.p.p);gl.uniform1i(u.P,0);gl.uniform1i(u.EA,6);gl.uniform2f(u.R,W,H);
+   gl.uniform1f(u.K,Math.max(1e-4,tk));gl.uniform1f(u.N,EC.N);gl.uniform1f(u.PH,EC.ph);gl.uniform1i(u.HD,EC.hd);gl.uniform1i(u.CT,EC.n);
+   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D_ARRAY,EC.t);
+  }else{gl.uniform1f(dsP.u.G,0);gl.uniform1f(dsP.u.TK,0);gl.uniform1f(dsP.u.FIN,1)}
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TR[trC].t);
   gl.drawArrays(gl.TRIANGLES,0,3);
   return;
  }
  if(TR.length){TR.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});TR=[];trOn=0}
+ if(EC.t)freeEcho();
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  gl.uniform1f(dsP.u.G,g?1:0);gl.uniform1f(dsP.u.TK,0);gl.uniform1f(dsP.u.FIN,1);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ping[cur].t);
