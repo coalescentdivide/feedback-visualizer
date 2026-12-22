@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 62</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 63</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -189,7 +189,11 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
     <div id="g_l"></div>
     <label class="sel">Trail style <select id="trailMode" aria-label="Trail style"><option value="0">Afterglow: bright parts linger</option><option value="1">Smear: everything blends</option><option value="2">Echo: separate copies, like mouse trails</option></select></label>
     <div id="g_e" hidden></div>
-    <details class="info"><summary>About motion trails</summary><p class="keys">Trails are added to what you see, after the loop, so they don't feed back into it or blur the copies. Afterglow keeps light streaks on a dark background, and Smear blends every frame into the next, like a slow camera shutter: for both, a higher Motion trails value leaves longer trails. Echo leaves separate copies of the last moments behind, like the trail on a Windows mouse pointer: Echo copies makes the trail shorter or longer, Echo spacing sets the time between copies, and Motion trails sets how solid the copies stay before they fade. Copies show wherever they are brighter than the picture.</p></details></section>
+    <details class="info"><summary>About motion trails</summary><p class="keys">Trails are added to what you see, after the loop, so they don't feed back into it or blur the copies. Afterglow keeps light streaks on a dark background, and Smear blends every frame into the next, like a slow camera shutter: for both, a higher Motion trails value leaves longer trails. Echo leaves separate copies of the last moments behind, like the trail on a Windows mouse pointer: Echo copies makes the trail shorter or longer, Echo spacing sets the time between copies, and Motion trails sets how solid the copies stay before they fade. Copies show wherever they are brighter than the picture.</p></details>
+    <h2>Ghost pulse</h2>
+    <label class="sel">Pulses on <select id="ghf" aria-label="What sets off a ghost pulse"><option value="1">Bass beats</option><option value="0">Any beat</option><option value="2">Treble hits</option><option value="3">Its own steady rhythm (no sound needed)</option></select></label>
+    <div id="g_g"></div>
+    <details class="info"><summary>About the ghost pulse</summary><p class="keys">On each beat a see-through copy of the whole picture swells outward from the centre and fades away, like a heartbeat in anime. Ghost pulse sets how solid the copy starts (0 is off). Number of pulses is how many follow each other on every beat, each a little fainter than the last. Pulse size is how far they swell, and Fade time is how long each one takes to disappear. A new beat starts a fresh set. With the steady rhythm, the next set starts when the last has faded. It is added to what you see and doesn't feed back into the loop.</p></details></section>
   <section class="pane" id="t_timing" role="tabpanel" hidden>
     <div id="g_t"></div>
     <div class="row" style="margin-top:8px"><button id="hudBtn">Info overlay</button><button id="lowlat">Direct-to-screen drawing: off</button></div>
@@ -258,6 +262,10 @@ const P=[
  ['trail','Motion trails',0,.97,.01,0,'l'],
  ['techo','Echo copies',1,12,1,5,'e'],
  ['tgap','Echo spacing (seconds)',.02,.6,.01,.1,'e'],
+ ['ghost','Ghost pulse',0,1,.01,0,'g'],
+ ['gnum','Number of pulses',1,6,1,2,'g'],
+ ['gsize','Pulse size',1.05,3,.01,1.4,'g'],
+ ['gtime','Fade time (seconds)',.1,3,.05,.6,'g'],
  ['cam','Source strength',0,1,.01,.85,'s'],
  ['csize','Source size',.15,3,.01,.5,'s'],
  ['ckey','Source key (drop dark parts)',0,.8,.01,0,'s'],
@@ -270,16 +278,16 @@ const P=[
 ];
 const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
-const NOAU=['res','look','views','autot','lowhz','hihz'];
+const NOAU=['res','look','views','autot','lowhz','hihz','ghost','gnum','gsize','gtime'];
 const NOLOCK=['res','look','autot','lowhz','hihz'];
 // Copy angles wrap all the way round when swept, so they can spin forever.
 const wrapDef=k=>/^c\dr$/.test(k)?1:0;
 // Rotation sliders can spin forever, either way round.
 const isAng=k=>/^c\dr$/.test(k)||k==='rot';
-const S={trailMode:0,hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,atk:.03,lo:1.03,hi:1.07,f:1}}};
+const S={trailMode:0,ghf:1,hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,atk:.03,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
-const BASE={trail:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
+const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
 // Recursive copies: each copy is the whole previous frame, shrunk, turned and placed,
 // layered over the source so every change travels down the spiral one level per pass.
 const IFS={blend:1,layer:0,cam:1,csize:1,steps:1,decay:.99,con:1,hue:.01,border:.5};
@@ -327,6 +335,7 @@ const byG=g=>P.filter(p=>p[6]===g).map(slHTML).join('');
 $('g_m').innerHTML=byG('m');
 $('g_l').innerHTML=byG('l');
 $('g_e').innerHTML=byG('e');
+$('g_g').innerHTML=byG('g');
 $('g_t').innerHTML=byG('t');
 $('g_a').innerHTML=byG('a');
 $('g_b').innerHTML=byG('b');
@@ -390,7 +399,7 @@ function sync(){
    else $(`z_g_${k}`).querySelector('span').textContent=AUX.g;
   }else b.textContent='Motion';
  });
- $('mirror').classList.toggle('on',!!S.mirror);$('trailMode').value=String(S.trailMode|0);$('g_e').hidden=S.trailMode!==2;$('autoBtn').classList.toggle('on',!!S.auto);$('dieBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
+ $('mirror').classList.toggle('on',!!S.mirror);$('trailMode').value=String(S.trailMode|0);$('g_e').hidden=S.trailMode!==2;$('ghf').value=String(S.ghf??1);$('autoBtn').classList.toggle('on',!!S.auto);$('dieBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
  $('blend').value=String(S.blend);{const lk=!!S.lock.blend,lb=$('l_blend');lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}$('layer').value=String(S.layer);
  copyTabs();
 }
@@ -456,6 +465,7 @@ $('trailMode').onchange=e=>{
  if(!S.trail&&!(S.au.trail&&S.au.trail.on))S.trail=.8;
  sync();save();
 };
+$('ghf').onchange=e=>{S.ghf=+e.target.value;if(!S.ghost)S.ghost=.6;GH=[];ghQ=null;ghWait=0;sync();save()};
 $('blend').onchange=e=>{S.blend=+e.target.value;save()};
 $('l_blend').onclick=()=>{if(S.lock.blend)delete S.lock.blend;else S.lock.blend=1;sync();save()};
 $('layer').onchange=e=>{S.layer=+e.target.value;save()};
@@ -479,6 +489,7 @@ function randomize(glide){
   hue:r(0,ifs?.06:.1), decay:ifs?r(.96,.995):r(.94,.985), con:ifs?r(1,1.3):r(1.05,1.5),
   chroma:r(0,.012), blur:r(0,ifs?.5:1), kal:pick(.5,0,Math.floor(r(2,9))),
   cam:r(.5,1), csize:r(.4,1), ckey:pick(.5,0,r(0,.5)), trail:pick(.7,0,r(.3,.9)),
+  ghost:pick(.7,0,r(.35,.75)), gnum:Math.floor(r(1,5)), gsize:r(1.15,1.8), gtime:r(.35,.9),
   ...(S.trailMode===2?{techo:Math.floor(r(2,10)),tgap:r(.04,.2)}:{})
  };
  for(let i=1;i<=3;i++)Object.assign(o,{['c'+i+'s']:r(.35,.85),['c'+i+'r']:r(-2,2),['c'+i+'x']:r(-.7,.7),['c'+i+'y']:r(-.6,.6)});
@@ -486,7 +497,7 @@ function randomize(glide){
  if(!S.lock.mirror)S.mirror=Math.random()<.25?1:0;
  const n=Object.keys(S.lock).length;
  shiftBands();
- const moving=randomMotion(Object.keys(o).filter(k=>k!=='views'&&!S.lock[k]),before);
+ const moving=randomMotion(Object.keys(o).filter(k=>!NOAU.includes(k)&&!S.lock[k]),before);
  // Auto random glides to the new look instead of jumping.
  if(glide){const to={};P.forEach(([k])=>{if(S[k]!==before[k]){to[k]=S[k];S[k]=before[k]}});TW={from:before,to,t0:performance.now(),dur:glide}}
  sync();save();say((glide?'Auto random':'Randomized')+(S.blend!==oldBlend?' · blend: '+$('blend').selectedOptions[0].textContent:'')+(moving?' · '+moving+' moving':'')+(n?' ('+n+' locked kept)':''));
@@ -579,7 +590,7 @@ async function restoreInput(inp,n){
 function applySaved(n){
  const p=mine[n];if(!p)return;
  const keep={res:S.res,look:S.look,lowhz:S.lowhz,hihz:S.hihz,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
- Object.assign(S,{trail:0},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
+ Object.assign(S,{trail:0,ghost:0},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  if(!S.au||typeof S.au!=='object')S.au={};
  for(const k in PH)delete PH[k];
  sync();save();resize();say('Loaded '+n);
@@ -783,11 +794,15 @@ void main(){
 }`;
 const DS=`#version 300 es
 precision highp float;
-uniform sampler2D P,M,Sf,TP;uniform vec2 R;uniform float G,LV,TK,TM,FIN;out vec4 o;
-void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=texture(P,u).rgb;
+uniform sampler2D P,M,Sf,TP;uniform vec2 R;uniform float G,LV,TK,TM,FIN;uniform int GN;uniform vec2 GP[8];out vec4 o;
+vec3 pic(vec2 u){vec3 c=texture(P,u).rgb;
  // Flash guard: where a region is flickering, its average colour is swapped for a slowed-down
  // copy (s.a says how much), so areas can't strobe; detail and steady motion are left alone.
  if(G>.5){vec4 s=texture(Sf,u);c=clamp(c+s.a*(s.rgb-textureLod(M,u,LV).rgb),0.,1.);}
+ return c;}
+void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=pic(u);
+ // Ghost pulse: see-through copies of the picture, scaled up from the centre (x) and faded (y).
+ for(int i=0;i<GN;i++)c=mix(c,pic((u-.5)/GP[i].x+.5),GP[i].y);
  // Motion trails: the last shown frame lingers. Afterglow keeps whichever is brighter, so light
  // leaves streaks; Smear blends the whole frame into the next.
  if(TK>0.){vec3 pv=texture(TP,u).rgb;c=TM>.5?mix(c,pv,TK):max(c,pv*TK);}
@@ -837,7 +852,7 @@ function tex(fmt,w,h,type,ifmt,filter){
  return t;
 }
 let W=0,H=0,ping=[],cur=0;
-let TR=[],trC=0,trOn=0,trailK=0;
+let TR=[],trC=0,trOn=0,trailK=0,GH=[],ghWait=0;
 // Echo style: the last moments, one per layer. n filled, hd newest, ph how far to the next (0-1).
 const EN=12,EC={t:null,f:null,w:0,h:0,n:0,hd:0,ph:0,at:0,N:0,copies:5,gap:.1,p:null,bad:0};
 // The frame sits in the space the panel leaves free, at the chosen shape, centred with black
@@ -1381,6 +1396,7 @@ function frame(now){
   cur=1-cur;
  }
  guardStep(Math.min(.1,Math.max(0,dt/1000)));
+ stepGhost(Math.min(.1,Math.max(0,dt/1000)),E);
  trailK=E.trail;EC.copies=E.techo;EC.gap=E.tgap;present(true);
  if((frame.n=(frame.n||0)+1)%10===0)drawHud();
  if(frame.n%3===0&&tab==='input'&&!$('panel').classList.contains('hide')){$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120)}
@@ -1395,6 +1411,32 @@ function makeTrail(){
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
   return {t,f};
  });TR.w=W;TR.h=H;trOn=0;
+}
+// ---------- ghost pulse ----------
+// Each beat starts one or more copies, one after the other. A copy starts exactly on top of the
+// picture, swells quickly at first, then slows as it fades. GH holds the copies, oldest first:
+// x is the age from 0 to 1, a how strong it starts. ghQ is the rest of the current set.
+const GHMAX=8,ghA=new Float32Array(GHMAX*2);let ghN=0,ghQ=null;
+function stepGhost(dt,E){
+ const T=Math.max(.05,E.gtime),num=Math.max(1,Math.round(E.gnum)),gap=Math.max(.05,T/(num+1));
+ GH.forEach(g=>g.x+=dt/T);GH=GH.filter(g=>g.x<1);
+ if(!(E.ghost>.001)){GH=[];ghQ=null;ghWait=0;ghN=0;return}
+ let go;
+ if(S.ghf===3){ghWait-=dt;go=ghWait<=0;if(go)ghWait=Math.max(.35,T+(num-1)*gap)}
+ else go=BAND[S.ghf|0].hit>0;
+ if(go)ghQ={i:0,w:0};else if(ghQ)ghQ.w-=dt;
+ while(ghQ&&ghQ.w<=0){
+  GH.push({x:0,a:Math.pow(.85,ghQ.i)});ghQ.w+=gap;
+  if(++ghQ.i>=num)ghQ=null;
+ }
+ while(GH.length>GHMAX)GH.shift();
+ ghN=GH.length;
+ GH.forEach((g,i)=>{ghA[i*2]=1+(E.gsize-1)*(1-(1-g.x)*(1-g.x));ghA[i*2+1]=E.ghost*g.a*(1-g.x)});
+}
+// Settings for one display pass: flash guard, trail amount, final colours, ghost copies.
+function dsSet(g,k,fin,gh){
+ gl.uniform1f(dsP.u.G,g);gl.uniform1f(dsP.u.TK,k);gl.uniform1f(dsP.u.FIN,fin);
+ gl.uniform1i(dsP.u.GN,gh?ghN:0);if(gh&&ghN)gl.uniform2fv(dsP.u['GP[0]'],ghA);
 }
 function freeEcho(){if(EC.t){gl.deleteTexture(EC.t);gl.deleteFramebuffer(EC.f);EC.t=EC.f=null}EC.n=0}
 // Echo copies are kept a little smaller than the picture on big screens, to save memory.
@@ -1417,7 +1459,7 @@ function stepEcho(){
  EC.ph%=1;EC.hd=(EC.hd+1)%EN;EC.n=Math.min(EN,EC.n+1);
  gl.bindFramebuffer(gl.FRAMEBUFFER,EC.f);gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,EC.t,0,EC.hd);
  gl.viewport(0,0,EC.w,EC.h);gl.uniform2f(dsP.u.R,EC.w,EC.h);
- gl.uniform1f(dsP.u.G,0);gl.uniform1f(dsP.u.TK,0);gl.uniform1f(dsP.u.FIN,0);
+ dsSet(0,0,0,0);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TR[trC].t);
  gl.drawArrays(gl.TRIANGLES,0,3);
  gl.viewport(0,0,W,H);
@@ -1440,7 +1482,7 @@ function present(step){
    // copies, so here it only needs the live picture.
    const k=trOn&&!echo?Math.pow(tk,Math.min(4,ft/16.7)):0;
    gl.bindFramebuffer(gl.FRAMEBUFFER,TR[1-trC].f);
-   gl.uniform1f(dsP.u.G,g?1:0);gl.uniform1f(dsP.u.TK,k);gl.uniform1f(dsP.u.FIN,0);
+   dsSet(g?1:0,k,0,1);
    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,TR[trC].t);
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ping[cur].t);
    gl.drawArrays(gl.TRIANGLES,0,3);trC=1-trC;trOn=1;
@@ -1451,7 +1493,7 @@ function present(step){
    const u=EC.p.u;gl.useProgram(EC.p.p);gl.uniform1i(u.P,0);gl.uniform1i(u.EA,6);gl.uniform2f(u.R,W,H);
    gl.uniform1f(u.K,Math.max(1e-4,tk));gl.uniform1f(u.N,EC.N);gl.uniform1f(u.PH,EC.ph);gl.uniform1i(u.HD,EC.hd);gl.uniform1i(u.CT,EC.n);
    gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D_ARRAY,EC.t);
-  }else{gl.uniform1f(dsP.u.G,0);gl.uniform1f(dsP.u.TK,0);gl.uniform1f(dsP.u.FIN,1)}
+  }else dsSet(0,0,1,0);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TR[trC].t);
   gl.drawArrays(gl.TRIANGLES,0,3);
   return;
@@ -1459,7 +1501,7 @@ function present(step){
  if(TR.length){TR.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});TR=[];trOn=0}
  if(EC.t)freeEcho();
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- gl.uniform1f(dsP.u.G,g?1:0);gl.uniform1f(dsP.u.TK,0);gl.uniform1f(dsP.u.FIN,1);
+ dsSet(g?1:0,0,1,1);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ping[cur].t);
  gl.drawArrays(gl.TRIANGLES,0,3);
 }
