@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 70</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 71</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -363,7 +363,7 @@ $('g_t').innerHTML=byG('t');
 $('g_a').innerHTML=byG('a');
 $('g_b').innerHTML=byG('b');
 $('g_s').innerHTML=byG('s');
-$('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option><option value="9">Wraparound add (rainbow)</option><option value="10">Liquid (layers push each other)</option><option value="11">Color only (copies tint)</option></select><button type="button" class="au" id="l_blend" aria-pressed="false" aria-label="Lock blend against Randomize">Lock</button></label>`+byG('c');
+$('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option><option value="9">Wraparound add (rainbow)</option><option value="10">Liquid (layers push each other)</option><option value="11">Color only (copies tint)</option><option value="12">Exclusion (soft pastels)</option><option value="13">XOR (digital glitch)</option></select><button type="button" class="au" id="l_blend" aria-pressed="false" aria-label="Lock blend against Randomize">Lock</button></label>`+byG('c');
 [1,2,3].forEach(i=>$('g_c'+i).innerHTML=byG('c'+i));
 $('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button data-p="${n}">${n}</button>`).join('');
 
@@ -513,7 +513,7 @@ function randomize(glide){
  const pick=(p,a,b)=>Math.random()<p?a:b;
  // Blend mode too (unless locked): layer over most often, since it makes the clearest fractals.
  const oldBlend=S.blend;
- if(!S.lock.blend)S.blend=Math.random()<.4?1:[0,2,3,4,5,6,7,8,9,10,11][Math.floor(Math.random()*11)];
+ if(!S.lock.blend)S.blend=Math.random()<.4?1:[0,2,3,4,5,6,7,8,9,10,11,12,13][Math.floor(Math.random()*13)];
  const ifs=S.blend==1;
  const ghAudio=ghostOn()&&S.au.ghost.t==='audio';
  const o={
@@ -803,6 +803,12 @@ vec3 tintBy(vec3 base,vec3 tint){
  if(hi>1.)c=l+(c-l)*(1.-l)/max(hi-l,1e-4);
  return c;
 }
+// Exclusion: bright parts invert what's under them, softly. On its own it settles to flat grey in a
+// loop, so the copy (b) counts for a little less and the colour that's left is turned up.
+vec3 exclude(vec3 a,vec3 b){vec3 c=a+.85*b*(1.-2.*a);return clamp(mix(vec3(lum(c)),c,1.5),0.,1.);}
+// XOR: the two colours as 5-bit numbers, combined bit by bit. At full strength (k=1) every pass
+// would undo the last one and strobe. At half (k=.5) the copy drops one bit per pass, so it settles.
+vec3 bitXor(vec3 a,vec3 b,float k){return vec3(ivec3(clamp(a,0.,1.)*31.99)^ivec3(clamp(b,0.,1.)*31.99*k))/31.;}
 // Liquid: a slow swirling current that brightness l pushes along. glow is the soft brightness of
 // the last frame around a spot, smooth so edges bend instead of tearing.
 float glow(vec2 p){vec2 a=vec2(.1,.04),b=vec2(-.04,.1);return .25*(lum(tap(p+a).rgb)+lum(tap(p-a).rgb)+lum(tap(p+b).rgb)+lum(tap(p-b).rgb));}
@@ -840,7 +846,8 @@ void main(){
   vec2 p=mat2(c,s,-s,c)*(p0-cv.zw)/(Z*cv.x)+S;
   // Liquid pushes each copy by its own brightness and the source's. A copy the size of the frame
   // passes the same spot over and over, so it gets a much smaller push per pass.
-  if(bm==10)p+=mix(.006,.045,clamp(abs(1.-Z*cv.x)*4.,0.,1.))*flow(p,mix(glow(p),lum(cc),m*.6));
+  float shr=clamp(abs(1.-Z*cv.x)*4.,0.,1.);
+  if(bm==10)p+=mix(.006,.045,shr)*flow(p,mix(glow(p),lum(cc),m*.6));
   vec4 t0=tap(p);vec4 v4=vec4(tap(p*(1.+X)).r,t0.g,tap(p*(1.-X)).b,t0.a);
   if(B>0.){float d=B*2./R.y;vec4 bl=tap(p+vec2(d,0))+tap(p-vec2(d,0))+tap(p+vec2(0,d))+tap(p-vec2(0,d));v4=mix(v4,bl*.25,.5);}
   // Back to straight colour for the look and the blend; coverage fades with persistence.
@@ -864,18 +871,22 @@ void main(){
   else if(bm==9)bx=wrapAdd(cb,v);
   else if(bm==10)bx=mix(cb,v,.92);
   else if(bm==11)bx=tintBy(cb,v);
+  else if(bm==12)bx=exclude(cb,v);
+  else if(bm==13)bx=bitXor(cb,v,mix(.5,.7,shr));
   else bx=mix(2.*cb*v,1.-2.*(1.-cb)*(1.-v),step(.5,cb));
   // Blend over what's below; where nothing is below, the copy shows as it is.
   col=mix(col,mix(v,bx,al),cov);al+=cov*(1.-al);
   if(BO>0.){float ln=BO*lc*(1.-clamp((d-fw*1.5)/fw,0.,1.));col=mix(col,vec3(1),ln);al=mix(al,1.,ln);}
  }
- // The part of the source that's on top normally just covers the copies. These three blends work
- // there too: it wraps with them, is tinted by them, or is bent by their brightness.
+ // The part of the source that's on top normally just covers the copies. The blends from 9 up
+ // work there too.
  if(mt>0.){
   vec3 tp=cc,cb=al>1e-3?col/al:vec3(0);
   if(bm==9)tp=mix(cc,wrapAdd(cc,cb),al);
   else if(bm==10)tp=mix(texture(C,cu+.045*flow(q,glow(q))).rgb,cb,.5*al);
   else if(bm==11)tp=mix(cc,tintBy(cc,cb),al);
+  else if(bm==12)tp=mix(cc,exclude(cc,cb),al);
+  else if(bm==13)tp=mix(cc,bitXor(cc,cb,.5),al);
   col=mix(col,tp,mt);al=mix(al,1.,mt);}
  float gw=smoothstep(.05,0.,length(q-PT))*PD;
  col+=hue(vec3(.3,.85,1.),T)*gw;al=max(al,min(1.,gw));
