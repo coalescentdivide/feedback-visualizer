@@ -126,7 +126,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 66</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 67</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -156,7 +156,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
       <button id="srcFile">Audio file…</button>
       <button id="srcMic">Microphone</button>
     </div>
-    <div class="mrow"><div class="meter" aria-hidden="true"><i id="mtrL"></i></div><span class="bd" id="beatDot" title="Lights up on each beat it hears">beat</span><span class="bd" id="bdB" title="Lights up on each bass beat">bass</span><span class="bd" id="bdT" title="Lights up on each treble hit">treble</span></div>
+    <div class="mrow"><div class="meter" aria-hidden="true"><i id="mtrL"></i></div><span class="bd" id="beatDot" title="Lights up on each beat it hears">beat</span><span class="bd" id="bdB" title="Lights up on each bass beat">bass</span><span class="bd" id="bdT" title="Lights up on each treble hit">treble</span><span class="bd" id="bdC" title="Lights up on a hard cut: a sudden stop, drop or comeback">cut</span></div>
     <p class="keys" id="mtrTxt">The bar shows what the picture is hearing right now.</p>
     <label class="sel" id="micRow" hidden>Mic <select id="micSel" aria-label="Which microphone"></select></label>
     <details class="info" id="micNote" hidden><summary>Using a car or Bluetooth?</summary><p class="keys">In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p></details>
@@ -329,6 +329,8 @@ const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}}
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
 // Motion menu settings. Audio-only: s, g. Auto motion only: sp. Every mode: lo, hi.
 const AUX={sp:'Speed',s:'Sensitivity',atk:'Attack (seconds)',g:'Fall time (seconds)',in:'Inertia (seconds)',lo:'Min',hi:'Max'};
+// The time slider reaches further where slow makes sense: Glide's fall and a hard cut's decay.
+const gMax=m=>m===0?15:m===4?8:AUXR.g[1];
 const AUXR={s:[0,4,.01],atk:[0,1,.01],g:[.05,4,.01],in:[0,6,.05],sp:[.5,120,.5]};
 // Defaults for settings added later, so older presets and links fill them in.
 const AUXD={in:.3,atk:.03};
@@ -345,8 +347,8 @@ const slHTML=([k,l,mn,mx,st])=>{
  <div class="seg" id="mt_${k}" role="radiogroup" aria-label="${l} motion">${MT.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <details class="info"><summary>How this works</summary><p class="keys" id="h_${k}"></p><p class="keys" id="ivt_${k}"></p></details>
- <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option><option value="2">Follows treble</option></select>
- <select id="m_${k}" aria-label="How it moves"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="3">Wrap: each beat sweeps it one way, then it jumps back to the start</option><option value="0">Glide: sounds push it up and add together, then it slowly falls</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option></select>
+ <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option><option value="2">Follows treble</option>${k==='ghost'?'<option value="3">Follows hard cuts</option>':''}</select>
+ <select id="m_${k}" aria-label="How it moves"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="3">Wrap: each beat sweeps it one way, then it jumps back to the start</option><option value="0">Glide: sounds push it up and add together, then it slowly falls</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option><option value="4">Hard cut: flicks when the music suddenly stops, drops or slams back in</option></select>
  <div class="row inv"><button type="button" class="au" id="iv_${k}" aria-pressed="false">Invert</button></div></div>
  <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="1">Spin clockwise forever</option><option value="2">Spin counter-clockwise forever</option><option value="0">Bounce between min and max</option></select></div>
  ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div>`:''}</div>`;
@@ -412,20 +414,21 @@ function sync(){
    b.textContent=on?(au?'Audio':'Auto'):'Motion';
    {const iv=$('iv_'+k),inv=!!a.inv;iv.classList.toggle('on',inv);iv.setAttribute('aria-pressed',inv);iv.parentNode.hidden=spin;
     $('ivt_'+k).textContent=!au||spin?'':inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.'}
-   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):j==='in'?!bb:j==='atk'?(!au||bb||a.m===3):(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));if(a[j]==null&&j in AUXD)a[j]=AUXD[j];$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
+   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):j==='in'?!bb:j==='atk'?(!au||bb||a.m===3||a.m===4):(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));if(a[j]==null&&j in AUXD)a[j]=AUXD[j];$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
    $(`z_sp_${k}`).querySelector('span').textContent=spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
    if(spin&&!bb)$('h_'+k).textContent=`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`;
    if(bb){$('h_'+k).textContent=(spin?'Turns':'Sweeps between min and max')+' only while there is sound: the louder, the faster, and it stands still in silence. Every beat flips '+(spin?'which way it turns':'its direction')+' and adds a speed kick that dies away over the Kick fade time. Sensitivity scales how much the sound moves it and how strong a beat must be. Speed is its pace at full volume. Inertia is how long it takes to coast to a stop when the sound stops (0 stops at once).';$(`z_g_${k}`).querySelector('span').textContent='Kick fade (seconds)'}
    else if(au&&a.m===1){$('h_'+k).textContent='Each beat sends it from min up to max, then back down at a steady speed. Attack is how long the trip up takes: keep it short and the peak lands right on the beat; set it to half the pulse time for an even up-and-down. Pulse time is the whole trip. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Pulse time (seconds)'}
    else if(au&&a.m===3){$('h_'+k).textContent='Each beat starts a sweep from min toward max at a steady speed. When it reaches max it jumps straight back to min and waits for the next beat; a beat that comes sooner starts the sweep over. Sweep time is how long the trip takes: about the time between beats gives a steady saw-tooth beat. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Sweep time (seconds)'}
+   else if(au&&a.m===4){$('h_'+k).textContent='Waits for a hard cut: the music suddenly stops, drops to something much quieter, or slams back in. Then it flicks to max at once and dies away to min. Ordinary beats do nothing. Decay time is how long the flick takes to die away. Sensitivity sets how big a cut must be: turn it up to catch smaller ones, down for only the big ones. Follow bass to catch the bass dropping out or coming in while the rest plays on.';$(`z_g_${k}`).querySelector('span').textContent='Decay time (seconds)'}
    else $(`z_g_${k}`).querySelector('span').textContent=AUX.g;
-   $(`q_g_${k}`).max=au&&a.m===0?15:AUXR.g[1];$(`q_g_${k}`).value=a.g;
+   $(`q_g_${k}`).max=au?gMax(a.m):AUXR.g[1];$(`q_g_${k}`).value=a.g;
    // The ghost pulse is its own movement, so its menu only asks what sets it off.
    if(k==='ghost'){
     $('ms_ghost').hidden=$('m_ghost').hidden=$('iv_ghost').parentNode.hidden=true;$('ivt_ghost').textContent='';
     Object.keys(AUX).forEach(j=>$(`z_${j}_ghost`).hidden=j!==(au?'s':'sp'));
     $('z_sp_ghost').querySelector('span').textContent='Speed (pulses per minute)';
-    $('h_ghost').textContent=au?'Each beat in the sound it follows sends out a pulse. Sensitivity sets how strong a beat must be.':'Pulses at a steady speed, with no sound needed.';
+    $('h_ghost').textContent=au?a.f===3?'Pulses when the music suddenly stops, drops to something much quieter, or slams back in. Ordinary beats do nothing. Sensitivity sets how big a cut must be.':'Each beat in the sound it follows sends out a pulse. Sensitivity sets how strong a beat must be.':'Pulses at a steady speed, with no sound needed.';
    }
   }else b.textContent='Motion';
  });
@@ -455,8 +458,8 @@ P.forEach(([k,,mn,mx,st])=>{
   else{const el=$('r_'+k);el.value=S[k];$('v_'+k).textContent=fmt(S[k],st)}
   sync();save();
  };
- $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;save()};
- $('m_'+k).onchange=e=>{const a=S.au[k];a.m=+e.target.value;if(a.m)a.g=Math.min(a.g,AUXR.g[1]);else if(a.g===1.2)a.g=3;delete PH[k];sync();save()};
+ $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;if(PH[k])PH[k].cut=null;GH0.cut=null;sync();save()};
+ $('m_'+k).onchange=e=>{const a=S.au[k];a.m=+e.target.value;a.g=Math.min(a.g,gMax(a.m));if(!a.m&&a.g===1.2)a.g=3;delete PH[k];sync();save()};
  $('y_'+k).onchange=e=>{S.au[k].y=+e.target.value;delete PH[k];sync();save()};
  // Switching type carries on from where the slider is now, so nothing jumps.
  const setT=t=>{const a=S.au[k],old=PH[k];if(a.t!=='audio')a.at=a.t;a.t=t;if(t!=='audio')a.at=t;PH[k]={x:old?old.x:0,v:0};sync();save()};
@@ -1060,6 +1063,57 @@ function beat(d,e,now,all){if(!all)d.e=e;
  else if(r<1.15)d.armed=1;
  d.avg+=(e-d.avg)*(e>d.avg?.03:.08);
 }
+// Hard cuts: the music suddenly stops, drops to something much quieter, or slams back in. Ordinary
+// beats don't count, because the gaps between them are normal for the song. For each of three
+// depths (dB under the song's usual loud level) this remembers the longest gap of the last 8
+// seconds; a gap that outlasts it is a cut. So a dense song's stop shows in about a tenth of a
+// second, while a sparse beat has to miss its next hit first. Everything is relative, so the volume
+// doesn't matter. Each band gives a strength q (1 = a clear cut) and now, the number of the cut it
+// belongs to (fresh is when the last new section came in, whose rhythm has to be learned before
+// small dips count), so every slider can compare q with its own sensitivity and still fire once per cut.
+// Per depth: dB, shortest gap that counts, highest strength it can reach, how sharp the fall must be.
+const CUTD=[[8,.2,1.5,5],[14,.11,3,8],[22,.07,6,10]];
+const newCut=(rel,k)=>({rel,k,env:0,ring:new Float32Array(32).fill(-99),b:0,bt:0,t:0,live:0,q:0,now:0,id:0,up:-9,fresh:-9,back:null,g:CUTD.map(()=>({on:0,t:0,q:0,ref:0,hard:0,rep:-99,h:[]}))});
+// Same order as BAND: loudness, bass, treble. Bass comes and goes more, so it must be clearer.
+const CUT=[newCut(.035,1),newCut(.06,.65),newCut(.035,.65)];
+function cutStep(c,e,dt){
+ c.t+=dt;c.env=Math.max(e,c.env*Math.exp(-dt/c.rel));let q=0;
+ const L=20*Math.log10(c.env+1e-5),r=c.ring;
+ // The loudest moment of each tenth of a second, for the last 3 seconds. R, the usual loud level,
+ // is the third highest, so one stray bang doesn't count.
+ if((c.bt+=dt)>=.1){c.bt%=.1;c.b=(c.b+1)%32;r[c.b]=-99}
+ r[c.b]=Math.max(r[c.b],L);
+ let a=-99,b=-99,R=-99,mx=-99,near=-99;
+ for(let i=0;i<32;i++){const v=r[(c.b-i+32)%32];if(v>a){R=b;b=a;a=v}else if(v>b){R=b;b=v}else if(v>R)R=v;if(i>1&&i<23&&v>mx)mx=v;if(i<4&&v>near)near=v}
+ c.live=R>-52?c.live+dt:0;
+ if(c.live>0)CUTD.forEach(([d,min,top,hd],i)=>{
+  const g=c.g[i];
+  if(!g.on){if(L<R-d){g.on=1;g.t=0;g.q=0;g.ref=R;g.hard=c.t-c.fresh>(i?0:3.5)&&c.live>3.5&&near>R-hd;if(!i)c.gid=++c.id}}
+  else if(L<R-d){
+   g.t+=dt;let long=0;for(const x of g.h)if(c.t-x[0]<8&&x[1]>long)long=x[1];
+   if(g.hard)g.q=Math.max(g.q,Math.min(top,1+3.5*(g.t/(1.25*long+min)-1)));
+   if(g.q>q){q=g.q;c.now=c.gid}
+  }else{
+   // The gap is over. After real silence the song starts afresh. One that counted as a cut only becomes normal for the song if it repeats.
+   g.on=0;g.h=g.h.filter(x=>c.t-x[0]<8);if(i===2&&g.t>1.5)c.live=0;
+   if(g.q<1||c.t-g.rep<4.5)g.h.push([c.t,g.t]);
+   if(g.q>=1)g.rep=c.t;
+   if(!c.back||c.back.t<c.t-.15)c.back={t:c.t,q:0,ref:g.ref};
+   c.back.q=Math.max(c.back.q,g.q);
+  }
+ });else c.g.forEach(g=>g.on=0);
+ // Coming back after a cut, or jumping well past anything in the last two seconds.
+ let up=c.back&&c.t-c.back.t<.15&&L>c.back.ref-6?c.back.q:0;
+ if(c.t>1&&L>-45)up=Math.max(up,Math.min(6,(L-Math.max(mx,-70)-3)/3));
+ if(up>q){if(c.t-c.up>.3)c.uid=++c.id;c.up=c.t;if(up>=1)c.fresh=c.t;q=up;c.now=c.uid}
+ c.q=q*c.k;
+}
+// Has a new cut come that is strong enough? st remembers the last one it answered.
+function cutHit(st,c,sens){
+ if(st.cut==null)st.cut=c.now;
+ if(c.now===st.cut||c.q<Math.pow(Math.max(.05,sens),-1.3))return false;
+ st.cut=c.now;return true;
+}
 function ctx(){
  // Latency hack 2: ask for the smallest output buffer the hardware allows.
  if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});
@@ -1195,9 +1249,11 @@ function readWave(now){
  for(let i=0;i<N;i++){const v=wbuf[i];s+=v*v;h+=hbuf[i]*hbuf[i]}
  for(let i=0;i<LN;i++)b+=lbuf[i]*lbuf[i];
  const rms=Math.min(1,Math.sqrt(s/N)*3),bb=Math.min(1,Math.sqrt(b/LN)*5),tb=Math.min(1,Math.sqrt(h/N)*TK);
+ const wn=performance.now(),wdt=Math.min(.1,Math.max(0,(wn-(readWave.t0||wn))/1000));readWave.t0=wn;
+ cutStep(CUT[0],Math.sqrt(s/N),wdt);cutStep(CUT[1],Math.sqrt(b/LN)*1.67,wdt);cutStep(CUT[2],Math.sqrt(h/N)*4,wdt);
+ if(cutHit(readWave,CUT[0],1))readWave.fC=wn;
  // Instant attack, slower release: reacting never waits, only the fall-off is smoothed.
  // Release is timed in seconds, not frames, so a slow phone fades just as fast as a quick one.
- const wn=performance.now(),wdt=Math.min(.1,Math.max(0,(wn-(readWave.t0||wn))/1000));readWave.t0=wn;
  const kl=Math.exp(-wdt/.13),kb=Math.exp(-wdt/.1);
  level=rms>level?rms:level*kl+rms*(1-kl);
  bass=bb>bass?bb:bass*kb+bb*(1-kb);
@@ -1317,6 +1373,7 @@ $('vidIn').onchange=async e=>{
 // Each reactive slider has its own little physics state, so it never snaps:
 //  Momentum: beats add velocity; the slider coasts, friction slows it, and it drifts home.
 //  Glide: a level meter's peak marker (see peakStep).
+//  Hard cut: a flick when the music suddenly stops, drops or slams back in (see cutStep).
 const PH={};
 // Glide works like the peak marker on a level meter. Each new sound pushes the peak up by its own
 // height, as a share of the room left above it: from rest a sound takes it to that sound's level,
@@ -1372,6 +1429,11 @@ function effective(dt){
    const hit=BAND[a.f|0].hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1);
    if(hit>thr){st.x=0;st.up=1}
    if(st.up){st.x+=dt/T;if(st.x>=1){st.x=0;st.up=0}}
+  }else if(a.m===4){
+   // Hard cut: a sudden stop, drop or comeback flicks it to max at once; it falls away fast at
+   // first, then eases into min over the decay time.
+   if(cutHit(st,CUT[a.f|0],a.s))st.age=0;
+   st.x=st.age<T?Math.pow(1-st.age/T,2):0;st.age=(st.age??1e9)+dt;
   }else if(a.m){
    // Pulse: a beat sends it from where it rests (min) up to max in the attack time, then back
    // down at a steady speed; the whole trip takes the pulse time. A new beat turns it back up.
@@ -1439,7 +1501,7 @@ function frame(now){
  stepGhost(Math.min(.1,Math.max(0,dt/1000)),E);
  trailK=E.trail;present(true);
  if((frame.n=(frame.n||0)+1)%10===0)drawHud();
- if(frame.n%3===0&&tab==='input'&&!$('panel').classList.contains('hide')){$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120)}
+ if(frame.n%3===0&&tab==='input'&&!$('panel').classList.contains('hide')){$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120);$('bdC').classList.toggle('on',tn-(readWave.fC||-999)<350)}
 }
 // Motion trails live in their own pair of buffers (TR, declared up top), made only once trails are on.
 function makeTrail(){
@@ -1456,7 +1518,7 @@ function makeTrail(){
 // Each beat starts one or more copies, one after the other. A copy starts exactly on top of the
 // picture, swells quickly at first, then slows as it fades. GH holds the copies, oldest first:
 // x is the age from 0 to 1, a how strong it starts. ghQ is the rest of the current set.
-const GHMAX=8,ghA=new Float32Array(GHMAX*2);let ghN=0,ghQ=null;
+const GHMAX=8,GH0={},ghA=new Float32Array(GHMAX*2);let ghN=0,ghQ=null;
 function stepGhost(dt,E){
  const T=Math.max(.05,E.gtime),num=Math.max(1,Math.round(E.gnum)),gap=Math.max(.05,T/(num+1));
  GH.forEach(g=>g.x+=dt/T);GH=GH.filter(g=>g.x<1);
@@ -1464,7 +1526,7 @@ function stepGhost(dt,E){
  if(!ghostOn()){GH=[];ghQ=null;ghWait=0;ghN=0;return}
  let go;
  if(a.t!=='audio'){const every=60/Math.max(.5,a.sp);ghWait=Math.min(ghWait,every)-dt;go=ghWait<=0;if(go)ghWait+=every}
- else{ghWait=0;go=BAND[a.f|0].hit>1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1)}
+ else{ghWait=0;go=a.f===3?cutHit(GH0,CUT[0],a.s):BAND[a.f|0].hit>1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1)}
  if(go)ghQ={i:0,w:0};else if(ghQ)ghQ.w-=dt;
  while(ghQ&&ghQ.w<=0){
   GH.push({x:0,a:Math.pow(.85,ghQ.i)});ghQ.w+=gap;
