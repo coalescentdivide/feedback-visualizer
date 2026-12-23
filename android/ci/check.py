@@ -76,6 +76,14 @@ def check(what, ok, detail=""):
         shot(f"failed-{len(failures)}")
 
 
+def closed_with_play_services():
+    """WebView before version 116 keeps a font from Google Play services open, and Android closes every
+    app that does so when Play services restarts, which it does soon after a virtual phone starts.
+    Real phones update their WebView. Seen on the Android 13 (WebView 109) and 14 (113) images."""
+    return re.search(r"am_kill *: \[\d+,\d+," + re.escape(APP) + r",.*depends on provider com\.google\.android\.gms/",
+                     adb("logcat", "-b", "events", "-d")) is not None
+
+
 def why_it_stopped():
     """What Android wrote down about an app that closed or went to the back."""
     print("process now:", adb("shell", "pidof", APP).strip() or "none", *re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window")))
@@ -269,18 +277,23 @@ for attempt in 1, 2:
 
 # The version people install: same code, no debugging port. It must keep what was saved and hear sound.
 subprocess.run(["adb", "install", "-r", release_apk], check=True, capture_output=True)
-adb("logcat", "-c")
-tone(True)
-open_app()
-time.sleep(12)
-pid = adb("shell", "pidof", APP).strip()
-log = adb("logcat", "-d", "-s", "FeedbackAudio:I", "FeedbackPage:I", "AndroidRuntime:E")
+for attempt in 1, 2:
+    adb("logcat", "-c")
+    tone(True)
+    open_app()
+    time.sleep(12)
+    pid = adb("shell", "pidof", APP).strip()
+    log = adb("logcat", "-d", "-s", "FeedbackAudio:I", "FeedbackPage:I", "AndroidRuntime:E")
+    # It must still be there after a while: on screen, never restarted, with the camera open.
+    time.sleep(45)
+    now = adb("shell", "pidof", APP).strip()
+    if (pid and now == pid) or attempt == 2 or not closed_with_play_services():
+        break
+    print("Play services restarted and took the app with it: once more", flush=True)
 print(log[-1500:])
 check("the release build hears it too", "state=HEARING" in log and "FATAL" not in log)
-# It must still be there after a while: on screen, never restarted, with the camera open.
-time.sleep(45)
 focus = " ".join(re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window")))
-check("the release build stays open", (now := adb("shell", "pidof", APP).strip()) == pid and APP in focus, f"process {pid}, now {now}, {focus}")
+check("the release build stays open", pid != "" and now == pid and APP in focus, f"process {pid}, now {now}, {focus}")
 camera = adb("shell", "dumpsys", "media.camera")
 check("the release build has the camera open", re.search(r"Client Package Name: " + re.escape(APP), camera) is not None)
 photo_in_log(page, "release")
@@ -291,23 +304,28 @@ if failures:
 # virtual phone down when surfaces change size quickly.
 if "swangle" in "".join(sys.argv[4:]):
     subprocess.run(["adb", "install", "-r", debug_apk], check=True, capture_output=True)
-    open_app()
-    page = Page()
-    page.wait("camBtn.classList.contains('on')", 40)
-    adb("logcat", "-c")
-    try:
-        for n in range(8):
-            print("menu", n + 1, flush=True)
-            page.run("toggle.click()")
-            time.sleep(.3)
-            page.run("toggle.click();document.querySelectorAll('#modes button')[%d].click()" % n)
-            time.sleep(.2)
-            page.run("document.querySelector('#tiles button:last-child').click()" if n in (1, 3, 4) else "0")
-            time.sleep(.3)
-        stayed = page.wait("camBtn.classList.contains('on')", 5)
-    except websocket.WebSocketException as e:
-        stayed = False
-        print(e)
+    for attempt in 1, 2:
+        adb("logcat", "-c")
+        open_app()
+        page = Page()
+        try:
+            page.wait("camBtn.classList.contains('on')", 40)
+            for n in range(8):
+                print("menu", n + 1, flush=True)
+                page.run("toggle.click()")
+                time.sleep(.3)
+                page.run("toggle.click();document.querySelectorAll('#modes button')[%d].click()" % n)
+                time.sleep(.2)
+                page.run("document.querySelector('#tiles button:last-child').click()" if n in (1, 3, 4) else "0")
+                time.sleep(.3)
+            stayed = page.wait("camBtn.classList.contains('on')", 5)
+        except websocket.WebSocketException as e:
+            stayed = False
+            print(e)
+            time.sleep(2)
+        if stayed or not closed_with_play_services():
+            break
+        print("Play services restarted and took the app with it: once more", flush=True)
     check("menus opened and closed in a hurry", stayed)
 
 if failures:
