@@ -75,8 +75,16 @@ select{max-width:100%}
 #panel:not(.hide)~#dock #toggle svg{transform:rotate(90deg)}
 @media(max-width:600px){#toggle svg{transform:none}#panel:not(.hide)~#dock #toggle svg{transform:rotate(180deg)}}
 #dockL svg circle{fill:currentColor;stroke:none}
+/* Gallery: shows the latest capture, like the corner button in a camera app */
+#galQuick{position:relative;overflow:hidden}
+#galQuick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#galQuick img[hidden],#galQuick.pic svg{display:none}
+#dockL #galQuick.pic{border:2px solid #fff;background:#000}
 #dockL button.on{background:var(--acc);color:#1a0f1f}
 #dock svg,#dockL svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Randomize: a smaller button above the settings arrow */
+#dock #dieBtn{position:absolute;right:4px;bottom:calc(100% + 10px);width:40px;height:40px;min-height:0}
+#dock #dieBtn svg{width:28px;height:28px;fill:#1a0f1f;stroke:none}
 #panel:not(.hide)~#dock{right:332px}
 #capture{position:fixed;z-index:2;left:50%;bottom:3px;transition:left .2s,bottom .2s;width:66px;height:66px;margin-left:-33px}
 #panel:not(.hide)~#capture{left:calc((100% - 320px)/2)}
@@ -111,14 +119,19 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 #viewer{position:fixed;inset:0;z-index:6;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
 #viewer[hidden]{display:none}
 #vMedia{display:flex;justify-content:center;max-width:100%}
-#vMedia img,#vMedia video{display:block;max-width:100%;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);object-fit:contain;border-radius:6px}
+#vMedia img,#vMedia video{display:block;max-width:100%;max-height:calc(100vh - 145px);max-height:calc(100dvh - 145px);object-fit:contain;border-radius:6px}
 #viewer .row{justify-content:center}
+#viewer{touch-action:pan-y pinch-zoom}
+#vPos{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+/* Swipe on a touchscreen; arrows where there's a mouse */
+.vnav{display:none}
+@media(hover:hover) and (pointer:fine){.vnav:not([hidden]){position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--panel)}#vPrev{left:16px}#vNext{right:16px}.vnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}}
 #flash{position:fixed;pointer-events:none;background:#fff;opacity:0;z-index:3;transition:opacity .35s}
 #flash.on{opacity:.8;transition:none}
 .keys{font-size:12px;color:var(--dim);margin-top:14px}
 @media(max-width:600px){#panel{width:100%;top:auto;height:55vh;border-left:0;border-top:1px solid var(--line)}#panel.hide{transform:translateY(100%)}#panel:not(.hide)~#dock,#panel:not(.hide)~#dockL{bottom:calc(55vh + 8px)}#panel:not(.hide)~#dock{right:12px}#panel:not(.hide)~#capture{left:50%;bottom:calc(55vh - 1px)}}
 /* Very narrow screens (zoomed display or large page zoom): smaller round buttons so nothing overlaps */
-@media(max-width:360px){#dock button,#dockL button{width:42px;height:42px}#dock,#dockL{gap:6px}#capture{width:56px;height:56px;margin-left:-28px}#recBtn{width:38px;height:38px;margin-top:-19px;right:calc(100% + 10px)}}
+@media(max-width:360px){#dock button,#dockL button{width:42px;height:42px}#dock #dieBtn{right:3px;width:36px;height:36px}#dock #dieBtn svg{width:25px;height:25px}#dock,#dockL{gap:6px}#capture{width:56px;height:56px;margin-left:-28px}#recBtn{width:38px;height:38px;margin-top:-19px;right:calc(100% + 10px)}}
 @media(max-width:250px){#dock #flipQuick{display:none}}
 </style>
 </head>
@@ -126,7 +139,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 71</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 72</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -213,11 +226,12 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <div id="hud"></div>
 <div id="pauseTag" hidden>❚❚ Paused · tap to resume</div>
 <div id="dock">
+  <button id="dieBtn" aria-label="Randomize" title="Randomize"><svg viewBox="0 0 24 24"><g transform="matrix(9.53 -5.5 9.53 5.5 2.47 6.5)"><rect x=".03" y=".03" width=".94" height=".94" rx=".14" fill="#fff"/><circle cx=".5" cy=".5" r=".14"/></g><g transform="matrix(9.53 5.5 0 11 2.47 6.5)"><rect x=".03" y=".03" width=".94" height=".94" rx=".14" fill="#cdbfd6"/><circle cx=".28" cy=".28" r=".14"/><circle cx=".72" cy=".72" r=".14"/></g><g transform="matrix(9.53 -5.5 0 11 12 12)"><rect x=".03" y=".03" width=".94" height=".94" rx=".14" fill="#9b8aa8"/><circle cx=".25" cy=".25" r=".14"/><circle cx=".5" cy=".5" r=".14"/><circle cx=".75" cy=".75" r=".14"/></g></svg></button>
   <button id="flipQuick" aria-label="Switch front and back camera" title="Front/back camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><path d="M15.5 12.5a3.5 3.5 0 0 0-6.2-2.2M8.5 14.5a3.5 3.5 0 0 0 6.2 2.2"/><path d="M9.3 8.3v2h2M14.7 18.7v-2h-2"/></svg></button>
   <button id="toggle" aria-label="Hide settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" stroke-width="2.4"/></svg></button>
 </div>
 <div id="dockL">
-  <button id="dieBtn" aria-label="Randomize" title="Randomize"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.3" cy="8.3" r="1.5"/><circle cx="15.7" cy="8.3" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8.3" cy="15.7" r="1.5"/><circle cx="15.7" cy="15.7" r="1.5"/></svg></button>
+  <button id="galQuick" aria-label="Open the gallery" title="Gallery"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.6" cy="9.4" r="1.6"/><path d="M4 17l4.8-4.3 3.2 2.8 3.6-3.9 4.6 4.6"/></svg><img alt="" hidden></button>
 </div>
 <div id="capture">
   <button id="shutter" aria-label="Take a picture" title="Take a picture"></button>
@@ -226,7 +240,10 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 </div>
 <div id="viewer" hidden role="dialog" aria-label="Capture">
   <div id="vMedia"></div>
-  <div class="row"><button id="vSave">Save</button><button id="vDel">Delete</button><button id="vClose">Close</button></div>
+  <div id="vPos"></div>
+  <button id="vPrev" class="vnav" aria-label="Newer capture"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button id="vNext" class="vnav" aria-label="Older capture"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <div class="row"><button id="vAll">See all</button><button id="vSave">Save</button><button id="vDel">Delete</button><button id="vClose">Close</button></div>
 </div>
 <div id="flash"></div>
 <script>
@@ -1662,6 +1679,8 @@ function renderGal(){
   :'Nothing yet. The white button takes a picture and the red one records a clip; both land here.';
  $('gal').innerHTML=GAL.map(g=>`<button type="button" data-id="${g.id}" aria-label="${g.type.startsWith('video')?'Clip':'Picture'} ${g.name}"><img src="${g.thumb}" alt="">${g.type.startsWith('video')?`<span class="dur">▶ ${mmss(g.dur||0)}</span>`:''}</button>`).join('');
  $('galAll').hidden=$('galClear').hidden=!GAL.length;
+ const qi=$('galQuick').querySelector('img');qi.hidden=!GAL.length;$('galQuick').classList.toggle('pic',!!GAL.length);
+ if(GAL.length)qi.src=GAL[0].thumb;else qi.removeAttribute('src');
  $('galAll').textContent=IOS?'Save all to Photos':'Download all';
  $('autoDl').textContent='Also download each capture: '+(autoDl?'on':'off');$('autoDl').classList.toggle('on',autoDl);$('autoDl').setAttribute('aria-pressed',autoDl);
  $('galNote').textContent=(IOS?'iPhone and iPad browsers can\'t put files in Photos on their own. Save opens the share sheet: choose Save Image or Save Video. Downloads go to the Files app instead.':'Downloads go to your Downloads folder.')
@@ -1679,13 +1698,36 @@ async function saveOut(list){
 }
 let viewing=null,vURL=null;
 function openView(id){
- const g=GAL.find(x=>x.id===id);if(!g)return;viewing=g;vURL=URL.createObjectURL(g.blob);
+ const i=GAL.findIndex(x=>x.id===id),g=GAL[i];if(!g)return;
+ if(vURL)URL.revokeObjectURL(vURL);
+ viewing=g;vURL=URL.createObjectURL(g.blob);
+ $('vPos').textContent=`${i+1} of ${GAL.length}`;$('vPrev').hidden=i===0;$('vNext').hidden=i===GAL.length-1;
+ $('vAll').hidden=tab==='gallery'&&!$('panel').classList.contains('hide');
  const m=$('vMedia');m.textContent='';
  const el=document.createElement(g.type.startsWith('video')?'video':'img');el.src=vURL;
  if(el.tagName==='VIDEO'){el.controls=true;el.playsInline=true;el.loop=true;el.autoplay=true}else el.alt='Captured picture';
  m.appendChild(el);$('vSave').textContent=IOS?'Save to Photos':'Download';$('viewer').hidden=false;
 }
 function closeView(){$('viewer').hidden=true;$('vMedia').textContent='';if(vURL)URL.revokeObjectURL(vURL);vURL=null;viewing=null}
+// Newest first, like the grid: 1 steps to an older capture, -1 to a newer one.
+function stepView(d){const g=GAL[GAL.indexOf(viewing)+d];if(viewing&&g)openView(g.id)}
+function openGallery(){
+ closeView();showTab('gallery');if($('panel').classList.contains('hide'))$('toggle').click();
+ $('panel').scrollTop=$('t_gallery').offsetTop-$('tabs').offsetHeight;
+}
+// The corner button opens the latest capture; swipe (or use the arrows) for older ones.
+$('galQuick').onclick=()=>{if(GAL.length)openView(GAL[0].id);else openGallery()};
+$('vAll').onclick=openGallery;$('vPrev').onclick=()=>stepView(-1);$('vNext').onclick=()=>stepView(1);
+let swipe=null;
+$('viewer').addEventListener('touchstart',e=>{
+ const t=e.touches[0],m=$('vMedia').firstChild,r=m&&m.tagName==='VIDEO'?m.getBoundingClientRect():null;
+ // Not while zoomed in or pinching, and not on a clip's own controls along its bottom edge.
+ swipe=e.touches.length>1||(window.visualViewport&&visualViewport.scale>1.05)||(r&&t.clientY>r.bottom-70&&t.clientY<r.bottom)?null:{x:t.clientX,y:t.clientY};
+},{passive:true});
+$('viewer').addEventListener('touchend',e=>{
+ if(!swipe)return;const t=e.changedTouches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y;swipe=null;
+ if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy))stepView(dx<0?1:-1);
+},{passive:true});
 $('gal').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openView(+b.dataset.id)});
 $('vClose').onclick=closeView;
 $('vSave').onclick=()=>{if(viewing)saveOut([viewing])};
@@ -1697,7 +1739,12 @@ $('galClear').onclick=async()=>{
  clearArm=0;GAL=[];await idb('readwrite',st=>st.clear());$('galClear').textContent='Delete all';renderGal();say('Gallery emptied');
 };
 $('autoDl').onclick=()=>{autoDl=!autoDl;try{localStorage.setItem('fbviz-autodl',autoDl?'1':'0')}catch(e){}renderGal()};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('viewer').hidden)closeView()});
+addEventListener('keydown',e=>{
+ if($('viewer').hidden)return;
+ if(e.key==='Escape')closeView();
+ else if(e.key==='ArrowRight'&&e.target.tagName!=='VIDEO')stepView(1);
+ else if(e.key==='ArrowLeft'&&e.target.tagName!=='VIDEO')stepView(-1);
+});
 (async()=>{
  db=await idbOpen();
  if(db){const all=await idb('readonly',st=>st.getAll());if(Array.isArray(all)){dbOk=true;GAL=all.sort((a,b)=>b.id-a.id)}else db=null}
