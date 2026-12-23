@@ -2,153 +2,225 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>Feedback loop visualizer</title>
-<meta name="claude:search" content="A full-screen video feedback visualizer driven only by a camera or video file that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from the microphone, a video's soundtrack or an audio file. Up to three virtual camera copies, each with its own scale, angle and position, recurse the image into endless fractal spirals and trees. Any slider can be made audio reactive with its own sensitivity and range. A tabbed side panel holds built-in and saved presets, sources, motion, copies, look and timing settings, plus a live latency readout.">
+<meta name="claude:search" content="A full-screen video feedback visualizer driven only by a camera or video file that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from the microphone, a video's soundtrack or an audio file. Up to three virtual camera copies, each with its own scale, angle and position, recurse the image into endless fractal spirals and trees. Any slider can be made audio reactive with its own sensitivity and range. Laid out like a phone camera app: a strip of modes rolls up their controls, each with a dial, over a shutter that takes pictures and clips. A settings sheet holds everything else.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#120a16;--panel:rgba(26,15,31,.86);--ink:#f6eef8;--dim:#b9a7c4;--acc:#ff8fa3;--line:rgba(255,255,255,.12)}
+:root{color-scheme:dark;--bg:#000;--sheet:#1b1a1d;--tile:#312f34;--ink:#f2eff4;--dim:#b8b3bd;--acc:#ffb1c1;--on:#4a0f20;--line:rgba(255,255,255,.12);--deck:calc(200px + env(safe-area-inset-bottom));--ease:cubic-bezier(.2,0,0,1)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
-canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:crosshair}
-#hud{position:fixed;left:54px;top:max(10px,env(safe-area-inset-top));max-width:calc(100vw - 66px);font:13px/1.4 "Space Grotesk",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;z-index:1}
-#hud[hidden]{display:none}
-@media(min-width:601px){#panel:not(.hide)~#hud{max-width:calc(100vw - 356px)}}
-#panel{position:fixed;right:0;top:0;bottom:0;width:320px;background:var(--panel);backdrop-filter:blur(10px);border-left:1px solid var(--line);overflow-y:auto;padding:16px 16px 24px;transition:transform .2s}
-#panel.hide{transform:translateX(100%)}
-h1{font-size:22px;line-height:1.1;margin:0 0 4px;font-weight:700}
-p.sub{margin:0 0 12px;color:var(--dim);font-size:13px}
-h2{font-size:13px;font-weight:500;color:var(--dim);margin:16px 0 6px}
-.row{display:flex;flex-wrap:wrap;gap:6px}
-button,select{font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-height:38px;cursor:pointer}
-button:hover{background:rgba(255,255,255,.14)}
-button.on{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-label.s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;font-size:13px;margin:6px 0}
-label.s span:last-of-type{color:var(--dim);font-variant-numeric:tabular-nums}
-input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:22px;margin:0}
-details.g{border-top:1px solid var(--line)}
-details.g>summary{cursor:pointer;font-weight:500;font-size:15px;padding:12px 0;list-style:none;display:flex;justify-content:space-between}
-details>summary::-webkit-details-marker{display:none}
-details.g>summary::after{content:'+';color:var(--dim)}details.g[open]>summary::after{content:'\2013'}
-details.sub{margin:6px 0 6px 4px;border-left:2px solid var(--line);padding-left:10px}
-details.sub>summary{cursor:pointer;font-size:14px;color:var(--dim);padding:8px 0}
-.sl{margin:6px 0 10px}
-.top{display:flex;align-items:center;gap:8px;font-size:13px}
-.top span:first-child{flex:1}
-.val{color:var(--dim);font-variant-numeric:tabular-nums}
-button.au{min-height:30px;padding:3px 9px;font-size:12px}
-div.row.inv{align-items:center;gap:8px;margin:2px 0 4px}div.row.inv .keys{margin:0}
-button.au.exp{padding:3px 6px;display:inline-grid;place-items:center}button.au.exp[hidden]{display:none}
-button.au.exp svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
-button.au.exp.open svg{transform:rotate(180deg)}
-details.info{margin:6px 0}details.info.sub{margin:2px 0 4px}details.info[hidden]{display:none}.row.inv[hidden]{display:none}details.info summary{font-size:12px;color:var(--dim);cursor:pointer;padding:4px 0;list-style:none}
-details.info summary::-webkit-details-marker{display:none}details.info summary::before{content:'ⓘ ';}details.info[open] summary{color:var(--fg,#fff)}
-.rw{touch-action:pan-y;padding:5px 0}
-input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0;display:block}
-.aux{margin:2px 0 6px 4px;padding-left:10px;border-left:2px solid var(--acc)}
-.aux .top{font-size:12px;color:var(--dim)}
-.aux select,label.sel select{min-height:34px;font-size:13px;padding:4px 8px;margin:4px 0}
-label.sel{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0 6px}
-@media(pointer:coarse){input[type=range]{pointer-events:none}}
-nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0 10px;position:sticky;top:-16px;z-index:1;background:#1a0f1f;padding:8px 0}
-nav.tabs button,.seg button{padding:8px 4px;font-size:13px}
-nav.tabs button[aria-selected=true],.seg button[aria-selected=true]{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
-.seg{display:flex;gap:4px;margin:12px 0 4px}.seg button{flex:1}
-.seg[hidden]{display:none}.seg.sub{margin:6px 0 2px}.seg.sub button{padding:5px 4px;font-size:12px;min-height:32px}
-.pane h2:first-child{margin-top:4px}
-input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;flex:1}
-.pr{display:flex;gap:6px;align-items:center;margin:6px 0}
-.pr .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pr button:not(.nm){font-size:12px;padding:6px 9px;min-height:36px}
-.empty{font-size:13px;color:var(--dim)}
-select{max-width:100%}
-.top{flex-wrap:wrap}
-#status{font-size:13px;color:var(--acc);min-height:1.4em;margin-top:8px}
-#dock{position:fixed;right:12px;bottom:12px;z-index:2;display:flex;gap:8px}
-#dockL{position:fixed;left:12px;bottom:12px;z-index:2;display:flex;gap:8px}
-#panel:not(.hide)~#dockL{bottom:12px}
-#dock button,#dockL button{width:48px;height:48px;padding:0;display:grid;place-items:center;background:var(--panel);border-radius:50%}
-/* Settings arrow points the way the panel will move: down/up on phones, right/left on wider screens */
-#toggle svg{transition:transform .2s;transform:rotate(-90deg)}
-#panel:not(.hide)~#dock #toggle svg{transform:rotate(90deg)}
-@media(max-width:600px){#toggle svg{transform:none}#panel:not(.hide)~#dock #toggle svg{transform:rotate(180deg)}}
-#dockL svg circle{fill:currentColor;stroke:none}
-/* Gallery: shows the latest capture, like the corner button in a camera app */
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 "Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;object-fit:contain;touch-action:none;cursor:crosshair}
+canvas.round{border-radius:22px}
+[hidden]{display:none!important}
+button,select{font:inherit;font-size:14px;font-weight:500;color:var(--ink);background:var(--tile);border:0;border-radius:20px;padding:8px 14px;min-height:40px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+select{border-radius:12px;font-weight:400;max-width:100%}
+@media(hover:hover){button:hover{filter:brightness(1.15)}}
+button:disabled{opacity:.4;cursor:default}
+button.on{background:var(--acc);color:var(--on)}
+button:focus-visible,select:focus-visible,input:focus-visible,#ruler:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+/* ---- over the picture: numbers, messages, dice, and the strips that roll up ---- */
+#safe{position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden}
+#hud{position:fixed;left:16px;top:calc(env(safe-area-inset-top) + 14px);max-width:calc(100vw - 32px);font-size:12px;line-height:1.45;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;z-index:1}
+#tags{position:fixed;z-index:4;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);padding:0 20px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#hud:not([hidden])~#tags{top:calc(env(safe-area-inset-top) + 112px)}
+#tags>*{background:rgba(20,18,22,.72);backdrop-filter:blur(12px);color:#fff;font-size:13px;line-height:1.35;font-weight:500;padding:7px 14px;border-radius:18px;max-width:420px;text-align:center}
+#recTime{background:#d9202f;font-variant-numeric:tabular-nums}
+#rise{position:fixed;left:0;right:0;bottom:var(--deck);z-index:2;display:flex;flex-direction:column;pointer-events:none}
+#dieBtn{align-self:flex-end;margin:0 14px 12px;width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(28,26,31,.66);backdrop-filter:blur(12px);pointer-events:auto;transition:transform .12s}
+#dieBtn:active{transform:scale(.9)}
+#dieBtn.on{background:var(--acc)}
+#dieBtn svg{width:30px;height:30px;fill:#1a0f1f}
+#ctl{background:linear-gradient(to top,rgba(0,0,0,.86),rgba(0,0,0,.66) 78%,rgba(0,0,0,0))}
+#ctl.open{pointer-events:auto}
+.roll{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .28s var(--ease),opacity .2s,visibility .28s}
+.roll>div{overflow:hidden;min-height:0}
+.roll.up{grid-template-rows:1fr;opacity:1;visibility:visible}
+.hs{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.hs::-webkit-scrollbar{display:none}
+/* Centred while everything fits, scrolling from the start when it doesn't */
+.hs>:first-child{margin-left:auto}.hs>:last-child{margin-right:auto}
+#tiles{gap:4px;padding:10px 12px 10px}
+.tile{flex:none;width:68px;min-height:0;padding:0;background:none;border-radius:14px;color:#fff;font-size:12px;line-height:1.2;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:6px}
+button.tile.on{background:none;color:#fff}
+.tile .ic{position:relative;width:50px;height:50px;border-radius:17px;display:grid;place-items:center;background:rgba(74,70,80,.78);transition:border-radius .25s var(--ease),background .2s,color .2s}
+.tile .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.on .ic{background:var(--acc);color:var(--on)}
+.tile[aria-expanded=true] .ic{border-radius:50%;background:#f4eff4;color:#1b1a1d}
+/* A dot marks a control that is moving: hollow on its own, filled with the sound */
+.tile .mv{position:absolute;right:-2px;top:-2px;width:13px;height:13px;border-radius:50%;border:3px solid var(--acc);background:#1b1a1d;box-shadow:0 0 0 2px #000}
+.tile .mv.au{background:var(--acc)}
+.tile .ic.hit{background:#fff;color:#1b1a1d;transition:none}
+.chip{flex:none;min-height:38px;padding:0 15px;border-radius:19px;background:rgba(74,70,80,.78);white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.chip.on,.chip[aria-checked=true]{background:var(--acc);color:var(--on)}
+.chip svg.i{width:18px;height:18px}
+select.chip{appearance:none;padding-right:30px;background:rgba(74,70,80,.78) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 9px center/16px;font-weight:500;max-width:200px;text-overflow:ellipsis}
+#tiles.chips{gap:8px;padding:14px 14px 14px}
+#lvl{height:4px;margin:10px 20px 0;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}#lvl i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--acc);border-radius:2px}
+/* The dial: a ruler that slides under a fixed mark */
+#dial .dh{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:14px 12px 0;text-align:center}
+#dName{font-size:13px;color:#ddd6e0}
+#dName b{display:block;font-size:20px;line-height:1.2;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+.ib{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:none;display:grid;place-items:center}
+.ib svg.i{width:22px;height:22px}
+#ruler{position:relative;height:46px;margin-top:4px;overflow:hidden;touch-action:none;cursor:grab;-webkit-mask:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
+#ruler:active{cursor:grabbing}
+#ticks{position:absolute;left:50%;top:14px;height:18px;margin-left:-1px;will-change:transform;background:repeating-linear-gradient(to right,#fff 0 2px,transparent 2px var(--maj)) 0 0/100% 18px no-repeat,repeating-linear-gradient(to right,rgba(255,255,255,.5) 0 2px,transparent 2px var(--min)) 0 4px/100% 10px no-repeat}
+#ticks.steps{transition:transform .14s var(--ease)}
+#ticks i{position:absolute;top:24px;width:6px;height:6px;margin-left:-2px;border-radius:50%;background:var(--acc)}
+#ruler::after{content:'';position:absolute;left:50%;top:6px;width:4px;height:34px;margin-left:-2px;border-radius:2px;background:var(--acc)}
+#opts,#mot{gap:8px;padding:10px 14px 4px}
+#opts{padding-bottom:10px}
+#mot .chip{min-height:34px;font-size:13px;padding-left:13px;padding-right:13px}
+#mot select.chip{padding-right:28px}
+#mot .sg{flex:none;display:flex;border-radius:19px;background:rgba(74,70,80,.78)}
+#mot .sg .chip{background:none}#mot .sg .chip[aria-checked=true]{background:var(--acc)}
+#mot .chip.tg[aria-checked=true]{background:#f4eff4;color:#1b1a1d}
+
+/* ---- the black area under the picture: modes, shutter, settings ---- */
+#deck{position:fixed;left:0;right:0;bottom:0;height:var(--deck);padding-bottom:env(safe-area-inset-bottom);z-index:3;background:#000;display:flex;flex-direction:column;touch-action:pan-x;user-select:none;-webkit-user-select:none}
+#modes{height:48px;align-items:center;gap:2px;padding:0 14px;flex:none}
+#modes button{flex:none;min-height:0;height:34px;padding:0 15px;border-radius:17px;background:none;color:#e3dee6;transition:background .2s,color .2s}
+#modes button[aria-expanded=true]{background:var(--acc);color:var(--on)}
+#shoot{height:94px;flex:none;display:grid;grid-template-columns:1fr 84px 1fr;place-items:center}
+.side{width:52px;height:52px;min-height:0;padding:0;border-radius:18px;display:grid;place-items:center}
 #galQuick{position:relative;overflow:hidden}
 #galQuick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#galQuick img[hidden],#galQuick.pic svg{display:none}
-#dockL #galQuick.pic{border:2px solid #fff;background:#000}
-#dock svg,#dockL svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-/* Randomize: a smaller button above the settings arrow */
-#dock #dieBtn{position:absolute;right:4px;bottom:calc(100% + 10px);width:40px;height:40px;min-height:0}
-#dock #dieBtn.on{background:var(--acc)}
-#dock #dieBtn svg{width:28px;height:28px;fill:#1a0f1f;stroke:none}
-#panel:not(.hide)~#dock{right:332px}
-#capture{position:fixed;z-index:2;left:50%;bottom:3px;transition:left .2s,bottom .2s;width:66px;height:66px;margin-left:-33px}
-#panel:not(.hide)~#capture{left:calc((100% - 320px)/2)}
-#shutter{position:relative;display:block;width:100%;height:100%;min-height:0;border-radius:50%;padding:0;border:4px solid #fff;background:rgba(255,255,255,.25);box-shadow:0 2px 10px rgba(0,0,0,.5)}
-#shutter::after{content:'';position:absolute;inset:5px;border-radius:50%;background:#fff}
-#shutter:active::after{inset:9px}
-/* Record: a smaller red button beside the shutter; it turns into a stop square while recording */
-#recBtn{position:absolute;right:calc(100% + 14px);top:50%;width:44px;height:44px;min-height:0;margin-top:-22px;border-radius:50%;padding:0;border:3px solid #fff;background:rgba(0,0,0,.3);box-shadow:0 2px 8px rgba(0,0,0,.5)}
-#recBtn::after{content:'';position:absolute;inset:4px;border-radius:50%;background:#ff2d3d;transition:inset .15s,border-radius .15s}
-#recBtn.on::after{inset:10px;border-radius:4px}
-#recBtn:active::after{inset:7px}
-#recTime{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#ff2d3d;color:#fff;font:600 13px/1 system-ui,sans-serif;padding:5px 9px;border-radius:12px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
-#recTime[hidden]{display:none}
-/* Clean view: one small button hides every on-screen control so only the picture shows */
-#cleanBtn{position:fixed;z-index:4;left:10px;top:max(8px,env(safe-area-inset-top));width:34px;height:34px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);color:#fff;transition:opacity .2s}
-#cleanBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#galQuick.pic{border:2px solid #fff;background:#000}
+#galQuick.pic svg{display:none}
+#galQuick.pop img{animation:pop .35s var(--ease)}
+@keyframes pop{from{transform:scale(1.9);opacity:0}}
+/* Shutter: a solid circle in a see-through ring. A red dot means video, a red square is recording. */
+#shutter{position:relative;width:80px;height:80px;min-height:0;padding:0;border-radius:50%;background:rgba(255,255,255,.28)}
+#shutter::before{content:'';position:absolute;inset:8px;border-radius:50%;background:#fff;transition:inset .12s,background .2s}
+#shutter::after{content:'';position:absolute;inset:29px;border-radius:50%;background:#e5283a;opacity:0;transform:scale(.3);transition:opacity .2s,transform .25s var(--ease),border-radius .25s,inset .25s}
+#shutter:active::before{inset:12px}
+body.vid #shutter::after{opacity:1;transform:none}
+body.recording #shutter::before{background:rgba(0,0,0,.55)}
+body.recording #shutter::after{inset:24px;border-radius:9px}
+#bar{height:58px;flex:none;display:grid;grid-template-columns:1fr auto 1fr;place-items:center}
+#cap{display:flex;padding:4px;border-radius:24px;background:var(--tile)}
+#cap button{width:62px;min-height:0;height:38px;padding:0;border-radius:19px;display:grid;place-items:center;background:none;color:#e3dee6;transition:background .2s,color .2s}
+#cap button[aria-checked=true]{background:var(--acc);color:var(--on)}
+body.recording #cap,body.recording #galQuick{visibility:hidden}
+#snapBtn{grid-area:1/1}#galQuick{grid-area:1/1}
+#bar .ib{color:#e3dee6}
 #cleanBtn .shut{display:none}
-body.clean #cleanBtn{opacity:.35;background:transparent;border-color:transparent}
+
+/* Full view: only the picture, and a faint button to bring everything back */
+body.clean #hud,body.clean #tags>:not(#recTime),body.clean #rise{display:none}
+body.clean #deck{background:none;pointer-events:none}
+body.clean #modes,body.clean #shoot,body.clean #toggle,body.clean #cap{visibility:hidden}
+body.clean #cleanBtn{pointer-events:auto;opacity:.4;filter:drop-shadow(0 1px 2px #000)}
 body.clean #cleanBtn:hover,body.clean #cleanBtn:focus-visible{opacity:1}
 body.clean #cleanBtn .open{display:none}body.clean #cleanBtn .shut{display:inline}
-body.clean.recording #cleanBtn{opacity:.8;color:#ff2d3d}
-body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clean #pauseTag{display:none}
-#pauseTag{position:fixed;z-index:2;right:12px;top:max(10px,env(safe-area-inset-top));background:rgba(0,0,0,.55);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:14px;pointer-events:none}
-#pauseTag[hidden]{display:none}
-@media(min-width:601px){#panel:not(.hide)~#pauseTag{right:332px}}
-.mrow{display:flex;align-items:center;gap:8px}.mrow .meter{flex:1}.bd{font-size:11px;padding:2px 7px;border-radius:9px;color:var(--dim);border:1px solid var(--line)}.bd.on{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
-.meter{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 2px}.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .06s}
-#gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-#gal button{position:relative;padding:0;aspect-ratio:1;overflow:hidden;border-radius:8px;min-height:0}
+body.clean.recording #recTime{opacity:.6}
+
+/* ---- settings sheet ---- */
+#panel{position:fixed;z-index:5;left:0;right:0;bottom:0;height:58vh;height:58dvh;background:var(--sheet);border-radius:28px 28px 0 0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(24px + env(safe-area-inset-bottom));transition:transform .3s var(--ease),visibility 0s}
+#panel.hide{transform:translateY(102%);visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s}
+#sheetTop{position:sticky;top:0;z-index:2;background:var(--sheet);margin:0 -16px;padding:10px 16px 8px;touch-action:none}
+#sheetTop::before{content:'';display:block;width:36px;height:4px;border-radius:2px;background:#7a757f;margin:0 auto 4px}
+#sheetTop .hd{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+#sheetTop h1{grid-column:2;text-align:center}
+#quick{display:flex;justify-content:space-around;padding:6px 0 10px}
+#quick .tile .ic{background:var(--tile)}#quick .tile.on .ic{background:var(--acc)}
+h1{font-size:18px;line-height:1.2;margin:0;font-weight:500}
+h2{font-size:14px;font-weight:500;color:var(--acc);margin:20px 0 8px}
+p.sub{margin:0 0 12px;color:var(--dim);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row+.row,.row+form,form+.row{margin-top:8px}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px 8px;touch-action:pan-x}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;min-height:36px;padding:0 15px;border-radius:12px;transition:border-radius .2s}
+nav.tabs button[aria-selected=true],.seg button[aria-selected=true]{background:var(--acc);color:var(--on);border-radius:18px}
+.seg{display:flex;gap:4px;margin:12px 0 4px}.seg button{flex:1;padding:8px 4px;font-size:13px}
+.seg.sub{margin:6px 0 2px}.seg.sub button{padding:5px 4px;font-size:12px;min-height:34px}
+.pane{padding-top:4px}
+.pane h2:first-child{margin-top:8px}
+details>summary::-webkit-details-marker{display:none}
+details.info{margin:6px 0}
+details.info summary{font-size:13px;color:var(--dim);cursor:pointer;padding:6px 0;list-style:none}
+details.info summary::before{content:'ⓘ ';}details.info[open] summary{color:var(--ink)}
+#about{margin-top:18px;border-top:1px solid var(--line);padding-top:8px}
+.sl{margin:0 0 4px;padding:10px 14px;border-radius:6px;background:#252327}
+.sl:first-child,:not(.sl)+.sl{border-top-left-radius:18px;border-top-right-radius:18px}
+.sl:last-child{border-bottom-left-radius:18px;border-bottom-right-radius:18px;margin-bottom:10px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
+.top span:first-child{flex:1}
+.val{color:var(--dim);font-variant-numeric:tabular-nums}
+button.au{min-height:32px;padding:3px 12px;font-size:12px;border-radius:16px;background:#3b383f}
+button.au.on{background:var(--acc)}
+div.row.inv{align-items:center;gap:8px;margin:2px 0 4px}
+button.au.exp{padding:3px 7px;display:inline-grid;place-items:center}
+button.au.exp svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+button.au.exp.open svg{transform:rotate(180deg)}
+.rw{touch-action:pan-y;padding:6px 0}
+input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0;display:block}
+@media(pointer:coarse){input[type=range]{pointer-events:none}}
+.aux{margin:4px 0 6px 4px;padding-left:12px;border-left:2px solid var(--acc)}
+.aux .top{font-size:12px;color:var(--dim)}
+.aux select,label.sel select{min-height:38px;font-size:13px;padding:4px 10px;margin:4px 0}
+label.sel{display:flex;align-items:center;gap:10px;font-size:14px;margin:4px 0 8px}
+input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#252327;border:1px solid #5a555f;border-radius:14px;padding:8px 14px;min-height:44px;flex:1}
+.pr{display:flex;gap:6px;align-items:center;margin:6px 0}
+.pr .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:14px}
+.pr button:not(.nm){font-size:12px;padding:6px 11px;min-height:38px}
+.empty{font-size:13px;color:var(--dim)}
+.keys{font-size:12.5px;color:var(--dim);margin-top:12px}div.row.inv .keys{margin:0}
+.mrow{display:flex;align-items:center;gap:8px;margin-top:8px}.mrow .meter{flex:1}.bd{font-size:11px;padding:2px 8px;border-radius:9px;color:var(--dim);background:var(--tile)}.bd.on{background:var(--acc);color:var(--on)}
+.meter{height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin:8px 0 2px}.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .06s}
+#gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;border-radius:16px;overflow:hidden}
+#gal button{position:relative;padding:0;aspect-ratio:1;overflow:hidden;border-radius:0;min-height:0}
 #gal img{width:100%;height:100%;object-fit:cover;display:block}
-#gal .dur{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;padding:2px 5px;border-radius:6px}
-#viewer{position:fixed;inset:0;z-index:6;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
-#viewer[hidden]{display:none}
+#gal .dur{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;padding:2px 6px;border-radius:8px}
+
+/* ---- one capture, full screen ---- */
+#viewer{position:fixed;inset:0;z-index:6;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;touch-action:pan-y pinch-zoom}
 #vMedia{display:flex;justify-content:center;max-width:100%}
-#vMedia img,#vMedia video{display:block;max-width:100%;max-height:calc(100vh - 145px);max-height:calc(100dvh - 145px);object-fit:contain;border-radius:6px}
+#vMedia img,#vMedia video{display:block;max-width:100%;max-height:calc(100vh - 145px);max-height:calc(100dvh - 145px);object-fit:contain;border-radius:18px}
 #viewer .row{justify-content:center}
-#viewer{touch-action:pan-y pinch-zoom}
 #vPos{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
 /* Swipe on a touchscreen; arrows where there's a mouse */
 .vnav{display:none}
-@media(hover:hover) and (pointer:fine){.vnav:not([hidden]){position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--panel)}#vPrev{left:16px}#vNext{right:16px}.vnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}}
-#flash{position:fixed;pointer-events:none;background:#fff;opacity:0;z-index:3;transition:opacity .35s}
+@media(hover:hover) and (pointer:fine){.vnav{position:absolute;top:50%;width:48px;height:48px;margin-top:-24px;padding:0;display:grid;place-items:center;border-radius:50%}#vPrev{left:16px}#vNext{right:16px}}
+#flash{position:fixed;pointer-events:none;background:#fff;opacity:0;z-index:3;border-radius:22px;transition:opacity .35s}
 #flash.on{opacity:.8;transition:none}
-.keys{font-size:12px;color:var(--dim);margin-top:14px}
-@media(max-width:600px){#panel{width:100%;top:auto;height:55vh;border-left:0;border-top:1px solid var(--line)}#panel.hide{transform:translateY(100%)}#panel:not(.hide)~#dock,#panel:not(.hide)~#dockL{bottom:calc(55vh + 8px)}#panel:not(.hide)~#dock{right:12px}#panel:not(.hide)~#capture{left:50%;bottom:calc(55vh - 1px)}}
-/* Very narrow screens (zoomed display or large page zoom): smaller round buttons so nothing overlaps */
-@media(max-width:360px){#dock button,#dockL button{width:42px;height:42px}#dock #dieBtn{right:3px;width:36px;height:36px}#dock #dieBtn svg{width:25px;height:25px}#dock,#dockL{gap:6px}#capture{width:56px;height:56px;margin-left:-28px}#recBtn{width:38px;height:38px;margin-top:-19px;right:calc(100% + 10px)}}
-@media(max-width:250px){#dock #flipQuick{display:none}}
+
+/* ---- wide screens and phones held sideways: the controls stand on the right (WIDE in the script) ---- */
+@media(min-width:541px) and (min-aspect-ratio:1/1){
+ #deck{left:auto;top:0;width:320px;height:auto;padding:0 env(safe-area-inset-right) 0 0;justify-content:center}
+ #modes{height:auto;flex-wrap:wrap;justify-content:center;padding:0 10px 10px}#modes>*{margin:0!important}
+ #rise,#tags{right:320px}#rise{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+ #dieBtn{margin-right:20px}
+ #hud{max-width:calc(100vw - 352px)}
+ #panel{left:auto;top:0;width:320px;height:auto;border-radius:28px 0 0 28px}
+ #panel.hide{transform:translateX(102%)}
+ #sheetTop::before{display:none}
+ body.clean #recTime{margin-right:-320px}
+}
+@media(max-height:430px){.tile .ic{width:42px;height:42px;border-radius:15px}#tiles{padding:6px 12px 8px}#dial .dh{padding-top:4px}#dName b{font-size:17px}#ruler{margin-top:0}#opts,#mot{padding-top:4px}#shoot{height:88px}}
+@media(max-width:330px){.side{width:46px;height:46px;border-radius:16px}#cap button{width:50px}#quick .tile{width:58px}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<aside id="panel">
-  <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 73</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
-  <div class="row">
-    <button id="rand">Randomize</button>
-    <button id="autoBtn" aria-pressed="false">Auto random</button>
-    <button id="clear">Clear</button>
-    <button id="fs">Fullscreen</button>
+<aside id="panel" class="hide" aria-label="Settings">
+  <div id="sheetTop">
+    <div class="hd"><h1>Settings</h1><button id="sheetX" class="ib" aria-label="Close settings"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Settings"></nav>
+  </div>
+  <div id="quick">
+    <button id="rand" class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.5 0 2.6-1.4 3.6-3.2M13 9.8C14 8.2 15 7 16.5 7H20M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/></svg></span>Randomize</button>
+    <button id="autoBtn" class="tile" aria-pressed="false"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></span>Auto</button>
+    <button id="clear" class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 14l7.5-7.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 18H9zM9 18h11M9.5 9.5l6 6"/></svg></span>Clear</button>
+    <button id="fs" class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15"/></svg></span>Full screen</button>
   </div>
   <div id="g_a" hidden></div>
-  <div id="status"></div>
-  <nav class="tabs" id="tabs" role="tablist" aria-label="Settings"></nav>
   <section class="pane" id="t_presets" role="tabpanel">
     <h2>Built in</h2>
     <div class="row" id="presets"></div>
@@ -160,7 +232,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
     <form id="linkForm" class="row"><input type="text" id="linkIn" placeholder="Paste a shared preset link" aria-label="Shared preset link" autocomplete="off"><button type="submit">Add</button></form>
     <div class="row"><button id="imp">Import file…</button><button id="exp">Back up all to a file</button></div>
     <p class="keys">Your presets live in this browser on this device, never on the website. Back up all to a file to move every preset at once; saving with a name you already use replaces that preset.</p>
-    <p class="keys">Keys: 1–9 built-in presets, space randomize, C clear, F fullscreen, H hide panel, B hide buttons, P pause.</p>
+    <p class="keys">Keys: 1–9 built-in presets, space randomize, C clear, F full screen, H settings, B full view, P pause.</p>
   </section>
   <section class="pane" id="t_input" role="tabpanel" hidden>
     <h2>Sound source</h2>
@@ -218,31 +290,45 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
+  <details class="info" id="about"><summary>About Feedback loop · <span style="opacity:.7">Version 74</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. Tap the picture to pause it; drag on it to paint light into the loop. Swipe up from the shutter for these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
 </aside>
-<button id="cleanBtn" aria-label="Hide on-screen buttons" aria-pressed="false" title="Hide buttons (B)"><svg viewBox="0 0 24 24"><g class="open"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="shut"><path d="M3 3l18 18"/><path d="M10.6 5.6A10 10 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3 3.8M6.2 6.9A16 16 0 0 0 2 12s3.6 6.5 10 6.5a9.6 9.6 0 0 0 4.3-1"/></g></svg></button>
+<div id="safe"></div>
 <div id="hud"></div>
-<div id="pauseTag" hidden>❚❚ Paused · tap to resume</div>
-<div id="dock">
+<div id="tags"><span id="recTime" hidden></span><div id="pauseTag" hidden>Paused · tap to resume</div><div id="status" role="status" hidden></div></div>
+<div id="rise">
   <button id="dieBtn" aria-label="Randomize" title="Randomize"><svg viewBox="0 0 24 24"><g transform="matrix(9.53 -5.5 9.53 5.5 2.47 6.5)"><rect x=".03" y=".03" width=".94" height=".94" rx=".14" fill="#fff"/><circle cx=".5" cy=".5" r=".14"/></g><g transform="matrix(9.53 5.5 0 11 2.47 6.5)"><rect x=".03" y=".03" width=".94" height=".94" rx=".14" fill="#cdbfd6"/><circle cx=".28" cy=".28" r=".14"/><circle cx=".72" cy=".72" r=".14"/></g><g transform="matrix(9.53 -5.5 0 11 12 12)"><rect x=".03" y=".03" width=".94" height=".94" rx=".14" fill="#9b8aa8"/><circle cx=".25" cy=".25" r=".14"/><circle cx=".5" cy=".5" r=".14"/><circle cx=".75" cy=".75" r=".14"/></g></svg></button>
-  <button id="flipQuick" aria-label="Switch front and back camera" title="Front/back camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><path d="M15.5 12.5a3.5 3.5 0 0 0-6.2-2.2M8.5 14.5a3.5 3.5 0 0 0 6.2 2.2"/><path d="M9.3 8.3v2h2M14.7 18.7v-2h-2"/></svg></button>
-  <button id="toggle" aria-label="Hide settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" stroke-width="2.4"/></svg></button>
+  <div id="ctl">
+    <div class="roll" id="dial"><div>
+      <div class="dh"><button id="dUndo" class="ib" aria-label="Undo this change"><svg class="i" viewBox="0 0 24 24"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><div id="dName"><span id="dLabel"></span><b id="dVal"></b></div><button id="dLock" class="ib"></button></div>
+      <div id="ruler" role="slider" tabindex="0" aria-labelledby="dLabel"><div id="ticks"></div></div>
+      <div id="opts" class="hs" role="radiogroup" aria-labelledby="dLabel"></div>
+      <div id="mot" class="hs"></div>
+    </div></div>
+    <div class="roll" id="strip"><div><div id="lvl" aria-hidden="true" hidden><i></i></div><div id="tiles" class="hs"></div></div></div>
+  </div>
 </div>
-<div id="dockL">
-  <button id="galQuick" aria-label="Open the gallery" title="Gallery"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.6" cy="9.4" r="1.6"/><path d="M4 17l4.8-4.3 3.2 2.8 3.6-3.9 4.6 4.6"/></svg><img alt="" hidden></button>
-</div>
-<div id="capture">
-  <button id="shutter" aria-label="Take a picture" title="Take a picture"></button>
-  <button id="recBtn" aria-label="Record a video clip" title="Record a video clip"></button>
-  <span id="recTime" hidden></span>
+<div id="deck">
+  <div id="modes" class="hs" role="toolbar" aria-label="Modes"></div>
+  <div id="shoot">
+    <button id="galQuick" class="side" aria-label="Open the gallery" title="Gallery"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.6" cy="9.4" r="1.6"/><path d="M4 17l4.8-4.3 3.2 2.8 3.6-3.9 4.6 4.6"/></svg><img alt="" hidden></button>
+    <button id="snapBtn" class="side" aria-label="Take a picture" title="Take a picture" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button id="shutter" aria-label="Take a picture" title="Take a picture"></button>
+    <button id="flipQuick" class="side" aria-label="Switch front and back camera" title="Front/back camera"><svg class="i" viewBox="0 0 24 24"><path d="M19.5 11A7.6 7.6 0 0 0 6 7.2L4.5 9M4.5 13A7.6 7.6 0 0 0 18 16.8l1.5-1.8"/><path d="M4.5 4.8V9h4.2M19.5 19.2V15h-4.2"/></svg></button>
+  </div>
+  <div id="bar">
+    <button id="toggle" class="ib" aria-label="Show settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
+    <div id="cap" role="radiogroup" aria-label="Photo or video"><button id="capPhoto" role="radio" aria-checked="true" aria-label="Photo" title="Photo"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button id="capVideo" role="radio" aria-checked="false" aria-label="Video" title="Video"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="12" height="11" rx="3"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></button></div>
+    <button id="cleanBtn" class="ib" aria-label="Full view: hide the controls" aria-pressed="false" title="Full view (B)"><svg class="i" viewBox="0 0 24 24"><g class="open"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="shut"><path d="M3 3l18 18"/><path d="M10.6 5.6A10 10 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3 3.8M6.2 6.9A16 16 0 0 0 2 12s3.6 6.5 10 6.5a9.6 9.6 0 0 0 4.3-1"/></g></svg></button>
+  </div>
 </div>
 <div id="viewer" hidden role="dialog" aria-label="Capture">
   <div id="vMedia"></div>
   <div id="vPos"></div>
-  <button id="vPrev" class="vnav" aria-label="Newer capture"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-  <button id="vNext" class="vnav" aria-label="Older capture"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button id="vPrev" class="vnav" aria-label="Newer capture"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button id="vNext" class="vnav" aria-label="Older capture"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   <div class="row"><button id="vAll">See all</button><button id="vSave">Save</button><button id="vDel">Delete</button><button id="vClose">Close</button></div>
 </div>
 <div id="flash"></div>
@@ -250,8 +336,14 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 {
 const $=id=>document.getElementById(id);
 const cv=$('c'),hud=$('hud'),status=$('status');
-const say=t=>{status.textContent=t};
+// Messages show over the picture for as long as they take to read, or until there is a picture.
+let sayT=0;
+const say=t=>{status.textContent=t;status.hidden=!t;clearTimeout(sayT);sayT=setTimeout(()=>{if(hasCam)status.hidden=true},1600+t.length*45)};
+// Set further down, once the view screen's controls exist.
+let deckSync=()=>{},deckTick=()=>{};
 let srcAsp=0;
+// Wide screens, and phones held sideways: the controls stand on the right instead of below.
+const WIDE=matchMedia('(min-width:541px) and (min-aspect-ratio:1/1)');
 
 // ---------- parameters ----------
 // key, label, min, max, step, default, group
@@ -274,13 +366,13 @@ const P=[
  ['blur','Lens blur',0,2,.05,.5,'l'],
  ['kal','Kaleidoscope slices',0,12,1,0,'l'],
  ['fade','Edge fade',0,.5,.005,0,'l'],
- ['fcirc','Fade distance (0 circle, 1 edges only)',0,1,.01,1,'l'],
+ ['fcirc','Fade shape (0% circle, 100% edges only)',0,1,.01,1,'l'],
  ['trail','Motion trails',0,.97,.01,0,'l'],
  ['ghost','Ghost pulse',0,1,.01,0,'g'],
  ['gnum','Number of pulses',1,6,1,2,'h'],
  ['gsize','Pulse size',1.05,3,.01,1.4,'h'],
  ['gtime','Fade time (seconds)',.1,3,.05,.6,'h'],
- ['layer','Source layer (0 behind, 1 on top)',0,1,.01,1,'s'],
+ ['layer','Source layer (0% behind, 100% on top)',0,1,.01,1,'s'],
  ['cam','Source strength',0,1,.01,.85,'s'],
  ['csize','Source size',.15,3,.01,.5,'s'],
  ['ckey','Source key (drop dark parts)',0,.8,.01,0,'s'],
@@ -345,6 +437,16 @@ tidy();
 const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}};
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
+// Each value in the unit it means: degrees, times, percent, hertz or seconds.
+const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',border:'pc',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',gtime:'s',autot:'s'};
+const show=(k,v)=>{
+ v=+v;const u=UNIT[k]||(isAng(k)?k==='rot'?'deg':'deg0':/^c\ds$/.test(k)?'x':'');
+ if(u==='deg'||u==='deg0')return (v*180/Math.PI).toFixed(u==='deg'?1:0).replace(/^-(0(\.0)?)$/,'$1')+'°';
+ if(u==='x3')return v.toFixed(3)+'×';if(u==='x')return v.toFixed(2)+'×';if(u==='x1')return v.toFixed(2);
+ if(u==='pc')return Math.round(v*100)+'%';if(u==='pc1')return (v*100).toFixed(1)+'%';
+ if(u)return fmt(v,RANGE[k][2]).replace(/(\.\d\d)\d+$/,'$1')+' '+u;
+ return fmt(v,RANGE[k][2]);
+};
 // Motion menu settings. Audio-only: s, g. Auto motion only: sp. Every mode: lo, hi.
 const AUX={sp:'Speed',s:'Sensitivity',atk:'Attack (seconds)',g:'Fall time (seconds)',in:'Inertia (seconds)',lo:'Min',hi:'Max'};
 // The time slider reaches further where slow makes sense: Glide's fall and a hard cut's decay.
@@ -353,7 +455,7 @@ const AUXR={s:[0,4,.01],atk:[0,1,.01],g:[.05,4,.01],in:[0,6,.05],sp:[.5,120,.5]}
 // Defaults for settings added later, so older presets and links fill them in.
 const AUXD={in:.3,atk:.03};
 const AUXM={sp:'auto',s:'audio',atk:'audio',g:'audio',in:'audio'};
-const auxFmt=(j,v,st)=>j==='sp'?(+v).toFixed(v<10?1:0)+' / min':AUXR[j]?(+v).toFixed(2):fmt(v,st);
+const auxFmt=(j,v,k)=>j==='sp'?(+v).toFixed(v<10?1:0)+' / min':AUXR[j]?(+v).toFixed(2):show(k,v);
 // Two kinds of motion: Auto (moves on its own: Glide or Speed) and Audio (follows the sound).
 const MT=[['auto','Auto'],['audio','Audio']],MTA=[['glide','Glide'],['speed','Speed']];
 const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.',audio:'Works like the peak marker on a level meter. Each sound pushes it up from min toward max, the louder the further, and sounds that come close together add up and push it higher. Then it slowly falls back at a steady speed. Fall time is how long it takes to drop from max to min. Sensitivity sets how far each sound pushes it. Attack is how fast it jumps up (short = right on the beat).'};
@@ -392,6 +494,7 @@ if(!TABS.some(t=>t[0]===tab))tab='presets';
 $('tabs').innerHTML=TABS.map(([k,n])=>`<button type="button" role="tab" id="tb_${k}" aria-controls="t_${k}">${n}</button>`).join('');
 function showTab(k){
  tab=k;TABS.forEach(([t])=>{$('t_'+t).hidden=t!==k;$('tb_'+t).setAttribute('aria-selected',t===k)});
+ const b=$('tb_'+k),n=$('tabs');n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2;
  try{localStorage.setItem('fbviz-tab',k)}catch(e){}
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.id.slice(3))});
@@ -417,8 +520,8 @@ function foldHelp(){
 foldHelp();
 function sync(){
  if(!S.lock||typeof S.lock!=='object')S.lock={};
- P.forEach(([k,,,,st])=>{
-  $('r_'+k).value=S[k];$('v_'+k).textContent=fmt(S[k],st);
+ P.forEach(([k])=>{
+  $('r_'+k).value=S[k];$('v_'+k).textContent=show(k,S[k]);
   const lb=$('l_'+k);if(lb){const lk=!!S.lock[k];lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}
   const b=$('a_'+k);if(!b)return;
   const a=S.au[k],on=!!(a&&a.on);
@@ -432,7 +535,7 @@ function sync(){
    b.textContent=on?(au?'Audio':'Auto'):'Motion';
    {const iv=$('iv_'+k),inv=!!a.inv;iv.classList.toggle('on',inv);iv.setAttribute('aria-pressed',inv);iv.parentNode.hidden=spin;
     $('ivt_'+k).textContent=!au||spin?'':inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.'}
-   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):j==='in'?!bb:j==='atk'?(!au||bb||a.m===3||a.m===4):(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));if(a[j]==null&&j in AUXD)a[j]=AUXD[j];$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],st)});
+   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):j==='in'?!bb:j==='atk'?(!au||bb||a.m===3||a.m===4):(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));if(a[j]==null&&j in AUXD)a[j]=AUXD[j];$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],k)});
    $(`z_sp_${k}`).querySelector('span').textContent=spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
    if(spin&&!bb)$('h_'+k).textContent=`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`;
    if(bb){$('h_'+k).textContent=(spin?'Turns':'Sweeps between min and max')+' only while there is sound: the louder, the faster, and it stands still in silence. Every beat flips '+(spin?'which way it turns':'its direction')+' and adds a speed kick that dies away over the Kick fade time. Sensitivity scales how much the sound moves it and how strong a beat must be. Speed is its pace at full volume. Inertia is how long it takes to coast to a stop when the sound stops (0 stops at once).';$(`z_g_${k}`).querySelector('span').textContent='Kick fade (seconds)'}
@@ -452,7 +555,7 @@ function sync(){
  });
  $('mirror').classList.toggle('on',!!S.mirror);$('trailMode').value=String(S.trailMode|0);$('g_h').hidden=!ghostOn();$('autoBtn').classList.toggle('on',!!S.auto);$('dieBtn').classList.toggle('on',!!S.auto);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
  $('blend').value=String(S.blend);{const lk=!!S.lock.blend,lb=$('l_blend');lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}
- copyTabs();
+ copyTabs();deckSync();
 }
 // Keep each audio band sitting on the slider's resting value after a preset or randomize.
 function shiftBands(){for(const k in S.au){const a=S.au[k];if(a.on&&RANGE[k]){const w=a.hi-a.lo;a.lo=S[k];a.hi=Math.min(RANGE[k][1],S[k]+w)}}}
@@ -460,7 +563,7 @@ P.forEach(([k,,mn,mx,st])=>{
  $('r_'+k).addEventListener('input',e=>{
   const v=+e.target.value,a=S.au[k];
   if(a&&a.on){const w=a.hi-a.lo;a.lo=v;a.hi=Math.min(mx,v+w)}
-  S[k]=v;$('v_'+k).textContent=fmt(v,st);
+  S[k]=v;$('v_'+k).textContent=show(k,v);
   if(k==='ghost'){if(v>0&&!(a&&a.on))(S.au[k]=a||newAu(k)).on=1;sync()}
   if(k==='res')resize();if(k==='lowhz'||k==='hihz')setBands(k==='hihz');if(k==='views'||(a&&a.on))sync();save();
  });
@@ -473,7 +576,7 @@ P.forEach(([k,,mn,mx,st])=>{
   a.on=a.on?0:1;
   if(k==='ghost'&&a.on&&!S.ghost)S.ghost=.6;
   if(a.on){a.lo=S[k];if(a.hi<=a.lo)a.hi=Math.min(mx,a.lo+(mx-mn)*.15);if(a.hi<=a.lo)a.lo=Math.max(mn,mx-(mx-mn)*.15)}
-  else{const el=$('r_'+k);el.value=S[k];$('v_'+k).textContent=fmt(S[k],st)}
+  else{const el=$('r_'+k);el.value=S[k];$('v_'+k).textContent=show(k,S[k])}
   sync();save();
  };
  $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;if(PH[k])PH[k].cut=null;GH0.cut=null;sync();save()};
@@ -483,7 +586,7 @@ P.forEach(([k,,mn,mx,st])=>{
  const setT=t=>{const a=S.au[k],old=PH[k];if(a.t!=='audio')a.at=a.t;a.t=t;if(t!=='audio')a.at=t;PH[k]={x:old?old.x:0,v:0};sync();save()};
  $('mt_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t==='audio'?'audio':(S.au[k].at||'glide'))});
  $('ms_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t)});
- Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{const v=+e.target.value;S.au[k][j]=v;$(`w_${j}_${k}`).textContent=auxFmt(j,v,st);save()}));
+ Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{const v=+e.target.value;S.au[k][j]=v;$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);save()}));
 });
 // Touch guard: a slider only moves on a deliberate sideways swipe, and moves relative to where
 // it was (a tap never jumps it). A vertical swipe scrolls the panel as normal.
@@ -509,7 +612,7 @@ document.querySelectorAll('.rw').forEach(w=>{
 $('presets').addEventListener('click',e=>{const n=e.target.dataset.p;if(n)applyPreset(n)});
 function applyPreset(n){
  Object.assign(S,BASE,PRESETS[n]);
- shiftBands();sync();save();say(n);
+ shiftBands();lastLook=n;sync();save();say(n);
 }
 $('mirror').onclick=()=>{S.mirror=S.mirror?0:1;sync();save()};
 $('trailMode').onchange=e=>{
@@ -554,7 +657,7 @@ function randomize(glide){
  const moving=randomMotion(Object.keys(o).filter(k=>!NOAU.includes(k)&&!S.lock[k]&&k!=='ghost'&&(ghostOn()||!['gnum','gsize','gtime'].includes(k))),before);
  // Auto random glides to the new look instead of jumping.
  if(glide){const to={};P.forEach(([k])=>{if(S[k]!==before[k]){to[k]=S[k];S[k]=before[k]}});TW={from:before,to,t0:performance.now(),dur:glide}}
- sync();save();say((glide?'Auto random':'Randomized')+(S.blend!==oldBlend?' · blend: '+$('blend').selectedOptions[0].textContent:'')+(moving?' · '+moving+' moving':'')+(n?' ('+n+' locked kept)':''));
+ lastLook=null;sync();save();say((glide?'Auto random':'Randomized')+(S.blend!==oldBlend?' · blend: '+$('blend').selectedOptions[0].textContent:'')+(moving?' · '+moving+' moving':'')+(n?' ('+n+' locked kept)':''));
 }
 // Auto motion is randomized too (unlocked sliders only): about one slider in six starts moving on
 // its own, with a fresh Glide/Speed choice, range and speed. Audio is only ever the user's choice,
@@ -589,16 +692,18 @@ function autoTick(now){
  if(S.auto&&now-lastAuto>S.autot*1000){lastAuto=now;randomize(Math.min(2000,S.autot*1000/3))}
  if(TW){
   const p=Math.min(1,(now-TW.t0)/TW.dur),e=p*p*(3-2*p),ui=(frame.n|0)%3===0&&!dragging;
-  for(const k in TW.to){S[k]=TW.from[k]+(TW.to[k]-TW.from[k])*e;if(ui||p>=1){$('r_'+k).value=S[k];$('v_'+k).textContent=fmt(S[k],RANGE[k][2])}}
+  for(const k in TW.to){S[k]=TW.from[k]+(TW.to[k]-TW.from[k])*e;if(ui||p>=1){$('r_'+k).value=S[k];$('v_'+k).textContent=show(k,S[k])}}
   if(p>=1){TW=null;save()}
  }
 }
 $('clear').onclick=()=>clearFB();
 $('fs').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>say('Fullscreen not allowed here'))};
-// Clean view hides the on-screen buttons and overlays (the settings panel is left as it is).
+// Full view: the picture gets the whole screen, with one faint button to come back.
 function setClean(on){
  document.body.classList.toggle('clean',on);$('cleanBtn').setAttribute('aria-pressed',on);
- $('cleanBtn').setAttribute('aria-label',on?'Show on-screen buttons':'Hide on-screen buttons');
+ $('cleanBtn').setAttribute('aria-label',on?'Show the controls':'Full view: hide the controls');
+ if(on)putAway();
+ resize();
 }
 $('cleanBtn').onclick=()=>setClean(!document.body.classList.contains('clean'));
 addEventListener('keydown',e=>{if((e.key==='b'||e.key==='B')&&!e.target.closest('input,select,textarea'))setClean(!document.body.classList.contains('clean'))});
@@ -628,7 +733,7 @@ function sure(n,a,b){
 function renderMine(){
  const names=Object.keys(mine).sort((a,b)=>(mine[b].saved||0)-(mine[a].saved||0));
  $('mine').innerHTML=names.length?names.map((n,i)=>`<div class="pr"><button type="button" class="nm" data-a="load" data-i="${i}" title="${esc(n)}">${esc(n)}</button><button type="button" data-a="share" data-i="${i}">Share</button>${askBtn(n,i,'over','Overwrite')}${askBtn(n,i,'del','Delete')}</div>`).join(''):'<p class="empty">Nothing saved yet. Set things up how you like, name it, and tap Save.</p>';
- renderMine.names=names;
+ renderMine.names=names;deckSync();
 }
 // Bring back the preset's inputs. A video or audio file can't be reopened without you picking
 // it, so for those the page keeps what's loaded and says so.
@@ -646,7 +751,7 @@ async function restoreInput(inp,n){
    else if(inp.sound==='video'){if(vid.src&&!vid.srcObject)$('srcVid').click();else notes.push('load its video file for the sound')}
    else if(inp.sound==='file')notes.push('pick its audio file');
   }
-  say('Loaded '+n+(notes.length?'. To finish it, '+notes.join(' and ')+' in the Input tab.':''));
+  say('Loaded '+n+(notes.length?'. To finish it, '+notes.join(' and ')+' under Source or Sound.':''));
  }catch(err){say(blockedMsg('Camera',err));console.warn(err)}
 }
 function applySaved(n){
@@ -655,7 +760,7 @@ function applySaved(n){
  Object.assign(S,{trail:0,ghost:0,fcirc:1},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  tidy();
  for(const k in PH)delete PH[k];
- sync();save();resize();say('Loaded '+n);
+ lastLook='m:'+n;sync();save();resize();say('Loaded '+n);
  if(p.input)restoreInput(p.input,n);
 }
 $('saveForm').addEventListener('submit',e=>{
@@ -765,7 +870,7 @@ addEventListener('keydown',e=>{
  else if(k==='p')setPaused(!paused);
 });
 sync();
-say('Turn on the Camera or load a Video file in the Input tab to start the loop.');
+say('Tap Source to turn on the camera or load a video.');
 
 // ---------- WebGL ----------
 // Latency hack 1 (opt-in): a desynchronized canvas skips the compositor queue, saving about a
@@ -960,30 +1065,36 @@ function tex(fmt,w,h,type,ifmt,filter){
  if(w)gl.texImage2D(gl.TEXTURE_2D,0,ifmt,w,h,0,fmt,type,null);
  return t;
 }
-let W=0,H=0,ping=[],cur=0;
+let W=0,H=0,ping=[],cur=0,rec=null;
 let TR=[],trC=0,trOn=0,trailK=0,GH=[],ghWait=0;
-// The frame sits in the space the panel leaves free, at the chosen shape, centred with black
-// around it. "Snap" picks whichever common shape is closest to that free space.
+// The frame sits in the space the controls (or the settings sheet) leave free, at the chosen shape,
+// centred with black around it. "Snap" picks whichever common shape is closest to that free space.
 const ASPECTS={'1:1':1,'4:3':4/3,'3:4':3/4,'3:2':1.5,'2:3':2/3,'16:9':16/9,'9:16':9/16};
 function frameRect(){
- const open=!$('panel').classList.contains('hide');
- let w=innerWidth,h=innerHeight;
- if(open){if(innerWidth<=600)h=Math.round(innerHeight*.45);else w=innerWidth-320}
+ const open=!$('panel').classList.contains('hide'),clean=document.body.classList.contains('clean');
+ let w=innerWidth,h=innerHeight,top=0;
+ if(open||!clean){
+  top=Math.max(8,$('safe').offsetHeight);h-=top;
+  if(WIDE.matches){w-=320;h-=8}else h-=(open?$('panel'):$('deck')).offsetHeight;
+ }
  const r=w/h;let a;
  if(S.aspect==='fill')a=r;
  else if(S.aspect==='source')a=srcAsp||r;
  else if(ASPECTS[S.aspect])a=ASPECTS[S.aspect];
  else a=Object.values(ASPECTS).reduce((b,v)=>Math.abs(Math.log(v/r))<Math.abs(Math.log(b/r))?v:b);
+ // A clip keeps its shape from start to finish.
+ if(rec)a=W/H;
  let fw=w,fh=w/a;if(fh>h){fh=h;fw=h*a}
- return {x:(w-fw)/2,y:(h-fh)/2,w:fw,h:fh};
+ return {x:(w-fw)/2,y:top+(h-fh)/2,w:fw,h:fh};
 }
 function resize(){
  const fr=frameRect();
  Object.assign(cv.style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
  Object.assign($('flash').style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
  const dpr=Math.min(devicePixelRatio||1,2)*S.res;
+ cv.classList.toggle('round',!LOWLAT&&!document.body.classList.contains('clean'));
  const w=Math.max(64,Math.round(fr.w*dpr)),h=Math.max(64,Math.round(fr.h*dpr));
- if(w===W&&h===H)return;
+ if(rec||(w===W&&h===H))return;
  const old=ping[cur],oW=W,oH=H;
  W=cv.width=w;H=cv.height=h;
  const next=[0,1].map(()=>{
@@ -1078,14 +1189,14 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{if(tapS&&Math.hypot(e.clientX-tapS.x,e.clientY-tapS.y)>10){tapS=null;if(!paused)ptr.down=1}});
 cv.addEventListener('pointerup',e=>{
  clearTimeout(tapHold);
- if(tapS&&!tapS.skip&&performance.now()-tapS.t<350)setPaused(!paused);
+ if(tapS&&!tapS.skip&&performance.now()-tapS.t<350&&!putAway())setPaused(!paused);
  tapS=null;
 });
 function setPaused(on){
  const now=performance.now();
  if(!on&&paused){const gap=now-pausedAt;lastAuto+=gap;if(TW)TW.t0+=gap}
  paused=on;pausedAt=now;$('pauseTag').hidden=!on;
- say(on?'Paused. Tap the picture to resume.':'Resumed');
+ say(on?'':'Resumed');
 }
 addEventListener('pointerup',()=>ptr.down=0);addEventListener('pointercancel',()=>{ptr.down=0;tapS=null});
 cv.addEventListener('onpointerrawupdate' in window?'pointerrawupdate':'pointermove',onPtr);
@@ -1400,8 +1511,8 @@ async function startCam(keepSound,msg){
  await startVideo();$('camBtn').classList.add('on');
  if(keepSound){if(msg!=='')say(msg||'Camera back on')}
  else if(micBusy){say('Camera on. The microphone is busy in another tab or app; waiting for it…');busyRetry(async()=>{const st=await navigator.mediaDevices.getUserMedia({audio:MIC});stopAudio();useMic(st);say('Camera and microphone live')}).catch(err=>say(blockedMsg('Microphone',err)))}
- else if(s.getAudioTracks().length){useMic(s);say('Camera and microphone live. Front/back switches cameras.')}
- else say('Camera live, microphone unavailable. Source size and strength set how much of it feeds the loop.');
+ else if(s.getAudioTracks().length){useMic(s);say('Camera and microphone live')}
+ else say('Camera live, but no microphone');
 }
 $('camBtn').onclick=async()=>{
  if(hasCam&&vid.srcObject){stopCam();if(mode==='mic'){stopAudio();setMode('demo')}return}
@@ -1528,7 +1639,7 @@ function effective(dt){
   const xx=t==='audio'&&a.inv?1-st.x:st.x;
   let v=st.spin&&a.y&&(t==='speed'||(t==='audio'&&a.m===2))?st.ang:a.lo+(a.hi-a.lo)*xx;if(RANGE[k][2]>=1)v=Math.round(v);
   E[k]=v;
-  if(ui){const el=$('r_'+k);if(document.activeElement!==el){el.value=v;$('v_'+k).textContent=fmt(v,RANGE[k][2])}}
+  if(ui){const el=$('r_'+k);if(document.activeElement!==el){el.value=v;$('v_'+k).textContent=show(k,v)}}
  }
  return E;
 }
@@ -1579,7 +1690,8 @@ function frame(now){
  stepGhost(Math.min(.1,Math.max(0,dt/1000)),E);
  trailK=E.trail;present(true);
  if((frame.n=(frame.n||0)+1)%10===0)drawHud();
- if(frame.n%3===0&&tab==='input'&&!$('panel').classList.contains('hide')){$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120);$('bdC').classList.toggle('on',tn-(readWave.fC||-999)<350)}
+ if(frame.n%2===0)deckTick();
+ if(frame.n%3===0&&tab==='input'&&sheetOpen()){$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120);$('bdC').classList.toggle('on',tn-(readWave.fC||-999)<350)}
 }
 // Motion trails live in their own pair of buffers (TR, declared up top), made only once trails are on.
 function makeTrail(){
@@ -1677,7 +1789,7 @@ function renderGal(){
  const np=GAL.filter(g=>!g.type.startsWith('video')).length,nv=GAL.length-np;
  const mb=GAL.reduce((a,g)=>a+g.blob.size,0)/1048576;
  $('galInfo').textContent=GAL.length?`${np} picture${np===1?'':'s'}, ${nv} clip${nv===1?'':'s'} · ${mb<10?mb.toFixed(1):Math.round(mb)} MB${dbOk?' on this device':', kept until this page closes'}. Tap one to save or delete it.`
-  :'Nothing yet. The white button takes a picture and the red one records a clip; both land here.';
+  :'Nothing yet. Pictures you take and clips you record land here.';
  $('gal').innerHTML=GAL.map(g=>`<button type="button" data-id="${g.id}" aria-label="${g.type.startsWith('video')?'Clip':'Picture'} ${g.name}"><img src="${g.thumb}" alt="">${g.type.startsWith('video')?`<span class="dur">▶ ${mmss(g.dur||0)}</span>`:''}</button>`).join('');
  $('galAll').hidden=$('galClear').hidden=!GAL.length;
  const qi=$('galQuick').querySelector('img');qi.hidden=!GAL.length;$('galQuick').classList.toggle('pic',!!GAL.length);
@@ -1713,8 +1825,8 @@ function closeView(){$('viewer').hidden=true;$('vMedia').textContent='';if(vURL)
 // Newest first, like the grid: 1 steps to an older capture, -1 to a newer one.
 function stepView(d){const g=GAL[GAL.indexOf(viewing)+d];if(viewing&&g)openView(g.id)}
 function openGallery(){
- closeView();showTab('gallery');if($('panel').classList.contains('hide'))$('toggle').click();
- $('panel').scrollTop=$('t_gallery').offsetTop-$('tabs').offsetHeight;
+ closeView();openSheet('gallery');
+ $('panel').scrollTop=$('t_gallery').offsetTop-$('sheetTop').offsetHeight;
 }
 // The corner button opens the latest capture; swipe (or use the arrows) for older ones.
 $('galQuick').onclick=()=>{if(GAL.length)openView(GAL[0].id);else openGallery()};
@@ -1756,18 +1868,20 @@ renderGal();
 
 // Shutter: redraw and read the frame in the same tap, then file it straight away. No share sheet.
 let lastId=0;const newId=()=>(lastId=Math.max(Date.now(),lastId+1));
-$('shutter').onclick=async()=>{
+async function takePicture(){
  present();
  const url=cv.toDataURL('image/jpeg',.95),th=thumb();
  const fl=$('flash');fl.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.remove('on')));
  const bin=atob(url.split(',')[1]),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
  const g={id:newId(),name:`feedback-${stamp()}.jpg`,type:'image/jpeg',blob:new Blob([b],{type:'image/jpeg'}),thumb:th};
  await addCapture(g);
- say(`Picture saved to Gallery (${GAL.length})`+(autoDl?' and downloaded':''));
-};
+ galPop();say(`Picture saved to Gallery (${GAL.length})`+(autoDl?' and downloaded':''));
+}
+// The new capture lands in the corner button.
+const galPop=()=>{const b=$('galQuick');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')};
 
 // Record: films the picture at up to 60 fps, with whatever sound is driving it.
-let rec=null,recT0=0,recTick=0,recDest=null,recTaps=[];
+let recT0=0,recTick=0,recDest=null,recTaps=[];
 function recAudio(){
  if(mode==='demo')return null;
  const c=ctx();recDest=c.createMediaStreamDestination();recTaps=[];
@@ -1802,22 +1916,291 @@ function startRec(){
   if(!parts.length){say('Nothing was recorded');return}
   const g={id:newId(),name:`feedback-${stamp()}.${/mp4/.test(type)?'mp4':'webm'}`,type,blob:new Blob(parts,{type}),thumb:th,dur};
   await addCapture(g);
-  say(`Clip (${mmss(dur)}) saved to Gallery`+(autoDl?' and downloaded':''));
+  galPop();say(`Clip (${mmss(dur)}) saved to Gallery`+(autoDl?' and downloaded':''));
  };
  r.onerror=()=>{say('Recording stopped by the browser');stopRec()};
  r.start(1000);rec=r;recT0=performance.now();
- $('recBtn').classList.add('on');document.body.classList.add('recording');$('recBtn').setAttribute('aria-label','Stop recording');$('recBtn').title='Stop recording';
+ document.body.classList.add('recording');$('snapBtn').hidden=false;shutterName();
  const tt=$('recTime'),ns=at?'':' · no sound';tt.hidden=false;tt.textContent='● 0:00'+ns;
  recTick=setInterval(()=>tt.textContent='● '+mmss((performance.now()-recT0)/1000)+ns,250);
- say(at?'Recording with '+(mode==='mic'?'the microphone':mode==='file'?'the audio file':"the video's sound"):'Recording without sound: no sound source is on (Input tab)');
+ say(at?'Recording with '+(mode==='mic'?'the microphone':mode==='file'?'the audio file':"the video's sound"):'Recording without sound: tap Sound to turn one on');
 }
-function endRecUI(){clearInterval(recTick);document.body.classList.remove('recording');$('recBtn').classList.remove('on');$('recBtn').setAttribute('aria-label','Record a video clip');$('recBtn').title='Record a video clip';$('recTime').hidden=true}
-function stopRec(){if(!rec)return;const r=rec;rec=null;endRecUI();try{r.state!=='inactive'&&r.stop()}catch(e){}}
-$('recBtn').onclick=()=>{ctx();rec?stopRec():startRec()};
+function endRecUI(){clearInterval(recTick);document.body.classList.remove('recording');$('snapBtn').hidden=true;shutterName();$('recTime').hidden=true}
+function stopRec(){if(!rec)return;const r=rec;rec=null;endRecUI();try{r.state!=='inactive'&&r.stop()}catch(e){}resize()}
 // Phones pause a hidden page, so finish the clip rather than lose it.
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRec()});
 $('flipQuick').onclick=()=>$('flipBtn').onclick();
 $('dieBtn').onclick=()=>$('rand').click();
+
+// ---------- the view screen: modes, strips and the dial ----------
+// Laid out like a phone's camera app. A mode in the bottom strip rolls up a strip of its controls;
+// a control rolls up a dial (or a strip of choices). Everything here works a control that also
+// lives in the settings sheet, by its id, so the two always agree.
+const ICON={
+ zoom:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/>',
+ rot:'<path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M17.5 3v4.2h-4.2"/>',
+ sx:'<path d="M3.5 12h17M7 8.5L3.5 12 7 15.5M17 8.5l3.5 3.5-3.5 3.5"/>',
+ sy:'<path d="M12 3.5v17M8.5 7L12 3.5 15.5 7M8.5 17l3.5 3.5 3.5-3.5"/>',
+ blend:'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>',
+ views:'<rect x="4" y="8" width="12" height="12" rx="2.5"/><path d="M8.5 4.5H17A3 3 0 0 1 20 7.5V16"/>',
+ layers:'<path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 13l8 4.5L20 13"/>',
+ size:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
+ angle:'<path d="M5 4v15h15"/><path d="M5 9.5a9.5 9.5 0 0 1 9.5 9.5"/>',
+ border:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/>',
+ kal:'<path d="M12 3.5l7.4 4.25v8.5L12 20.5l-7.4-4.25v-8.5z"/><path d="M12 3.5v17M4.6 7.75l14.8 8.5M19.4 7.75L4.6 16.25"/>',
+ mirror:'<path d="M12 3.5v17" stroke-dasharray="2 3"/><path d="M8.5 7L3.5 17h5zM15.5 7l5 10h-5z"/>',
+ aspect:'<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M7 11.5V9h2.5M17 12.5V15h-2.5"/>',
+ fade:'<rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke-dasharray="2.5 3.2"/><circle cx="12" cy="12" r="3.5"/>',
+ fcirc:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="12" cy="12" r="5"/>',
+ hue:'<path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.6-2.1-.5-1.4.3-2.4 1.7-2.4H17a3 3 0 0 0 3-3C20 7.5 16.5 4 12 4z"/><path d="M8 11.5v.01M11 8v.01M15 8.5v.01" stroke-width="2.6"/>',
+ con:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+ decay:'<path d="M7 4h10M7 20h10M8 4c0 5 8 5 8 8s-8 3-8 8M16 4c0 5-8 5-8 8s8 3 8 8"/>',
+ chroma:'<circle cx="12" cy="8.5" r="4.5"/><circle cx="8.5" cy="14.5" r="4.5"/><circle cx="15.5" cy="14.5" r="4.5"/>',
+ blur:'<path d="M12 3.5c3.5 4 6 6.8 6 10a6 6 0 0 1-12 0c0-3.2 2.5-6 6-10z"/>',
+ trail:'<circle cx="15.5" cy="12" r="4.5"/><path d="M8.5 8H5M8 12H3M8.5 16H5"/>',
+ trailMode:'<path d="M4 7c3-3 5 3 8 0s5 3 8 0M4 12c3-3 5 3 8 0s5 3 8 0M4 17c3-3 5 3 8 0s5 3 8 0"/>',
+ ghost:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="5.7" opacity=".7"/><circle cx="12" cy="12" r="9" opacity=".4"/>',
+ gnum:'<path d="M5 6v12M10 8v8M15 9.5v5M20 11v2"/>',
+ gtime:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+ guard:'<path d="M12 3.5l7 2.5v5.5c0 4.3-3 7.5-7 9-4-1.5-7-4.7-7-9V6z"/><path d="M12.8 8l-2.6 4.3h3.6L11.2 16.5"/>',
+ cam:'<path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ vid:'<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>',
+ sun:'<circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/>',
+ moon:'<path d="M19.5 14A8 8 0 1 1 10 4.5a6.5 6.5 0 0 0 9.5 9.5z"/>',
+ mic:'<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',
+ note:'<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+ speaker:'<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+ phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+ bass:'<path d="M3 12c3-9 6-9 9 0s6 9 9 0"/>',
+ treble:'<path d="M3 12c1-7 2-7 3 0s2 7 3 0 2-7 3 0 2 7 3 0 2-7 3 0 2 7 3 0"/>',
+ dice:'<path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.5 0 2.6-1.4 3.6-3.2M13 9.8C14 8.2 15 7 16.5 7H20M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ lock:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+ open:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 6.9-.8"/>'
+};
+const icon=n=>`<svg class="i" viewBox="0 0 24 24">${ICON[n]}</svg>`;
+// Each control: [kind, id, name, icon]. Kinds: r slider, s menu of choices, b button.
+const copyCtl=()=>[...(Math.round(S.views)>1?[['c','copy','Copy '+ctab,'layers']]:[]),
+ ['r','c'+ctab+'s','Size','size'],['r','c'+ctab+'r','Angle','angle'],['r','c'+ctab+'x','Left/right','sx'],['r','c'+ctab+'y','Up/down','sy']];
+const MODES=[
+ ['looks','Looks'],
+ ['motion','Motion',()=>[['r','zoom','Zoom','zoom'],['r','rot','Rotate','rot'],['r','sx','Drift X','sx'],['r','sy','Drift Y','sy']]],
+ ['copies','Copies',()=>[['s','blend','Blend','blend'],['r','views','Copies','views'],...copyCtl(),['r','border','Outline','border']]],
+ ['shape','Shape',()=>[['r','kal','Kaleido','kal'],['b','mirror','Mirror','mirror'],['s','aspect','Frame','aspect'],['r','fade','Edge fade','fade'],['r','fcirc','Fade shape','fcirc']]],
+ ['color','Color',()=>[['r','hue','Hue shift','hue'],['r','con','Contrast','con'],['r','decay','Persist','decay'],['r','chroma','Fringe','chroma'],['r','blur','Blur','blur']]],
+ ['effects','Effects',()=>[['r','trail','Trails','trail'],['s','trailMode','Trail style','trailMode'],['r','ghost','Ghost','ghost'],...(ghostOn()?[['r','gnum','Pulses','gnum'],['r','gsize','Pulse size','size'],['r','gtime','Fade time','gtime']]:[]),['s','guardSel','Flash guard','guard']]],
+ ['source','Source',()=>[['b','camBtn','Camera','cam'],['b','vidBtn','Video file','vid'],['r','csize','Size','size'],['r','cam','Strength','sun'],['r','layer','Layer','layers'],['r','ckey','Drop dark','moon']]],
+ ['sound','Sound',()=>[['b','srcPhone','Phone','phone'],['b','srcVid','Video','speaker'],['b','srcMic','Mic','mic'],['b','srcFile','Audio file','note'],['r','lowhz','Bass','bass'],['r','hihz','Treble','treble']].filter(c=>c[0]!=='b'||($(c[1])&&!$(c[1]).hidden))]
+];
+let deckMode=null,dial=null,lastLook=null;
+$('modes').innerHTML=MODES.map(([k,n])=>`<button type="button" data-m="${k}" aria-expanded="false" aria-controls="tiles">${n}</button>`).join('');
+const roll=(id,up)=>$(id).classList.toggle('up',up);
+const centre=(box,el)=>{if(el)box.scrollTo({left:el.offsetLeft-box.offsetLeft-(box.clientWidth-el.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+// Open a mode's strip, or roll everything back down (null, or the mode that's already open).
+function openMode(m){
+ if(m===deckMode)m=null;
+ deckMode=m;closeDial();
+ [...$('modes').children].forEach(b=>{const on=b.dataset.m===m;b.setAttribute('aria-expanded',on);if(on)centre($('modes'),b)});
+ roll('strip',!!m);$('ctl').classList.toggle('open',!!m);
+ if(m){tiles.sig='';tiles();$('tiles').scrollLeft=0}
+}
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b)openMode(b.dataset.m)};
+const moving=k=>{const a=S.au[k];return a&&a.on?a.t==='audio'?'au':'on':''};
+// Draw the open mode's strip, but only when something in it has changed.
+function tiles(){
+ if(!deckMode)return;
+ const box=$('tiles');let html;
+ if(deckMode==='looks'){
+  const chip=(d,t,on,ic)=>`<button type="button" class="chip${on?' on':''}" ${d}>${ic?icon(ic):''}${t}</button>`;
+  html=chip('data-a="save"','Save',0,'plus')+chip(`data-a="auto" aria-pressed="${!!S.auto}"`,'Auto random',S.auto,'dice')+(S.auto?chip('data-k="autot"',`Every ${Math.round(S.autot)} s`,dial&&dial.key==='autot','gtime'):'')
+   +(renderMine.names||[]).map((n,i)=>chip(`data-mine="${i}"`,esc(n),lastLook==='m:'+n)).join('')+Object.keys(PRESETS).map(n=>chip(`data-p="${n}"`,n,lastLook===n)).join('');
+ }else html=MODES.find(m=>m[0]===deckMode)[2]().map(([t,k,n,ic])=>{
+  const mv=t==='r'?moving(k):'',on=t==='b'&&$(k).classList.contains('on');
+  return `<button type="button" class="tile${on?' on':''}" data-t="${t}" data-k="${k}" ${t==='b'?`aria-pressed="${on}"`:`aria-expanded="${!!dial&&dial.key===k}"`}><span class="ic">${icon(ic)}${mv?`<i class="mv ${mv}"></i>`:''}</span><span class="nm">${n}</span></button>`}).join('');
+ $('lvl').hidden=deckMode!=='sound';
+ if(html===tiles.sig)return;
+ // Keep the scroll position and the keyboard focus across a redraw.
+ const f=box.contains(document.activeElement)?[...box.children].indexOf(document.activeElement):-1,x=box.scrollLeft;
+ tiles.sig=html;box.classList.toggle('chips',deckMode==='looks');box.innerHTML=html;box.scrollLeft=x;
+ if(f>=0&&box.children[f])box.children[f].focus({preventScroll:true});
+}
+$('tiles').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.a==='save'){openSheet('presets');$('pname').focus();return}
+ if(d.a==='auto'){$('autoBtn').click();return}
+ if(d.p){applyPreset(d.p);return}
+ if(d.mine!=null){applySaved(renderMine.names[+d.mine]);return}
+ if(d.t==='b'){$(d.k).click();setTimeout(tiles,50);return}
+ if(dial&&dial.key===d.k)closeDial();else openDial(d.k,d.t||'r');
+ centre($('tiles'),$('tiles').querySelector(`[data-k="${d.k}"]`));
+};
+
+// ---- the dial ----
+const NAME={zoom:'Zoom per pass',rot:'Rotate per pass',hue:'Hue shift per pass',decay:'Persistence',kal:'Kaleidoscope slices',ckey:'Drop dark parts of the source',layer:'Source layer: behind to on top',fcirc:'Fade shape: circle to edges only',cam:'Source strength',csize:'Source size',border:'Copy outline',con:'Contrast',chroma:'Color fringe',autot:'New look every'};
+const dialName=k=>{const m=k.match(/^c([123])([srxy])$/);return m?`Copy ${m[1]} ${{s:'size',r:'angle',x:'left/right',y:'up/down'}[m[2]]}`:NAME[k]||P.find(p=>p[0]===k)[1]};
+// The part of a control the dial turns: the slider itself, or one of its motion settings.
+const dialInput=()=>$(dial.part?`q_${dial.part}_${dial.key}`:'r_'+dial.key);
+function openDial(key,kind){
+ dial={key,kind,part:'',sig:''};
+ $('ruler').hidden=kind!=='r';$('mot').hidden=kind!=='r'||NOAU.includes(key);$('opts').hidden=kind==='r';
+ if(kind==='r')dialPart('');
+ dialSync();roll('dial',true);tiles();
+}
+function closeDial(){if(!dial)return;stopFling();dial=null;roll('dial',false);tiles()}
+function dialPart(j){
+ stopFling();dial.part=j;const el=dialInput(),mn=+el.min,mx=+el.max,n=Math.round((mx-mn)/+el.step),few=n<=12;
+ // A few steps get a mark each; a fine slider gets a long ruler, so small moves are easy.
+ const gap=few?44:8,len=few?n*gap:640,t=$('ticks');
+ Object.assign(dial,{mn,mx,len,was:+el.value});
+ t.style.width=len+2+'px';t.style.setProperty('--min',gap+'px');t.style.setProperty('--maj',(few?gap:40)+'px');t.classList.toggle('steps',few);
+ t.innerHTML=`<i style="left:${(dial.was-mn)/(mx-mn)*len}px"></i>`;dial.drawn=null;
+ dialDraw();
+}
+function dialDraw(){
+ if(!dial||dial.kind!=='r')return;
+ const el=dialInput(),v=+el.value;if(v===dial.drawn)return;dial.drawn=v;
+ $('ticks').style.transform=`translateX(${-(v-dial.mn)/(dial.mx-dial.mn)*dial.len}px)`;
+ const t=$(dial.part?`w_${dial.part}_${dial.key}`:'v_'+dial.key).textContent;
+ $('dVal').textContent=t;const r=$('ruler');r.setAttribute('aria-valuemin',dial.mn);r.setAttribute('aria-valuemax',dial.mx);r.setAttribute('aria-valuenow',v);r.setAttribute('aria-valuetext',t);
+ dialUndo();
+}
+const dialUndo=()=>{const c=dial.kind==='r'?!(moving(dial.key)&&!dial.part)&&Math.abs(+dialInput().value-dial.was)>1e-9:$(dial.key)&&$(dial.key).value!==dial.was;$('dUndo').style.visibility=c?'visible':'hidden'};
+function dialSet(v){
+ const el=dialInput(),old=el.value;el.value=Math.min(dial.mx,Math.max(dial.mn,v));
+ if(el.value!==old)el.dispatchEvent(new Event('input'));
+ dialDraw();
+}
+// Choices as they read in the sheet, without the explanation after them.
+const short=o=>o.textContent.replace(/^Follows /,'').split(/:\s| \(/)[0].replace(/^./,c=>c.toUpperCase());
+// Bring the dial's name, lock and motion row in line with the settings.
+function dialSync(){
+ if(!dial)return;
+ const k=dial.key,lb=$('l_'+k),lk=!!S.lock[k];
+ $('dLock').style.visibility=lb?'visible':'hidden';$('dLock').innerHTML=icon(lk?'lock':'open');$('dLock').classList.toggle('on',lk);$('dLock').setAttribute('aria-pressed',lk);
+ $('dLock').setAttribute('aria-label',lk?'Locked: Randomize leaves this alone':'Lock against Randomize');
+ let html;
+ if(dial.kind!=='r'){
+  const sel=dial.kind==='s'?$(k):null;
+  if(dial.was==null&&sel)dial.was=sel.value;
+  $('dLabel').textContent=sel?(k==='guardSel'?'Flash guard':sel.getAttribute('aria-label')||'Blend'):'Which copy to change';
+  const os=sel?[...sel.options].map(o=>[o.value,short(o),o.selected]):[1,2,3].filter(i=>i<=Math.round(S.views)).map(i=>[i,'Copy '+i,i===ctab]);
+  $('dVal').textContent=(os.find(o=>o[2])||os[0])[1];
+  html=os.map(([v,t,on])=>`<button type="button" class="chip" role="radio" data-v="${v}" aria-checked="${!!on}">${t}</button>`).join('');
+  if(html!==dial.sig){const first=!dial.sig;dial.sig=html;$('opts').innerHTML=html;if(first)$('opts').scrollLeft=0;centre($('opts'),$('opts').querySelector('[aria-checked=true]'))}
+  dialUndo();return;
+ }
+ $('dLabel').textContent=dialName(k);
+ if(!NOAU.includes(k)){
+  const a=S.au[k],on=!!(a&&a.on),au=on&&a.t==='audio';
+  // A part that no longer applies (motion switched off, another style) hands the dial back.
+  if(dial.part&&(!on||$(`z_${dial.part}_${k}`).hidden))dialPart('');
+  const seg=(v,t,c)=>`<button type="button" class="chip" role="radio" data-m="${v}" aria-checked="${c}">${t}</button>`;
+  const pick=id=>$(id).hidden?'':`<select class="chip" data-s="${id}" aria-label="${$(id).getAttribute('aria-label')}">${[...$(id).options].map(o=>`<option value="${o.value}"${o.selected?' selected':''}>${short(o)}</option>`).join('')}</select>`;
+  html=`<div class="sg" role="radiogroup" aria-label="Motion">${seg('off','Still',!on)}${seg('auto','Auto',on&&!au)}${seg('audio','Sound',au)}</div>`;
+  if(on){
+   if(au)html+=pick('f_'+k)+pick('m_'+k);
+   else if(k!=='ghost')html+=`<select class="chip" data-t="1" aria-label="How it moves"><option value="glide"${a.t==='glide'?' selected':''}>Glide</option><option value="speed"${a.t==='speed'?' selected':''}>Sweep</option></select>`;
+   if(!$('xs_'+k).hidden)html+=pick('y_'+k);
+   const parts=Object.keys(AUX).filter(j=>!$(`z_${j}_${k}`).hidden).map(j=>[j,$(`z_${j}_${k}`).querySelector('span').textContent.replace(/ \(.*/,'')]);
+   html+=[['','Live'],...parts].map(([j,t])=>`<button type="button" class="chip tg" role="radio" data-j="${j}" aria-checked="${dial.part===j}">${t}</button>`).join('');
+  }
+  if(html!==dial.sig){const x=$('mot').scrollLeft;dial.sig=html;$('mot').innerHTML=html;$('mot').scrollLeft=x}
+ }
+ dial.drawn=null;dialDraw();
+}
+$('opts').onclick=e=>{
+ const b=e.target.closest('button');if(!b||!dial)return;
+ if(dial.kind==='c'){ctab=+b.dataset.v;copyTabs();closeDial();return}
+ const s=$(dial.key);s.value=b.dataset.v;s.dispatchEvent(new Event('change'));dialSync();tiles();
+};
+$('mot').onclick=e=>{
+ const b=e.target.closest('button');if(!b||!dial)return;const k=dial.key,a=S.au[k],on=!!(a&&a.on),d=b.dataset;
+ if(d.j!=null){dialPart(d.j);dialSync();return}
+ if(d.m==='off'){if(on)$('a_'+k).click();return}
+ if(!on)$('a_'+k).click();
+ $('mt_'+k).querySelector(`[data-t="${d.m}"]`).click();
+};
+$('mot').onchange=e=>{
+ const s=e.target,k=dial.key;
+ if(s.dataset.t)$('ms_'+k).querySelector(`[data-t="${s.value}"]`).click();
+ else{$(s.dataset.s).value=s.value;$(s.dataset.s).dispatchEvent(new Event('change'))}
+};
+$('dUndo').onclick=()=>{if(dial.kind==='r')dialSet(dial.was);else{$(dial.key).value=dial.was;$(dial.key).dispatchEvent(new Event('change'));dialSync();tiles()}};
+$('dLock').onclick=()=>{const l=$('l_'+dial.key);if(l){l.click();say(S.lock[dial.key]?'Locked. Randomize leaves it alone.':'Unlocked')}};
+// Turning the dial: the ruler follows the finger, and a flick keeps it rolling for a moment.
+let turn=null,fling=0;
+function stopFling(){cancelAnimationFrame(fling);fling=0}
+$('ruler').addEventListener('pointerdown',e=>{
+ stopFling();try{$('ruler').setPointerCapture(e.pointerId)}catch(_){}
+ turn={id:e.pointerId,x:e.clientX,v:+dialInput().value,px:e.clientX,t:e.timeStamp,s:0};dragging=true;
+});
+$('ruler').addEventListener('pointermove',e=>{
+ if(!turn||e.pointerId!==turn.id)return;
+ const now=e.timeStamp,dt=Math.max(1,now-turn.t);
+ turn.s=turn.s*.6+(e.clientX-turn.px)/dt*.4;turn.px=e.clientX;turn.t=now;
+ dialSet(turn.v-(e.clientX-turn.x)/dial.len*(dial.mx-dial.mn));
+});
+const letGo=e=>{
+ if(!turn||e.pointerId!==turn.id)return;
+ let s=e.timeStamp-turn.t<90?turn.s:0,x=+dialInput().value,t=performance.now();turn=null;
+ if(e.type==='pointercancel'||Math.abs(s)<.25||$('ticks').classList.contains('steps')){dragging=false;return}
+ const go=()=>{
+  if(!dial){dragging=false;return}
+  const n=performance.now(),dt=Math.min(50,n-t);t=n;s*=Math.exp(-dt/140);x-=s*dt/dial.len*(dial.mx-dial.mn);dialSet(x);
+  if(Math.abs(s)>.03&&x>dial.mn&&x<dial.mx)fling=requestAnimationFrame(go);else{fling=0;dragging=false}
+ };go();
+};
+$('ruler').addEventListener('pointerup',letGo);$('ruler').addEventListener('pointercancel',letGo);
+$('ruler').addEventListener('wheel',e=>{e.preventDefault();dialSet(+dialInput().value+Math.sign(-e.deltaY||e.deltaX)*(dial.mx-dial.mn)/dial.len*8)},{passive:false});
+$('ruler').addEventListener('keydown',e=>{
+ const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];if(!d)return;
+ e.preventDefault();const st=+dialInput().step,few=$('ticks').classList.contains('steps');dialSet(+dialInput().value+d*(few?st:Math.max(st,(dial.mx-dial.mn)/100)));
+});
+// A mouse wheel scrolls the strips sideways.
+document.querySelectorAll('.hs').forEach(b=>b.addEventListener('wheel',e=>{if(b.scrollWidth>b.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();b.scrollLeft+=e.deltaY}},{passive:false}));
+
+// ---- the settings sheet ----
+const sheetOpen=()=>!$('panel').classList.contains('hide');
+function openSheet(k){if(k)showTab(k);if(!sheetOpen())$('toggle').click()}
+const closeSheet=()=>{if(sheetOpen())$('toggle').click()};
+$('sheetX').onclick=closeSheet;
+// Swipe up from the controls opens the settings; swipe down closes the strips, or the sheet by its top.
+function onSwipe(el,up,down){
+ let p=null;
+ el.addEventListener('touchstart',e=>{p=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+ el.addEventListener('touchend',e=>{if(!p)return;const t=e.changedTouches[0],dx=t.clientX-p[0],dy=t.clientY-p[1];p=null;if(Math.abs(dy)>45&&Math.abs(dy)>1.5*Math.abs(dx))(dy<0?up:down)()},{passive:true});
+}
+onSwipe($('deck'),()=>openSheet(),()=>openMode(null));
+onSwipe($('sheetTop'),()=>{},closeSheet);
+// What a tap on the picture puts away, if anything is open.
+function putAway(){if(sheetOpen()){closeSheet();return true}if(deckMode){openMode(null);return true}return false}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('viewer').hidden)putAway()});
+
+// ---- photo or video ----
+let capMode='photo';
+function setCap(m){
+ if(rec)return;
+ capMode=m;document.body.classList.toggle('vid',m==='video');
+ $('capPhoto').setAttribute('aria-checked',m==='photo');$('capVideo').setAttribute('aria-checked',m==='video');
+ shutterName();
+}
+function shutterName(){const t=rec?'Stop recording':capMode==='video'?'Record a video clip':'Take a picture';$('shutter').setAttribute('aria-label',t);$('shutter').title=t}
+$('capPhoto').onclick=()=>setCap('photo');$('capVideo').onclick=()=>setCap('video');
+$('shutter').onclick=()=>{if(capMode==='photo'){takePicture();return}ctx();rec?stopRec():startRec()};
+$('snapBtn').onclick=()=>takePicture();
+
+// Called by sync() whenever a setting changes, and a few times a second for what moves by itself.
+deckSync=()=>{tiles();dialSync()};
+deckTick=()=>{
+ dialDraw();
+ if(deckMode==='sound'){
+  $('lvl').firstElementChild.style.transform=`scaleX(${Math.min(1,Math.sqrt(level)*1.4)})`;
+  const t=performance.now(),hit=(k,at)=>{const b=$('tiles').querySelector(`[data-k=${k}] .ic`);if(b)b.classList.toggle('hit',t-(at||-999)<120)};
+  hit('lowhz',readWave.fB);hit('hihz',readWave.fT);
+ }
+ if(deckMode&&frame.n%15===0)tiles();
+};
+{const m=$('modes');m.scrollLeft=(m.scrollWidth-m.clientWidth)/2}
 
 // Latency estimate. The picture and the sound reach the screen along separate paths; the total
 // is the slower of the two, since that's the delay you notice.
