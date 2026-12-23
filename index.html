@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#000;--sheet:#1b1a1d;--tile:#312f34;--ink:#f2eff4;--dim:#b8b3bd;--acc:#ffb1c1;--on:#4a0f20;--line:rgba(255,255,255,.12);--bar:18px;--deck:calc(200px + env(safe-area-inset-bottom));--ease:cubic-bezier(.2,0,0,1)}
+:root{color-scheme:dark;--bg:#000;--sheet:#1b1a1d;--tile:#312f34;--ink:#f2eff4;--dim:#b8b3bd;--acc:#ffb1c1;--on:#4a0f20;--line:rgba(255,255,255,.12);--head:calc(50px + env(safe-area-inset-top));--deck:calc(200px + env(safe-area-inset-bottom));--ease:cubic-bezier(.2,0,0,1)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 "Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;object-fit:contain;touch-action:none;cursor:crosshair}
@@ -23,20 +23,22 @@ button.on{background:var(--acc);color:var(--on)}
 button:focus-visible,select:focus-visible,input:focus-visible,#ruler:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 
-/* ---- over the picture: quick controls, numbers, messages, and the strips that roll up ---- */
-#safe{position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden}
-/* --bar is where the quick controls start, set by resize(): in the black above the picture if they fit there, or just inside its top edge */
-#topbar{position:fixed;z-index:2;top:var(--bar);left:0;right:0;width:max-content;margin:0 auto;display:flex;gap:4px;padding:3px;border-radius:25px;background:rgba(28,26,31,.66);backdrop-filter:blur(12px)}
-#topbar .ib{color:#fff;transition:background .2s,color .2s}
+/* ---- the black strip above the picture: quick controls. --head is its height ---- */
+body.clean{--head:env(safe-area-inset-top)}
+#topbar{position:fixed;z-index:4;top:0;left:0;right:0;height:var(--head);padding:env(safe-area-inset-top) max(0px,50vw - 240px) 0;background:#000;display:flex;align-items:center;justify-content:space-around}
+#topbar .ib{color:#e3dee6;transition:background .2s,color .2s}
 #topbar .ib:active svg{transform:scale(.85)}
 #topbar .ib[aria-pressed=true],#shufBtn.on{background:var(--acc);color:var(--on)}
 #topbar .ib[aria-expanded=true]{background:#f4eff4;color:#1b1a1d}
 #lightBtn[aria-pressed=true] path:first-child{fill:currentColor}#lightBtn[aria-pressed=true] .slash{display:none}
 #lightBtn.none svg{opacity:.45}
-#hud{position:fixed;left:16px;top:calc(var(--bar) + 60px);max-width:calc(100vw - 32px);font-size:12px;line-height:1.45;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;z-index:1}
-#tags{position:fixed;z-index:4;left:0;right:0;top:calc(var(--bar) + 60px);padding:0 20px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
-#hud:not([hidden])~#tags{top:calc(var(--bar) + 158px)}
-body.clean #tags{top:calc(env(safe-area-inset-top) + 14px)!important}
+
+/* ---- over the picture: numbers, messages, and the strips that roll up ---- */
+#safe{position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden}
+#hud{position:fixed;left:26px;top:calc(var(--head) + 14px);max-width:calc(100vw - 44px);font-size:12px;line-height:1.45;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;z-index:1}
+#tags{position:fixed;z-index:4;left:0;right:0;top:calc(var(--head) + 14px);padding:0 20px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#hud:not([hidden])~#tags{top:calc(var(--head) + 112px)}
+body.clean #hud~#tags{top:calc(var(--head) + 14px)}
 #tags>*{background:rgba(20,18,22,.72);backdrop-filter:blur(12px);color:#fff;font-size:13px;line-height:1.35;font-weight:500;padding:7px 14px;border-radius:18px;max-width:420px;text-align:center}
 #recTime{background:#d9202f;font-variant-numeric:tabular-nums}
 #rise{position:fixed;left:0;right:0;bottom:var(--deck);z-index:2;display:flex;flex-direction:column;pointer-events:none}
@@ -200,10 +202,12 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#252327
 
 /* ---- wide screens and phones held sideways: the controls stand on the right (WIDE in the script) ---- */
 @media(min-width:541px) and (min-aspect-ratio:1/1){
- #deck{left:auto;top:0;width:320px;height:auto;padding:0 env(safe-area-inset-right) 0 0;justify-content:center}
+ #deck{left:auto;top:0;width:320px;height:auto;padding:calc(50px + env(safe-area-inset-top)) env(safe-area-inset-right) 0 0;justify-content:center}
  #modes{height:auto;flex-wrap:wrap;justify-content:center;padding:0 10px 10px}#modes>*{margin:0!important}
- #rise,#tags,#topbar{right:320px}#rise{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
- #hud{max-width:calc(100vw - 352px)}
+ :root{--head:env(safe-area-inset-top)}
+ #topbar{left:auto;width:320px;height:calc(50px + env(safe-area-inset-top));padding-left:20px;padding-right:calc(20px + env(safe-area-inset-right))}
+ #rise,#tags{right:320px}#rise{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+ #hud{max-width:calc(100vw - 364px)}
  #panel{left:auto;top:0;width:320px;height:auto;border-radius:28px 0 0 28px}
  #panel.hide{transform:translateX(102%)}
  #sheetTop::before{display:none}
@@ -298,7 +302,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#252327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Feedback loop · <span style="opacity:.7">Version 75</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. Swipe up from the shutter for these settings.</p></details>
+  <details class="info" id="about"><summary>About Feedback loop · <span style="opacity:.7">Version 76</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. Swipe up from the shutter for these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -1088,7 +1092,8 @@ function frameRect(){
  const open=!$('panel').classList.contains('hide'),clean=document.body.classList.contains('clean');
  let w=innerWidth,h=innerHeight,top=0;
  if(open||!clean){
-  top=Math.max(8,$('safe').offsetHeight);h-=top;
+  // The strip above the picture stands on the right with everything else on wide screens.
+  top=WIDE.matches?Math.max(8,$('safe').offsetHeight):$('topbar').offsetHeight;h-=top;
   if(WIDE.matches){w-=320;h-=8}else h-=(open?$('panel'):$('deck')).offsetHeight;
  }
  const r=w/h;let a;
@@ -1105,8 +1110,6 @@ function resize(){
  const fr=frameRect();
  Object.assign(cv.style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
  Object.assign($('flash').style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
- const safe=$('safe').offsetHeight,gap=fr.y-safe;
- document.documentElement.style.setProperty('--bar',(gap>=62?safe+(gap-50)/2:Math.max(safe,fr.y)+10)+'px');
  const dpr=Math.min(devicePixelRatio||1,2)*S.res;
  cv.classList.toggle('round',!LOWLAT&&!document.body.classList.contains('clean'));
  const w=Math.max(64,Math.round(fr.w*dpr)),h=Math.max(64,Math.round(fr.h*dpr));
