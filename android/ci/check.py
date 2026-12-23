@@ -3,7 +3,7 @@
 Buttons outside the page (Android's own prompts) are tapped on screen. The page itself is read and
 driven through the WebView's debugging port, which only the debug build opens.
 
-usage: check.py DEBUG_APK TONE_APK RELEASE_APK
+usage: check.py DEBUG_APK TONE_APK RELEASE_APK [HOW_THE_VIRTUAL_PHONE_DRAWS]
 """
 import base64
 import json
@@ -148,7 +148,7 @@ def photo_in_log(page, name):
     print(f"PICTURE {name} " + base64.b64encode(small).decode(), flush=True)
 
 
-debug_apk, tone_apk, release_apk = sys.argv[1:]
+debug_apk, tone_apk, release_apk = sys.argv[1:4]
 subprocess.run(["mkdir", "-p", "shots"], check=True)
 for apk in debug_apk, tone_apk:
     subprocess.run(["adb", "install", "-r", apk], check=True, capture_output=True)
@@ -202,7 +202,7 @@ check("same reaction when turned up", before > 60 and abs(after - before) < 12, 
 
 adb("shell", "am", "force-stop", TONE)
 quiet = page.wait("/No sound on the phone/.test(phoneNote.textContent)")
-time.sleep(1)
+time.sleep(3)
 level = page.loudest()
 check("falls quiet again", quiet and level < 2, f"{page.text('phoneNote')} meter {level:.0f}%")
 
@@ -220,6 +220,7 @@ files = adb("shell", "ls", "-l", "'/sdcard/Pictures/Feedback Loop'", "'/sdcard/M
 check("the files are in the phone's own folders",
       all(re.search(p, files) for p in (r"[1-9]\d+ .*\.jpg", r"[1-9]\d+ .*\.(mp4|webm)", r"[1-9]\d+ .*presets.*\.json")), files)
 
+dismiss_hint()  # on a slow virtual phone it can show up late, and it would take the Back press
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 check("Back closes the settings", page.wait("panel.classList.contains('hide')", 10),
       re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window")))
@@ -268,24 +269,10 @@ check("the release build hears it too", "state=HEARING" in log and "FATAL" not i
 # It must still be there after a while: on screen, never restarted, with the camera open.
 time.sleep(45)
 focus = " ".join(re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window")))
-check("the release build stays open", adb("shell", "pidof", APP).strip() == pid and APP in focus, f"{pid} {focus}")
+check("the release build stays open", (now := adb("shell", "pidof", APP).strip()) == pid and APP in focus, f"process {pid}, now {now}, {focus}")
 camera = adb("shell", "dumpsys", "media.camera")
 check("the release build has the camera open", re.search(r"Client Package Name: " + re.escape(APP), camera) is not None)
 photo_in_log(page, "release")
-
-# Last, because a virtual phone may not survive it: menus and settings opened and closed in a hurry.
-subprocess.run(["adb", "install", "-r", debug_apk], check=True, capture_output=True)
-open_app()
-page = Page()
-page.wait("camBtn.classList.contains('on')", 40)
-for n in range(8):
-    page.run("toggle.click()")
-    time.sleep(.3)
-    page.run("toggle.click();document.querySelectorAll('#modes button')[%d].click()" % n)
-    time.sleep(.2)
-    page.run("document.querySelector('#tiles button:last-child').click()" if n in (1, 3, 4) else "0")
-    time.sleep(.3)
-check("menus opened and closed in a hurry", page.run("8*8") == 64 and page.wait("camBtn.classList.contains('on')", 5))
 
 if failures:
     print(adb("logcat", "-b", "crash", "-d")[-4000:])
@@ -294,5 +281,23 @@ if failures:
     print("\n".join(l for l in adb("logcat", "-d").splitlines()
                     if re.search(r"lowmemorykiller|Force (stopping|finishing)|DEBUG  |Killing|has died|coalescentdivide", l))[-7000:])
     print(adb("logcat", "-d", "-t", "150"))
+
+# Last, and only where the virtual phone draws through ANGLE: its older way of drawing takes the whole
+# virtual phone down when surfaces change size quickly.
+if "swangle" in "".join(sys.argv[4:]):
+    subprocess.run(["adb", "install", "-r", debug_apk], check=True, capture_output=True)
+    open_app()
+    page = Page()
+    page.wait("camBtn.classList.contains('on')", 40)
+    for n in range(8):
+        page.run("toggle.click()")
+        time.sleep(.3)
+        page.run("toggle.click();document.querySelectorAll('#modes button')[%d].click()" % n)
+        time.sleep(.2)
+        page.run("document.querySelector('#tiles button:last-child').click()" if n in (1, 3, 4) else "0")
+        time.sleep(.3)
+    check("menus opened and closed in a hurry", page.run("8*8") == 64 and page.wait("camBtn.classList.contains('on')", 5))
+
+if failures:
     sys.exit(f"FAILED: {failures}")
 print("ALL PASSED")

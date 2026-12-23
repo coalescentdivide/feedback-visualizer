@@ -64,7 +64,7 @@ jobs:
           profile: pixel_5
           ram-size: 4096M
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
-          script: python3 android/ci/check.py out/debug.apk out/tone.apk out/feedback-loop.apk
+          script: python3 android/ci/check.py out/debug.apk out/tone.apk out/feedback-loop.apk ${{ matrix.gpu }}
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: "shots-${{ matrix.api }}-${{ matrix.gpu }}", path: shots, if-no-files-found: ignore }
