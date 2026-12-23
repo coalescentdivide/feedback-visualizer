@@ -322,7 +322,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 83</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 84</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -2254,6 +2254,7 @@ function dialSync(){
   const pick=id=>$(id).hidden?'':`<select class="chip" data-s="${id}" aria-label="${$(id).getAttribute('aria-label')}">${[...$(id).options].map(o=>`<option value="${o.value}"${o.selected?' selected':''}>${short(o)}</option>`).join('')}</select>`;
   html=`<div class="sg" role="radiogroup" aria-label="Motion">${seg('off','Still',!on)}${seg('auto','Auto',on&&!au)}${seg('audio','Sound',au)}</div>`;
   if(on){
+   if(au&&!$('iv_'+k).parentNode.hidden)html+=`<button type="button" class="chip${a.inv?' on':''}" data-i="1" aria-pressed="${!!a.inv}" title="Sound moves it from max down toward min">Invert</button>`;
    if(au)html+=pick('f_'+k)+pick('m_'+k);
    else if(k!=='ghost')html+=`<select class="chip" data-t="1" aria-label="How it moves"><option value="glide"${a.t==='glide'?' selected':''}>Glide</option><option value="speed"${a.t==='speed'?' selected':''}>Sweep</option></select>`;
    if(!$('xs_'+k).hidden)html+=pick('y_'+k);
@@ -2276,6 +2277,7 @@ $('opts').onclick=e=>{
 $('mot').onclick=e=>{
  const b=e.target.closest('button');if(!b||!dial)return;const k=dial.key,a=S.au[k],on=!!(a&&a.on),d=b.dataset;
  if(d.j!=null){dialPart(d.j);dialSync();return}
+ if(d.i){$('iv_'+k).click();return}
  if(d.m==='off'){if(on)$('a_'+k).click();return}
  if(!on)$('a_'+k).click();
  $('mt_'+k).querySelector(`[data-t="${d.m}"]`).click();
