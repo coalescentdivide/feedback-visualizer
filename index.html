@@ -244,7 +244,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#252327
     <form id="linkForm" class="row"><input type="text" id="linkIn" placeholder="Paste a shared preset link" aria-label="Shared preset link" autocomplete="off"><button type="submit">Add</button></form>
     <div class="row"><button id="imp">Import file…</button><button id="exp">Back up all to a file</button></div>
     <p class="keys">Your presets live in this browser on this device, never on the website. Back up all to a file to move every preset at once; saving with a name you already use replaces that preset.</p>
-    <p class="keys">Keys: 1–9 built-in presets, space randomize, C clear, F full screen, H settings, B full view, P pause.</p>
+    <p class="keys">Keys: 1–9 built-in presets, space randomize, C clear, F full screen, H settings, B full view, P pause, Ctrl+Z undo, Ctrl+Shift+Z redo.</p>
   </section>
   <section class="pane" id="t_input" role="tabpanel" hidden>
     <h2>Sound source</h2>
@@ -302,7 +302,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#252327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Feedback loop · <span style="opacity:.7">Version 76</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. Swipe up from the shutter for these settings.</p></details>
+  <details class="info" id="about"><summary>About Feedback loop · <span style="opacity:.7">Version 77</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. Swipe up from the shutter for these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -313,6 +313,8 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#252327
   <button id="lightBtn" class="ib" aria-label="Camera light" aria-pressed="false" title="Camera light"><svg class="i" viewBox="0 0 24 24"><path d="M13.2 3L5.5 13.4h5.3L9.9 21l8.6-11.2h-5.6z"/><path class="slash" d="M4 4l16 16"/></svg></button>
   <button id="resBtn" class="ib" aria-label="Render quality" aria-expanded="false" aria-controls="dial" title="Render quality"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M6.8 9v6M10.8 9v6M6.8 12h4M14 9v6h1.2a2.4 2.4 0 0 0 2.4-2.4v-1.2A2.4 2.4 0 0 0 15.2 9z"/></svg></button>
   <button id="statBtn" class="ib" aria-label="On-screen stats" aria-pressed="false" title="On-screen stats"><svg class="i" viewBox="0 0 24 24"><path d="M5.5 19v-6M12 19V5M18.5 19V9.5" stroke-width="2.6"/></svg></button>
+  <button id="undoBtn" class="ib" aria-label="Undo" title="Undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+  <button id="redoBtn" class="ib" aria-label="Redo" title="Redo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15.5 4.5L20 9l-4.5 4.5"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h3"/></svg></button>
   <button id="shufBtn" class="ib" aria-label="Shuffle: randomize the look" title="Shuffle"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 16.5h2.8c5.2 0 6.2-9 11.4-9h2.8M3.5 7.5h2.8c1.9 0 3.2 1.1 4.3 2.7M13.4 13.8c1.1 1.6 2.4 2.7 4.3 2.7h2.8M17.6 4.4l3.1 3.1-3.1 3.1M17.6 13.4l3.1 3.1-3.1 3.1"/></svg></button>
 </div>
 <div id="tags"><span id="recTime" hidden></span><div id="pauseTag" hidden>Paused · tap to resume</div><div id="status" role="status" hidden></div></div>
@@ -320,7 +322,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#252327
   <div id="ctl">
     <div class="roll" id="dial"><div>
       <div id="nest" class="hs" role="tablist" aria-label="Ghost pulse" hidden></div>
-      <div class="dh"><button id="dUndo" class="ib" aria-label="Undo this change"><svg class="i" viewBox="0 0 24 24"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><div id="dName"><span id="dLabel"></span><b id="dVal"></b></div><button id="dLock" class="ib"></button></div>
+      <div class="dh"><button id="dUndo" class="ib" aria-label="Undo"><svg class="i" viewBox="0 0 24 24"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><div id="dName"><span id="dLabel"></span><b id="dVal"></b></div><button id="dLock" class="ib"></button></div>
       <div id="ruler" role="slider" tabindex="0" aria-labelledby="dLabel"><div id="ticks"></div></div>
       <div id="opts" class="hs" role="radiogroup" aria-labelledby="dLabel"></div>
       <div id="mot" class="hs"></div>
@@ -452,7 +454,7 @@ function tidy(){
  }
 }
 tidy();
-const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}histSoon()};
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
 // Each value in the unit it means: degrees, times, percent, hertz or seconds.
@@ -714,6 +716,59 @@ function autoTick(now){
   if(p>=1){TW=null;save()}
  }
 }
+// ---------- undo and redo ----------
+// Every change to the settings ends in save(), which asks for a step here. A step holds only what
+// changed, as [before, after] pairs of JSON, and one touch makes one step however long it lasts.
+const HIST={steps:[],at:0,now:null,wait:0,held:false,max:100};
+// Not steps: the camera side, the stats and Auto random. A lock is only put back along with a look.
+const NOHIST=['facing','input','hud','hudOff','auto','saved'];
+function histNow(){
+ const o={'@guard':String(guard),'@look':JSON.stringify(lastLook)};
+ for(const k in S)if(k!=='au'&&!NOHIST.includes(k))o[k]=JSON.stringify(S[k]);
+ for(const k in S.au)o['au.'+k]=JSON.stringify(S.au[k]);
+ return o;
+}
+function histSoon(){clearTimeout(HIST.wait);HIST.wait=setTimeout(()=>{HIST.held||dragging||TW?histSoon():histStep()},300)}
+function histStep(){
+ clearTimeout(HIST.wait);HIST.wait=0;
+ const was=HIST.now,now=HIST.now=histNow(),d={};if(!was)return;
+ for(const k of new Set([...Object.keys(was),...Object.keys(now)]))if(was[k]!==now[k])d[k]=[was[k],now[k]];
+ if(!Object.keys(d).some(k=>k!=='lock'&&k!=='@look'))return;
+ HIST.steps.length=HIST.at;HIST.steps.push(d);if(HIST.steps.length>HIST.max){HIST.steps.shift();if(dial)dial.at--}
+ HIST.at=HIST.steps.length;histDraw();
+}
+function histDraw(){$('undoBtn').disabled=!HIST.at;$('redoBtn').disabled=HIST.at===HIST.steps.length;dialUndo()}
+// What a step changed, in words.
+function histName(d){
+ const ks=[...new Set(Object.keys(d).filter(k=>k!=='lock'&&k!=='@look').map(k=>k.replace('au.','')))],k=ks[0];
+ if(ks.length>1)return ks.length>5||d['@look']?'a whole look':ks.length+' settings';
+ const m={blend:'Blend',aspect:'Frame',mirror:'Mirror',trailMode:'Trail style','@guard':'Flash guard'}[k];if(m)return m;
+ return dialName(k)+(d[k]?' · '+show(k,S[k]):' motion');
+}
+function histGo(by){
+ // Settle whatever is still moving first: a flicked dial, a glide to a new random look.
+ stopFling();dragging=false;
+ if(TW){for(const k in TW.to)S[k]=TW.to[k];TW=null;histStep()}else if(HIST.wait)histStep();
+ const d=HIST.steps[by<0?HIST.at-1:HIST.at];if(!d)return;
+ HIST.at+=by;
+ for(const k in d){
+  const j=d[k][by<0?0:1],v=j===undefined?j:JSON.parse(j),[o,p]=k.startsWith('au.')?[S.au,k.slice(3)]:[S,k];
+  if(k==='@guard')setGuard(v);
+  else if(k==='@look')lastLook=v;
+  else{if(v===undefined)delete o[p];else o[p]=v;if(o===S.au)delete PH[p]}
+ }
+ sync();if(d.lowhz)setBands(false);if(d.hihz)setBands(true);if(d.res||d.aspect)resize();
+ lastAuto=performance.now();HIST.now=histNow();save();histDraw();
+ say((by<0?'Undid ':'Redid ')+histName(d));
+}
+$('undoBtn').onclick=()=>histGo(-1);$('redoBtn').onclick=()=>histGo(1);
+// A new touch closes the step before it; nothing is a step until the finger lifts.
+addEventListener('pointerdown',()=>{if(HIST.wait&&!TW)histStep();HIST.held=true},{capture:true});
+['pointerup','pointercancel','change','blur'].forEach(t=>addEventListener(t,()=>HIST.held=false,{capture:true}));
+addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();if(!(e.ctrlKey||e.metaKey)||e.altKey||(k!=='z'&&k!=='y')||e.target.closest('input[type=text],textarea'))return;
+ e.preventDefault();histGo(k==='y'||e.shiftKey?1:-1);
+});
 $('clear').onclick=()=>clearFB();
 $('fs').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>say('Fullscreen not allowed here'))};
 // Full view: the picture gets the whole screen, with one faint button to come back.
@@ -878,7 +933,7 @@ $('presetIn').onchange=async e=>{
 renderMine();
 
 addEventListener('keydown',e=>{
- if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')return;
+ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA'||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.toLowerCase(),names=Object.keys(PRESETS);
  if(k>='1'&&k<='9'&&names[+k-1])applyPreset(names[+k-1]);
  else if(k===' '){e.preventDefault();randomize()}
@@ -1139,7 +1194,8 @@ function resize(){
 const GUARD=[[0,0,'Off'],[.2,.06,'Gentle'],[.3,.04,'Normal'],[.6,.02,'Strong']];
 let guard=2;try{const g=localStorage.getItem('fbviz-guard');if(g!==null&&GUARD[+g])guard=+g}catch(e){}
 $('guardSel').innerHTML=GUARD.map(([,,n],i)=>`<option value="${i}">${n}</option>`).join('');$('guardSel').value=String(guard);
-$('guardSel').onchange=e=>{guard=+e.target.value;if(GD)GD.init=1;try{localStorage.setItem('fbviz-guard',String(guard))}catch(err){}say('Flash guard: '+GUARD[guard][2])};
+function setGuard(v){guard=v;$('guardSel').value=String(v);if(GD)GD.init=1;try{localStorage.setItem('fbviz-guard',String(v))}catch(err){}}
+$('guardSel').onchange=e=>{setGuard(+e.target.value);histSoon();say('Flash guard: '+GUARD[guard][2])};
 let GD=null;
 function makeGuard(w,h){
  if(GD){gl.deleteTexture(GD.mT);gl.deleteFramebuffer(GD.mF);GD.s.forEach(x=>{gl.deleteTexture(x.a);gl.deleteTexture(x.b);gl.deleteFramebuffer(x.f)})}
@@ -2086,7 +2142,7 @@ const dialName=k=>{const m=k.match(/^c([123])([srxy])$/);return m?`Copy ${m[1]} 
 // The part of a control the dial turns: the slider itself, or one of its motion settings.
 const dialInput=()=>$(dial.part?`q_${dial.part}_${dial.key}`:'r_'+dial.key);
 function openDial(key,kind){
- dial={key,kind,part:'',sig:'',nest:nestOf(key)};
+ dial={key,kind,part:'',sig:'',nest:nestOf(key),at:HIST.at};
  $('nest').hidden=!dial.nest;$('nest').innerHTML='';
  $('ruler').hidden=kind!=='r';$('mot').hidden=kind!=='r'||NOAU.includes(key);$('opts').hidden=kind==='r';
  if(kind==='r')dialPart('');
@@ -2110,7 +2166,8 @@ function dialDraw(){
  $('dVal').textContent=t;const r=$('ruler');r.setAttribute('aria-valuemin',dial.mn);r.setAttribute('aria-valuemax',dial.mx);r.setAttribute('aria-valuenow',v);r.setAttribute('aria-valuetext',t);
  dialUndo();
 }
-const dialUndo=()=>{const c=dial.kind==='r'?!(moving(dial.key)&&!dial.part)&&Math.abs(+dialInput().value-dial.was)>1e-9:$(dial.key)&&$(dial.key).value!==dial.was;$('dUndo').style.visibility=c?'visible':'hidden'};
+// The dial's own undo is the same as the one at the top, there once something changed since it opened.
+const dialUndo=()=>$('dUndo').style.visibility=dial&&HIST.at>dial.at?'visible':'hidden';
 function dialSet(v){
  const el=dialInput(),old=el.value;el.value=Math.min(dial.mx,Math.max(dial.mn,v));
  if(el.value!==old)el.dispatchEvent(new Event('input'));
@@ -2127,7 +2184,6 @@ function dialSync(){
  let html;
  if(dial.kind!=='r'){
   const sel=dial.kind==='s'?$(k):null;
-  if(dial.was==null&&sel)dial.was=sel.value;
   $('dLabel').textContent=sel?(k==='guardSel'?'Flash guard':sel.getAttribute('aria-label')||'Blend'):'Which copy to change';
   const os=sel?[...sel.options].map(o=>[o.value,short(o),o.selected]):[1,2,3].filter(i=>i<=Math.round(S.views)).map(i=>[i,'Copy '+i,i===ctab]);
   $('dVal').textContent=(os.find(o=>o[2])||os[0])[1];
@@ -2180,7 +2236,7 @@ $('mot').onchange=e=>{
  if(s.dataset.t)$('ms_'+k).querySelector(`[data-t="${s.value}"]`).click();
  else{$(s.dataset.s).value=s.value;$(s.dataset.s).dispatchEvent(new Event('change'))}
 };
-$('dUndo').onclick=()=>{if(dial.kind==='r')dialSet(dial.was);else{$(dial.key).value=dial.was;$(dial.key).dispatchEvent(new Event('change'));dialSync();tiles()}};
+$('dUndo').onclick=()=>histGo(-1);
 $('dLock').onclick=()=>{const l=$('l_'+dial.key);if(l){l.click();say(S.lock[dial.key]?'Locked. Randomize leaves it alone.':'Unlocked')}};
 // Turning the dial: the ruler follows the finger, and a flick keeps it rolling for a moment.
 let turn=null,fling=0;
@@ -2256,6 +2312,7 @@ deckTick=()=>{
  if(deckMode&&frame.n%15===0)tiles();
 };
 {const m=$('modes');m.scrollLeft=(m.scrollWidth-m.clientWidth)/2}
+HIST.now=histNow();
 
 // Latency estimate. The picture and the sound reach the screen along separate paths; the total
 // is the slower of the two, since that's the delay you notice.
