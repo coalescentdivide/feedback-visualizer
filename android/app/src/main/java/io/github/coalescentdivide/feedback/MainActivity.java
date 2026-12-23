@@ -34,7 +34,6 @@ import android.widget.FrameLayout;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -47,8 +46,6 @@ public class MainActivity extends Activity {
     // Google keeps this address free for apps' own files. It is https, which the camera insists on.
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/index.html";
-    private static final String FONT_CSS = "@font-face{font-family:'Space Grotesk';font-weight:300 700;"
-            + "src:url(https://" + HOST + "/space-grotesk.woff2) format('woff2')}";
     private static final int REQ_PERMISSIONS = 1;
     private static final int REQ_FILE = 2;
 
@@ -159,9 +156,9 @@ public class MainActivity extends Activity {
         if (HOST.equals(url.getHost())) {
             String path = String.valueOf(url.getPath());
             if (path.equals("/index.html")) return asset("index.html", "text/html");
-            if (path.equals("/space-grotesk.woff2")) return asset("space-grotesk.woff2", "font/woff2");
         } else if ("fonts.googleapis.com".equals(url.getHost())) {
-            return response(200, "OK", "text/css", new ByteArrayInputStream(FONT_CSS.getBytes(StandardCharsets.UTF_8)));
+            // The page asks for Roboto, which every Android phone already has.
+            return response(200, "OK", "text/css", new ByteArrayInputStream(new byte[0]));
         }
         return response(404, "Not Found", "text/plain", new ByteArrayInputStream(new byte[0]));
     }

@@ -2,13 +2,13 @@ name: Android app
 
 on:
   push:
-    branches: [android-app]
+    branches: [android-app, android-app-next] # -next builds and tests without publishing
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-app
+  group: ${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -64,6 +64,7 @@ jobs:
 
   publish:
     needs: check
+    if: github.ref == 'refs/heads/android-app'
     runs-on: ubuntu-24.04
     permissions:
       contents: write

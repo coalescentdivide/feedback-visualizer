@@ -10,7 +10,7 @@ The website's visualizer as an app, with one thing a browser can't do: it reacts
 - `tone/` is a helper used only by the automated test. It plays a tone from a separate app, either normally or marked "do not record".
 - `ci/check.py` uses the app on a virtual phone.
 
-GitHub builds, tests and publishes it on every push to this branch. Needs Android 10 or newer.
+GitHub builds and tests it on every push to `android-app` or `android-app-next`, and publishes it from `android-app` only. Needs Android 10 or newer.
 
 The app has no internet permission, so nothing it sees or hears can leave the phone.
 

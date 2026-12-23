@@ -169,8 +169,12 @@ check("phone audio is the sound source", page.run("srcPhone.classList.contains('
 check("the camera is on", page.wait("camBtn.classList.contains('on')", 40), page.text("status"))
 time.sleep(3)
 dismiss_hint()
-check("the font came from the app", page.run("document.fonts.load('16px \"Space Grotesk\"').then(f=>f.length>0)"))
-page.run("hudBtn.click()")
+check("the picture fits between the two bars", page.run("""(()=>{const c=document.getElementById('c').getBoundingClientRect(),
+    t=topbar.getBoundingClientRect(),d=deck.getBoundingClientRect(),s=safe.offsetHeight;
+    return c.top>=t.bottom-1&&c.bottom<=d.top+1&&lightBtn.getBoundingClientRect().top>=s&&d.bottom<=innerHeight+1})()"""),
+      page.run("JSON.stringify([safe.offsetHeight,topbar.offsetHeight,deck.offsetHeight,innerWidth,innerHeight])"))
+photo_in_log(page, "start")
+page.run("statBtn.click();toggle.click()")
 page.run("[...document.querySelectorAll('#tabs button')].find(b=>/input/i.test(b.textContent)).click()")
 check("quiet when nothing plays", page.wait("/No sound on the phone/.test(phoneNote.textContent)"), page.text("phoneNote"))
 check("the meter is still", page.loudest() < 2)
@@ -202,9 +206,9 @@ check("falls quiet again", quiet and level < 2, f"{page.text('phoneNote')} meter
 
 page.run("shutter.click()")
 check("takes a picture", page.wait("/Picture saved/.test(document.getElementById('status').textContent)"), page.text("status"))
-page.run("recBtn.click()")
+page.run("capVideo.click();shutter.click()")
 time.sleep(3)
-page.run("recBtn.click()")
+page.run("shutter.click()")
 check("records a clip", page.wait("/^Clip/.test(document.getElementById('status').textContent)"), page.text("status"))
 page.run("pname.value='Test look';saveForm.requestSubmit()")
 page.run("exp.click()")
@@ -217,6 +221,21 @@ check("the files are in the phone's own folders",
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 check("Back closes the settings", page.wait("panel.classList.contains('hide')", 10),
       re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window")))
+page.run("document.querySelector('#modes [data-m=sound]').click()")
+check("the Sound menu starts with the phone", page.wait("/^Phone/.test(document.getElementById('tiles').textContent.trim())&&document.querySelector('#tiles [data-k=srcPhone]').classList.contains('on')", 10))
+photo_in_log(page, "menu")
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+check("Back closes a menu", page.wait("!strip.classList.contains('up')", 10))
+page.run("cleanBtn.click()")
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+check("Back leaves full view", page.wait("!document.body.classList.contains('clean')", 10))
+page.run("mirror.click()")
+time.sleep(1)
+page.run("undoBtn.click()")
+check("undo", page.run("!mirror.classList.contains('on')&&!redoBtn.disabled"), page.text("status"))
+page.run("redoBtn.click();lightBtn.click()")
+time.sleep(1)
+print("light:", page.run("lightBtn.getAttribute('aria-pressed')"), page.text("status"), flush=True)
 photo_in_log(page, "picture")
 
 # Every start after the first one has no prompts to wait for, so the page and the window race each other.
