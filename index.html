@@ -314,7 +314,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 80</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. Swipe up from the shutter for these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 81</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -2350,14 +2350,15 @@ const sheetOpen=()=>!$('panel').classList.contains('hide');
 function openSheet(k){if(k)showTab(k);if(!sheetOpen())$('toggle').click()}
 const closeSheet=()=>{if(sheetOpen())$('toggle').click()};
 $('sheetX').onclick=closeSheet;
-// Swipe up from the controls opens the settings; swipe down closes the strips, or the sheet by its top.
-function onSwipe(el,up,down){
+// Swipe down closes the strips, or the sheet by its top. Nothing listens for a swipe up: from the
+// bottom of the screen that is the phone's own gesture for leaving the app.
+function onSwipeDown(el,then){
  let p=null;
  el.addEventListener('touchstart',e=>{p=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
- el.addEventListener('touchend',e=>{if(!p)return;const t=e.changedTouches[0],dx=t.clientX-p[0],dy=t.clientY-p[1];p=null;if(Math.abs(dy)>45&&Math.abs(dy)>1.5*Math.abs(dx))(dy<0?up:down)()},{passive:true});
+ el.addEventListener('touchend',e=>{if(!p)return;const t=e.changedTouches[0],dx=t.clientX-p[0],dy=t.clientY-p[1];p=null;if(dy>45&&dy>1.5*Math.abs(dx))then()},{passive:true});
 }
-onSwipe($('deck'),()=>openSheet(),()=>openMode(null));
-onSwipe($('sheetTop'),()=>{},closeSheet);
+onSwipeDown($('deck'),()=>openMode(null));
+onSwipeDown($('sheetTop'),closeSheet);
 // What a tap on the picture puts away, if anything is open.
 function putAway(){if(sheetOpen()){closeSheet();return true}if(deckMode||dial){openMode(null);return true}return false}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('viewer').hidden)putAway()});
