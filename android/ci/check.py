@@ -218,6 +218,17 @@ check("Back closes the settings", page.wait("panel.classList.contains('hide')", 
       re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window")))
 photo_in_log(page, "picture")
 
+# Every start after the first one has no prompts to wait for, so the page and the window race each other.
+for attempt in 1, 2:
+    adb("shell", "am", "force-stop", APP)
+    open_app()
+    began = time.time()
+    page = Page()
+    on = page.wait("camBtn.classList.contains('on')", 40)
+    check(f"the camera comes on at start {attempt + 1}", on, f"{time.time() - began:.0f} s, hidden "
+          f"{page.run('document.hidden')}, {page.text('status')}")
+    check(f"the look and settings are kept at start {attempt + 1}", page.run("document.querySelectorAll('#mine .pr').length") == 1)
+
 # The version people install: same code, no debugging port. It must keep what was saved and hear sound.
 subprocess.run(["adb", "install", "-r", release_apk], check=True, capture_output=True)
 adb("logcat", "-c")
@@ -227,6 +238,14 @@ time.sleep(12)
 log = adb("logcat", "-d", "-s", "FeedbackAudio:I", "FeedbackPage:I", "AndroidRuntime:E")
 print(log[-1500:])
 check("the release build hears it too", "state=HEARING" in log and "FATAL" not in log)
+camera = ""
+for _ in range(30):
+    camera = adb("shell", "dumpsys", "media.camera")
+    if re.search(r"Client Package Name: " + re.escape(APP), camera):
+        break
+    time.sleep(1)
+check("the release build opens the camera", APP in camera, re.findall(r".*(?:Package|CONNECT).*", camera)[:4])
+time.sleep(3)
 photo_in_log(page, "release")
 
 if failures:
