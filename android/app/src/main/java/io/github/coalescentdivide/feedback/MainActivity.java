@@ -376,14 +376,22 @@ public class MainActivity extends Activity {
     }
 
     private void sendTopInset() {
+        // Ask the window again: at some starts the first answer comes before it reaches under the hole.
+        WindowInsets now = web.getRootWindowInsets();
+        DisplayCutout cutout = now == null ? null : now.getDisplayCutout();
+        if (cutout != null) topInset = cutout.getSafeInsetTop();
         float css = topInset / getResources().getDisplayMetrics().density;
+        Log.i(TAG, "camera hole: " + topInset + " px, " + css + " css px");
         web.evaluateJavascript("document.documentElement.style.setProperty('--st','" + css + "px')", null);
     }
 
     @Override
     public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused && prompted) goFullscreen();
+        if (focused && prompted) {
+            goFullscreen();
+            web.post(this::sendTopInset);
+        }
     }
 
     @Override

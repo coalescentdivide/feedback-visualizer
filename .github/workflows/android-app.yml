@@ -29,6 +29,9 @@ jobs:
           cp android/tone/build/outputs/apk/debug/tone-debug.apk out/tone.apk
       - uses: actions/upload-artifact@v7
         with: { name: apks, path: out }
+      # The app on its own, so a phone can download it without unzipping anything.
+      - uses: actions/upload-artifact@v7
+        with: { path: out/feedback-loop.apk, archive: false }
 
   check:
     needs: build
@@ -38,6 +41,10 @@ jobs:
       matrix:
         # The page needs a newer WebView than the Android 10 to 12 images come with. Real phones update theirs.
         api: [33, 35]
+        gpu: [swiftshader_indirect]
+        include:
+          # A second way of drawing, to tell a fault in the app from one in the virtual phone.
+          - { api: 35, gpu: swangle_indirect }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -56,11 +63,11 @@ jobs:
           arch: x86_64
           profile: pixel_5
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           script: python3 android/ci/check.py out/debug.apk out/tone.apk out/feedback-loop.apk
       - if: always()
         uses: actions/upload-artifact@v7
-        with: { name: "shots-${{ matrix.api }}", path: shots, if-no-files-found: ignore }
+        with: { name: "shots-${{ matrix.api }}-${{ matrix.gpu }}", path: shots, if-no-files-found: ignore }
 
   publish:
     needs: check

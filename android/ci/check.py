@@ -173,6 +173,8 @@ check("the picture fits between the two bars", page.run("""(()=>{const c=documen
     t=topbar.getBoundingClientRect(),d=deck.getBoundingClientRect(),s=safe.offsetHeight;
     return c.top>=t.bottom-1&&c.bottom<=d.top+1&&lightBtn.getBoundingClientRect().top>=s&&d.bottom<=innerHeight+1})()"""),
       page.run("JSON.stringify([safe.offsetHeight,topbar.offsetHeight,deck.offsetHeight,innerWidth,innerHeight])"))
+print("camera hole:", re.findall(r"DisplayCutout\{insets=Rect\([^)]*\)", adb("shell", "dumpsys", "window", "displays"))[:1],
+      re.findall(r"camera hole: .*", adb("logcat", "-d", "-s", "FeedbackPage:I")), flush=True)
 photo_in_log(page, "start")
 page.run("statBtn.click();toggle.click()")
 page.run("[...document.querySelectorAll('#tabs button')].find(b=>/input/i.test(b.textContent)).click()")
@@ -221,8 +223,11 @@ check("the files are in the phone's own folders",
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 check("Back closes the settings", page.wait("panel.classList.contains('hide')", 10),
       re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window")))
+time.sleep(3)
+photo_in_log(page, "closed")
 page.run("document.querySelector('#modes [data-m=sound]').click()")
 check("the Sound menu starts with the phone", page.wait("/^Phone/.test(document.getElementById('tiles').textContent.trim())&&document.querySelector('#tiles [data-k=srcPhone]').classList.contains('on')", 10))
+time.sleep(3)
 photo_in_log(page, "menu")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 check("Back closes a menu", page.wait("!strip.classList.contains('up')", 10))
@@ -267,6 +272,20 @@ check("the release build stays open", adb("shell", "pidof", APP).strip() == pid 
 camera = adb("shell", "dumpsys", "media.camera")
 check("the release build has the camera open", re.search(r"Client Package Name: " + re.escape(APP), camera) is not None)
 photo_in_log(page, "release")
+
+# Last, because a virtual phone may not survive it: menus and settings opened and closed in a hurry.
+subprocess.run(["adb", "install", "-r", debug_apk], check=True, capture_output=True)
+open_app()
+page = Page()
+page.wait("camBtn.classList.contains('on')", 40)
+for n in range(8):
+    page.run("toggle.click()")
+    time.sleep(.3)
+    page.run("toggle.click();document.querySelectorAll('#modes button')[%d].click()" % n)
+    time.sleep(.2)
+    page.run("document.querySelector('#tiles button:last-child').click()" if n in (1, 3, 4) else "0")
+    time.sleep(.3)
+check("menus opened and closed in a hurry", page.run("8*8") == 64 and page.wait("camBtn.classList.contains('on')", 5))
 
 if failures:
     print(adb("logcat", "-b", "crash", "-d")[-4000:])
