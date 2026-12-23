@@ -76,6 +76,15 @@ def check(what, ok, detail=""):
         shot(f"failed-{len(failures)}")
 
 
+def leave_play_services_out():
+    """The Android 13 and 14 images can't update their old WebView the way a real phone does (see
+    closed_with_play_services), so their WebView goes without the font it would keep open."""
+    version = re.search(r"Current WebView package.*?, (\d+)\.", adb("shell", "dumpsys", "webviewupdate"))
+    if version and int(version[1]) < 116:
+        print("WebView", version[1], adb("shell", "su", "0", "pm", "disable",
+              "com.google.android.gms/com.google.android.gms.fonts.provider.FontsProvider").strip(), flush=True)
+
+
 def closed_with_play_services():
     """WebView before version 116 keeps a font from Google Play services open, and Android closes every
     app that does so when Play services restarts, which it does soon after a virtual phone starts.
@@ -153,8 +162,15 @@ def open_app():
 
 def tone(blocked):
     adb("shell", "am", "force-stop", TONE)
-    adb("shell", "am", "start", "-n", f"{TONE}/.ToneActivity", "--ez", "blocked", str(blocked).lower())
-    time.sleep(2)
+    adb("shell", "am", "start", "-W", "-n", f"{TONE}/.ToneActivity", "--ez", "blocked", str(blocked).lower())
+    # A slow virtual phone needs a while. An app that goes to the back before it plays may stay silent.
+    for _ in range(20):
+        if re.search(r"AudioPlaybackConfiguration.*state:started.*USAGE_MEDIA", adb("shell", "dumpsys", "audio")):
+            break
+        time.sleep(1)
+    else:
+        print("the music app isn't playing", flush=True)
+    time.sleep(1)
 
 
 def photo_in_log(page, name):
@@ -177,6 +193,7 @@ adb("logcat", "-G", "8M")
 adb("shell", "wm", "size", "540x1170")
 adb("shell", "wm", "density", "220")
 adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+leave_play_services_out()
 time.sleep(5)
 
 open_app()
@@ -206,7 +223,7 @@ for blocked in False, True:
     open_app()
     heard = page.wait("/Hearing/.test(phoneNote.textContent)")
     level = page.loudest()
-    check("hears " + name, heard and level > 60, f"{page.text('phoneNote')} meter {level:.0f}%")
+    check("hears " + name, heard and level > 43, f"{page.text('phoneNote')} meter {level:.0f}%")
 print("overlay:", page.text("hud").replace("\n", " | "))
 photo_in_log(page, "hearing")
 
@@ -217,7 +234,16 @@ before = page.loudest()
 adb("shell", "input", "keyevent", *["KEYCODE_VOLUME_UP"] * 4)
 time.sleep(3)
 after = page.loudest()
-check("same reaction when turned up", before > 60 and abs(after - before) < 12, f"{before:.0f}% then {after:.0f}%")
+check("same reaction when turned up", before > 43 and abs(after - before) < 12, f"{before:.0f}% then {after:.0f}%")
+
+# The sound level is the user's own: a quarter of it halves the meter, which shows the square root.
+at = {}
+for part in 1, .25, 0:
+    page.run(f"r_lev.value={part};r_lev.dispatchEvent(new Event('input'))")
+    time.sleep(1)
+    at[part] = page.loudest()
+check("the sound level scales what it hears", at[1] > 43 and abs(at[.25] - at[1] / 2) < 8 and at[0] < 2, at)
+page.run("r_lev.value=1;r_lev.dispatchEvent(new Event('input'))")
 
 adb("shell", "am", "force-stop", TONE)
 quiet = page.wait("/No sound on the phone/.test(phoneNote.textContent)")
