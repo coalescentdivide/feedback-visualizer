@@ -77,6 +77,15 @@ select.chip{appearance:none;field-sizing:content;padding-right:26px;background:u
 select.chip option{background:#1b1a1d;color:#fff}
 #tiles.chips{gap:4px;padding:10px 10px 12px}
 #lvl{height:4px;margin:10px 20px 0;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}#lvl i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--acc);border-radius:2px}
+/* Everything that follows the sound, each with a level like a channel on a mixing desk */
+#live{gap:2px;padding:12px 12px 2px;align-items:flex-end}
+.live{flex:none;min-width:68px;min-height:0;padding:0 5px;background:none;border-radius:14px;color:#fff;font-size:12px;line-height:1.2;font-weight:500;display:grid;grid-template-columns:1fr auto auto 1fr;align-items:center;gap:4px 7px;text-shadow:var(--sh);white-space:nowrap}
+.live svg.i{grid-column:2;width:24px;height:24px;filter:drop-shadow(0 0 2px rgba(0,0,0,.55))}
+.live .lv{width:7px;height:38px;border-radius:3.5px;background:rgba(255,255,255,.24);overflow:hidden}
+.live .lv i{display:block;width:100%;height:100%;border-radius:3.5px;background:var(--acc);transform-origin:bottom;transform:scaleY(0)}
+.live .nm{grid-column:1/-1;text-align:center}
+.live[aria-expanded=true]{background:none;color:var(--acc)}
+#live p{margin:0 auto;padding:6px 0;font-size:13px;color:rgba(255,255,255,.86);text-shadow:var(--sh)}
 /* The dial: a ruler that slides under a fixed mark */
 #dial .dh{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:14px 12px 0;text-align:center}
 #dName{font-size:13px;color:#e2e2e6;text-shadow:var(--sh)}
@@ -315,7 +324,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 82</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 83</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -340,7 +349,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
       <div id="opts" class="hs" role="radiogroup" aria-labelledby="dLabel"></div>
       <div id="mot" class="hs"></div>
     </div></div>
-    <div class="roll" id="strip"><div><div id="lvl" aria-hidden="true" hidden><i></i></div><div id="tiles" class="hs"></div></div></div>
+    <div class="roll" id="strip"><div><div id="live" class="hs" role="group" aria-label="Following the sound" hidden></div><div id="lvl" aria-hidden="true" hidden><i></i></div><div id="tiles" class="hs"></div></div></div>
   </div>
 </div>
 <div id="deck">
@@ -1804,7 +1813,10 @@ function effective(dt){
   }
   // Invert (audio only): the sound pushes it from max toward min instead.
   const xx=t==='audio'&&a.inv?1-st.x:st.x;
-  let v=st.spin&&a.y&&(t==='speed'||(t==='audio'&&a.m===2))?st.ang:a.lo+(a.hi-a.lo)*xx;if(RANGE[k][2]>=1)v=Math.round(v);
+  const spin=st.spin&&a.y&&(t==='speed'||(t==='audio'&&a.m===2));
+  let v=spin?st.ang:a.lo+(a.hi-a.lo)*xx;if(RANGE[k][2]>=1)v=Math.round(v);
+  // How far along it is from min to max. An angle that keeps turning: how far round.
+  st.at=spin?(st.ang+Math.PI)/(2*Math.PI):xx;
   E[k]=v;
   if(ui){const el=$('r_'+k);if(document.activeElement!==el){el.value=v;$('v_'+k).textContent=show(k,v)}}
  }
@@ -2182,7 +2194,7 @@ function openMode(m){
  deckMode=m;closeDial();
  [...$('modes').children].forEach(b=>{const on=b.dataset.m===m;b.setAttribute('aria-expanded',on);if(on)centre($('modes'),b)});
  roll('strip',!!m);$('ctl').classList.toggle('open',!!m);
- if(m){tiles.sig='';tiles();$('tiles').scrollLeft=0}
+ if(m){tiles.sig='';tiles();$('tiles').scrollLeft=$('live').scrollLeft=0}
 }
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)openMode(b.dataset.m)};
 // Is the dial open on this control, or on one nested in it?
@@ -2199,13 +2211,42 @@ function tiles(){
  }else html=MODES.find(m=>m[0]===deckMode)[2]().map(([t,k,n,ic])=>{
   const mv=t==='r'?moving(k):'',on=t==='b'&&$(k).classList.contains('on');
   return `<button type="button" class="tile${on?' on':''}" data-t="${t}" data-k="${k}" ${t==='b'?`aria-pressed="${on}"`:`aria-expanded="${dialFor(k)}"`}><span class="ic">${icon(ic)}${mv?`<i class="mv ${mv}"></i>`:''}</span><span class="nm">${n}</span></button>`}).join('');
- $('lvl').hidden=deckMode!=='sound';
+ $('lvl').hidden=deckMode!=='sound';drawLive();
  if(html===tiles.sig)return;
  // Keep the scroll position and the keyboard focus across a redraw.
  const f=box.contains(document.activeElement)?[...box.children].indexOf(document.activeElement):-1,x=box.scrollLeft;
  tiles.sig=html;box.classList.toggle('chips',deckMode==='looks');box.innerHTML=html;box.scrollLeft=x;
  if(f>=0&&box.children[f])box.children[f].focus({preventScroll:true});
 }
+// The Sound menu's row of controls that follow the sound right now: a tap opens one on the dial.
+const LNAME={csize:'Source size',cam:'Source strength',gtime:'Ghost fade',steps:'Loop passes'};
+const LCTL=Object.fromEntries(MODES.flatMap(m=>m[2]&&m[0]!=='copies'?m[2]().filter(c=>c[0]==='r').map(c=>[c[1],c]):[]));
+const LCOPY={s:'size',r:'angle',x:'sx',y:'sy'};
+const lname=k=>LNAME[k]||(LCTL[k]?LCTL[k][2]:nestOf(k)?NEST[nestOf(k)].find(c=>c[0]===k)[1]:dialName(k));
+const licon=k=>icon(LCTL[k]?LCTL[k][3]:{gsize:'size',gtime:'gtime'}[k]||nestOf(k)||(/^c\d.$/.test(k)?LCOPY[k[2]]:ICON[k]?k:'views'));
+// Leaves out what has nothing to move: a copy that isn't there, the shape of a ghost that's off.
+const following=()=>P.map(p=>p[0]).filter(k=>moving(k)==='au'&&!(/^c\d.$/.test(k)&&+k[1]>Math.round(S.views))&&(k==='ghost'||nestOf(k)!=='ghost'||ghostOn()));
+function drawLive(){
+ const box=$('live');box.hidden=deckMode!=='sound';if(box.hidden)return;
+ const ks=following(),html=ks.map(k=>`<button type="button" class="live" data-k="${k}" aria-expanded="${!!dial&&dial.key===k}">${licon(k)}<span class="lv" aria-hidden="true"><i></i></span><span class="nm">${lname(k)}</span></button>`).join('')||'<p>Controls you set to Sound show up here</p>';
+ if(html===drawLive.sig)return;
+ const f=box.contains(document.activeElement)?document.activeElement.dataset.k:'',x=box.scrollLeft;
+ drawLive.sig=html;box.innerHTML=html;box.scrollLeft=x;drawLive.els=[...box.querySelectorAll('.live')].map(b=>[b.dataset.k,b.querySelector('.lv i')]);
+ const b=f&&box.querySelector(`[data-k="${f}"]`);if(b)b.focus({preventScroll:true});
+ liveTick();
+}
+function liveTick(){
+ for(const [k,el] of drawLive.els||[]){
+  // The ghost has no slider that moves: its level is the strongest pulse on screen.
+  const v=k==='ghost'?GH.reduce((m,g)=>Math.max(m,g.a*(1-g.x)),0):PH[k]?PH[k].at||0:0;
+  el.style.transform=`scaleY(${Math.min(1,Math.max(0,v)).toFixed(3)})`;
+ }
+}
+$('live').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+ if(dial&&dial.key===k)closeDial();else openDial(k,'r');
+ centre($('live'),$('live').querySelector(`[data-k="${k}"]`));
+};
 $('tiles').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.a==='save'){openSheet('presets');$('pname').focus();return}
@@ -2387,7 +2428,7 @@ deckSync=()=>{tiles();dialSync()};
 deckTick=()=>{
  dialDraw();
  if(deckMode==='sound'){
-  $('lvl').firstElementChild.style.transform=`scaleX(${Math.sqrt(level)})`;
+  $('lvl').firstElementChild.style.transform=`scaleX(${Math.sqrt(level)})`;liveTick();
   const t=performance.now(),hit=(k,at)=>{const b=$('tiles').querySelector(`[data-k=${k}] .ic`);if(b)b.classList.toggle('hit',t-(at||-999)<120)};
   hit('lowhz',readWave.fB);hit('hihz',readWave.fT);
  }
