@@ -264,7 +264,8 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
       <button id="srcMic">Microphone</button>
     </div>
     <div class="mrow"><div class="meter" aria-hidden="true"><i id="mtrL"></i></div><span class="bd" id="beatDot" title="Lights up on each beat it hears">beat</span><span class="bd" id="bdB" title="Lights up on each bass beat">bass</span><span class="bd" id="bdT" title="Lights up on each treble hit">treble</span><span class="bd" id="bdC" title="Lights up on a hard cut: a sudden stop, drop or comeback">cut</span></div>
-    <p class="keys" id="mtrTxt">The bar shows what the picture is hearing right now.</p>
+    <div id="g_v"></div>
+    <p class="keys" id="mtrTxt">The bar shows how strongly the picture hears the sound right now: a full bar takes a slider that follows it all the way to its max. Sound level makes the picture hear every source louder or softer, without changing what you hear. Set it so the loud parts nearly fill the bar.</p>
     <label class="sel" id="micRow" hidden>Mic <select id="micSel" aria-label="Which microphone"></select></label>
     <details class="info" id="micNote" hidden><summary>Using a car or Bluetooth?</summary><p class="keys">In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p></details>
     <h2>Bass and treble</h2>
@@ -312,7 +313,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 81</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 82</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -408,6 +409,7 @@ const P=[
  ['ckey','Source key (drop dark parts)',0,.8,.01,0,'s'],
  ['steps','Loop passes per frame',1,8,1,2,'t'],
  ['look','Lookahead ms (file)',0,80,1,25,'t'],
+ ['lev','Sound level',0,4,.05,1,'v'],
  ['lowhz','Bass cutoff (Hz)',40,400,5,110,'b'],
  ['hihz','Treble cutoff (Hz)',1000,12000,100,4000,'b'],
  ['res','Render quality',.3,1,.05,.75,'t'],
@@ -415,8 +417,8 @@ const P=[
 ];
 const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
-const NOAU=['res','look','views','autot','lowhz','hihz'];
-const NOLOCK=['res','look','autot','lowhz','hihz'];
+const NOAU=['res','look','views','autot','lev','lowhz','hihz'];
+const NOLOCK=['res','look','autot','lev','lowhz','hihz'];
 // Copy angles wrap all the way round when swept, so they can spin forever.
 const wrapDef=k=>/^c\dr$/.test(k)?1:0;
 // Rotation sliders can spin forever, either way round.
@@ -468,7 +470,7 @@ const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}h
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
 // Each value in the unit it means: degrees, times, percent, hertz or seconds.
-const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',border:'pc',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',gtime:'s',autot:'s'};
+const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',border:'pc',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',lev:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',gtime:'s',autot:'s'};
 const show=(k,v)=>{
  v=+v;const u=UNIT[k]||(isAng(k)?k==='rot'?'deg':'deg0':/^c\ds$/.test(k)?'x':'');
  if(u==='deg'||u==='deg0')return (v*180/Math.PI).toFixed(u==='deg'?1:0).replace(/^-(0(\.0)?)$/,'$1')+'°';
@@ -510,6 +512,7 @@ $('g_g').innerHTML=byG('g');
 $('g_h').innerHTML=byG('h');
 $('g_t').innerHTML=byG('t');
 $('g_a').innerHTML=byG('a');
+$('g_v').innerHTML=byG('v');
 $('g_b').innerHTML=byG('b');
 $('g_s').innerHTML=byG('s');
 $('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option><option value="9">Wraparound add (rainbow)</option><option value="10">Liquid (layers push each other)</option><option value="11">Color only (copies tint)</option><option value="12">Exclusion (soft pastels)</option><option value="13">XOR (digital glitch)</option></select><button type="button" class="au" id="l_blend" aria-pressed="false" aria-label="Lock blend against Randomize">Lock</button></label>`+byG('c');
@@ -793,7 +796,7 @@ let mine=loadMine(),armed=null;
 function storeMine(){try{localStorage.setItem(PKEY,JSON.stringify(mine));return true}catch(e){say('This browser would not save presets (storage is blocked or full)');return false}}
 // A snapshot is every setting except per-device ones (render quality, lookahead, camera side).
 function snap(){
- const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.lowhz;delete o.hihz;delete o.facing;delete o.input;delete o.hud;delete o.hudOff;delete o.auto;
+ const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.lev;delete o.lowhz;delete o.hihz;delete o.facing;delete o.input;delete o.hud;delete o.hudOff;delete o.auto;
  // Inputs too: which picture source and camera, and which sound source.
  o.input={pic:hasCam?(vid.srcObject?'camera':'video'):'none',facing:S.facing,sound:mode};
  o.saved=Date.now();return o;
@@ -832,7 +835,7 @@ async function restoreInput(inp,n){
 }
 function applySaved(n){
  const p=mine[n];if(!p)return;
- const keep={res:S.res,look:S.look,lowhz:S.lowhz,hihz:S.hihz,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
+ const keep={res:S.res,look:S.look,lev:S.lev,lowhz:S.lowhz,hihz:S.hihz,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
  Object.assign(S,{trail:0,ghost:0,fcirc:1},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  tidy();
  for(const k in PH)delete PH[k];
@@ -1514,9 +1517,11 @@ function readWave(now){
  let s=0,b=0,h=0;
  for(let i=0;i<N;i++){const v=wbuf[i];s+=v*v;h+=hbuf[i]*hbuf[i]}
  for(let i=0;i<LN;i++)b+=lbuf[i]*lbuf[i];
- const rms=Math.min(1,Math.sqrt(s/N)*3),bb=Math.min(1,Math.sqrt(b/LN)*5),tb=Math.min(1,Math.sqrt(h/N)*TK);
+ // The sound level the user set scales everything the picture hears, for every source alike.
+ const rs=Math.sqrt(s/N)*S.lev,rb=Math.sqrt(b/LN)*S.lev,rh=Math.sqrt(h/N)*S.lev;
+ const rms=Math.min(1,rs*3),bb=Math.min(1,rb*5),tb=Math.min(1,rh*TK);
  const wn=performance.now(),wdt=Math.min(.1,Math.max(0,(wn-(readWave.t0||wn))/1000));readWave.t0=wn;
- cutStep(CUT[0],Math.sqrt(s/N),wdt);cutStep(CUT[1],Math.sqrt(b/LN)*1.67,wdt);cutStep(CUT[2],Math.sqrt(h/N)*4,wdt);
+ cutStep(CUT[0],rs,wdt);cutStep(CUT[1],rb*1.67,wdt);cutStep(CUT[2],rh*4,wdt);
  if(cutHit(readWave,CUT[0],1))readWave.fC=wn;
  // Instant attack, slower release: reacting never waits, only the fall-off is smoothed.
  // Release is timed in seconds, not frames, so a slow phone fades just as fast as a quick one.
@@ -1781,7 +1786,7 @@ function frame(now){
  trailK=E.trail;present(true);
  if((frame.n=(frame.n||0)+1)%10===0)drawHud();
  if(frame.n%2===0)deckTick();
- if(frame.n%3===0&&tab==='input'&&sheetOpen()){$('mtrL').style.width=Math.min(100,Math.round(Math.sqrt(level)*140))+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120);$('bdC').classList.toggle('on',tn-(readWave.fC||-999)<350)}
+ if(frame.n%3===0&&tab==='input'&&sheetOpen()){$('mtrL').style.width=Math.round(Math.sqrt(level)*100)+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120);$('bdC').classList.toggle('on',tn-(readWave.fC||-999)<350)}
 }
 // Motion trails live in their own pair of buffers (TR, declared up top), made only once trails are on.
 function makeTrail(){
@@ -2069,6 +2074,7 @@ const ICON={
  note:'<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
  speaker:'<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
  phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+ level:'<path d="M6.3 18.2a8.2 8.2 0 1 1 11.4 0"/><path d="M12 12.5l3.4-4.2"/><circle cx="12" cy="12.5" r="1.2"/>',
  bass:'<path d="M3 12c3-9 6-9 9 0s6 9 9 0"/>',
  treble:'<path d="M3 12c1-7 2-7 3 0s2 7 3 0 2-7 3 0 2 7 3 0 2-7 3 0 2 7 3 0"/>',
  shuffle:'<path d="M3.5 16.5h2.8c5.2 0 6.2-9 11.4-9h2.8M3.5 7.5h2.8c1.9 0 3.2 1.1 4.3 2.7M13.4 13.8c1.1 1.6 2.4 2.7 4.3 2.7h2.8M17.6 4.4l3.1 3.1-3.1 3.1M17.6 13.4l3.1 3.1-3.1 3.1"/>',
@@ -2088,7 +2094,7 @@ const MODES=[
  ['color','Color',()=>[['r','hue','Hue shift','hue'],['r','con','Contrast','con'],['r','decay','Persist','decay'],['r','chroma','Fringe','chroma'],['r','blur','Blur','blur']]],
  ['effects','Effects',()=>[['r','trail','Trails','trail'],['s','trailMode','Trail style','trailMode'],['r','ghost','Ghost','ghost'],['s','guardSel','Flash guard','guard']]],
  ['source','Source',()=>[['b','camBtn','Camera','cam'],['b','vidBtn','Video file','vid'],['r','csize','Size','size'],['r','cam','Strength','sun'],['r','layer','Layer','layers'],['r','ckey','Drop dark','moon']]],
- ['sound','Sound',()=>[['b','srcPhone','Phone','phone'],['b','srcVid','Video','speaker'],['b','srcMic','Mic','mic'],['b','srcFile','Audio file','note'],['r','lowhz','Bass','bass'],['r','hihz','Treble','treble']].filter(c=>c[0]!=='b'||($(c[1])&&!$(c[1]).hidden))]
+ ['sound','Sound',()=>[['b','srcPhone','Phone','phone'],['b','srcVid','Video','speaker'],['b','srcMic','Mic','mic'],['b','srcFile','Audio file','note'],['r','lev','Level','level'],['r','lowhz','Bass','bass'],['r','hihz','Treble','treble']].filter(c=>c[0]!=='b'||($(c[1])&&!$(c[1]).hidden))]
 ];
 // Controls that belong to another one: its dial gets a row of tabs, one for each.
 const NEST={ghost:[['ghost','Strength'],['gnum','Pulses'],['gsize','Pulse size'],['gtime','Fade time']]};
@@ -2308,7 +2314,7 @@ deckSync=()=>{tiles();dialSync()};
 deckTick=()=>{
  dialDraw();
  if(deckMode==='sound'){
-  $('lvl').firstElementChild.style.transform=`scaleX(${Math.min(1,Math.sqrt(level)*1.4)})`;
+  $('lvl').firstElementChild.style.transform=`scaleX(${Math.sqrt(level)})`;
   const t=performance.now(),hit=(k,at)=>{const b=$('tiles').querySelector(`[data-k=${k}] .ic`);if(b)b.classList.toggle('hit',t-(at||-999)<120)};
   hit('lowhz',readWave.fB);hit('hihz',readWave.fT);
  }
