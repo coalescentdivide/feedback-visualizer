@@ -1,22 +1,29 @@
-"""Uses the meter on a virtual phone the way a person would, with a second app as the music player."""
+"""Uses the app on a virtual phone the way a person would, with a second app as the music player.
+
+Buttons outside the page (Android's own prompts) are tapped on screen. The page itself is read and
+driven through the WebView's debugging port, which only the debug build opens.
+
+usage: check.py DEBUG_APK TONE_APK RELEASE_APK
+"""
+import base64
+import json
 import re
 import subprocess
 import sys
 import time
+import urllib.request
 import xml.etree.ElementTree as ET
 
-METER = "io.github.coalescentdivide.levelmeter"
+import websocket
+
+APP = "io.github.coalescentdivide.feedback"
 TONE = "io.github.coalescentdivide.tone"
+failures = []
 
 
 def adb(*args, binary=False):
     out = subprocess.run(["adb", *args], capture_output=True, timeout=120).stdout
     return out if binary else out.decode(errors="replace")
-
-
-def crashes():
-    print(adb("logcat", "-b", "crash", "-d")[-6000:])
-    print(adb("shell", "dumpsys", "activity", "activities")[:3000])
 
 
 def shot(name):
@@ -25,6 +32,7 @@ def shot(name):
 
 
 def screen():
+    adb("shell", "rm", "-f", "/sdcard/ui.xml")
     adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
     try:
         return list(ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml")).iter("node"))
@@ -32,104 +40,176 @@ def screen():
         return []
 
 
-def tap(pattern, timeout=40):
-    """Taps the first enabled item whose text matches. Returns its text."""
-    end = time.time() + timeout
-    nodes = []
-    while time.time() < end:
+def answer_prompts(wanted, seconds=90):
+    """Allows Android's permission prompts until this many have been answered."""
+    end, answered = time.time() + seconds, []
+    while time.time() < end and len(answered) < wanted:
         nodes = screen()
+        question = next((n.get("text") for n in nodes if "allow" in n.get("text", "").lower()
+                         and "feedback loop" in n.get("text", "").lower()), None)
         for n in nodes:
-            if n.get("enabled") == "true" and re.fullmatch(pattern, n.get("text", ""), re.I):
+            text = n.get("text", "")
+            if text == "Wait" or (question and re.fullmatch("While using the app|Allow", text, re.I)):
                 x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
                 adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-                print("tapped:", n.get("text"), flush=True)
-                return n.get("text")
+                if text != "Wait":
+                    answered.append(question)
+                break
         time.sleep(1)
-    shot("stuck")
-    crashes()
-    sys.exit(f"no button matching {pattern}; on screen: {[n.get('text') for n in nodes if n.get('text')]}")
+    check("Android asked for the camera and the microphone", len(answered) == wanted, answered)
 
 
-failures = []
+def check(what, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + what + (f": {detail}" if detail != "" else ""), flush=True)
+    if not ok:
+        failures.append(what)
+        shot(f"failed-{len(failures)}")
 
 
-def expect(what, state, above=None, seconds=12):
-    """Waits for the meter to log this state, with a level above the given one if there is one."""
-    adb("logcat", "-c")
-    end = time.time() + seconds
-    lines = []
-    while time.time() < end:
-        time.sleep(1)
-        lines = re.findall(r"state=\w+ peak=-?\d+ updates=\d+", adb("logcat", "-d", "-s", "LevelMeter:I"))
-        for line in lines:
-            s, peak = re.match(r"state=(\w+) peak=(-?\d+)", line).groups()
-            if s == state and (above is None or int(peak) > above):
-                print(f"PASS {what}: {line}", flush=True)
-                return int(peak)
-    print(f"FAIL {what}: wanted {state} above {above}, got {lines}", flush=True)
-    shot(f"failed-{len(failures)}")
-    flinger = adb("shell", "dumpsys", "media.audio_flinger")
-    print("\n".join(l for l in flinger.splitlines()
-                    if re.search(r"Output thread|Standby|Effect|Session|isualizer|Tracks|volume", l))[:5000])
-    failures.append(what)
+class Page:
+    def __init__(self):
+        for _ in range(30):
+            socket = re.search(r"@(webview_devtools_remote_\d+)", adb("shell", "cat", "/proc/net/unix"))
+            if socket:
+                adb("forward", "tcp:9222", "localabstract:" + socket.group(1))
+                try:
+                    pages = json.load(urllib.request.urlopen("http://localhost:9222/json", timeout=5))
+                    page = next(p for p in pages if p["type"] == "page" and "index.html" in p["url"])
+                    self.ws = websocket.create_connection(page["webSocketDebuggerUrl"], timeout=60,
+                                                          suppress_origin=True)
+                    self.id = 0
+                    return
+                except (OSError, StopIteration, ValueError):
+                    pass
+            time.sleep(1)
+        shot("no-page")
+        print(adb("logcat", "-d", "-t", "300"))
+        sys.exit("FAIL the page did not open")
+
+    def call(self, method, **params):
+        self.id += 1
+        self.ws.send(json.dumps({"id": self.id, "method": method, "params": params}))
+        while True:
+            reply = json.loads(self.ws.recv())
+            if reply.get("id") == self.id:
+                return reply.get("result", reply)
+
+    def run(self, js):
+        r = self.call("Runtime.evaluate", expression=js, returnByValue=True, awaitPromise=True, userGesture=True)
+        if "exceptionDetails" in r:
+            raise RuntimeError(r["exceptionDetails"])
+        return r.get("result", {}).get("value")
+
+    def text(self, name):
+        return self.run(f"document.getElementById('{name}').textContent")
+
+    def wait(self, js, seconds=20):
+        end = time.time() + seconds
+        while time.time() < end:
+            if self.run(js):
+                return True
+            time.sleep(.5)
+        return False
+
+    def loudest(self, seconds=2):
+        """How far the page's own meter gets, in percent."""
+        return self.run("""(async()=>{let m=0;const t=performance.now();while(performance.now()-t<%d){
+            await new Promise(r=>setTimeout(r,50));m=Math.max(m,parseFloat(mtrL.style.width)||0)}return m})()""" % (seconds * 1000))
 
 
-def meter():
-    """Opens the meter, trying again if the virtual phone is still busy starting up."""
-    for _ in range(6):
-        print(adb("shell", "am", "start", "-W", "-n", f"{METER}/.MainActivity"), flush=True)
-        time.sleep(2)
-        nodes = screen()
-        if any(n.get("package") == METER for n in nodes):
-            return
-        for n in nodes:
-            if n.get("text") == "Wait":  # "... isn't responding"
-                x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
-                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-        time.sleep(3)
-    shot("not-open")
-    crashes()
-    sys.exit("the meter did not open")
+def open_app():
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 
 
-def tone(*extra):
+def tone(blocked):
     adb("shell", "am", "force-stop", TONE)
-    adb("shell", "am", "start", "-n", f"{TONE}/.ToneActivity", *extra)
-
-
-subprocess.run(["mkdir", "-p", "shots"], check=True)
-for apk in sys.argv[1:]:
-    print(subprocess.run(["adb", "install", "-r", apk], check=True, capture_output=True, text=True).stdout)
-
-meter()
-shot("1-start")
-tap("Start listening")
-tap("While using the app|Allow|Only this time")
-expect("nothing playing", "WAITING")
-
-tap("Play test beep")
-expect("own test beep", "HEARING")
-time.sleep(5)
-expect("after the beep", "WAITING", seconds=5)
-
-for name, blocked in ("an app that allows recording", "false"), ("an app that blocks recording", "true"):
-    tone("--ez", "blocked", blocked)
+    adb("shell", "am", "start", "-n", f"{TONE}/.ToneActivity", "--ez", "blocked", str(blocked).lower())
     time.sleep(2)
-    meter()
-    level = expect(name, "HEARING")
-    if blocked == "false":
-        # Android 10 stops short of full volume here, so check for a clear rise and not for one exact level.
-        adb("shell", "input", "keyevent", *["KEYCODE_VOLUME_UP"] * 15)
-        expect(name + ", turned up", "HEARING", above=(level or -60) + 10)
-    shot("blocked-" + blocked)
+
+
+def photo_in_log(page, name):
+    """A small picture of the page in the log, for reading a run without downloading its files."""
+    adb("shell", "true")
+    full = adb("exec-out", "screencap", "-p", binary=True)
+    with open(f"shots/{name}.png", "wb") as f:
+        f.write(full)
+    small = subprocess.run(["convert", "-", "-resize", "360x", "-quality", "50", "jpg:-"],
+                           input=full, capture_output=True).stdout
+    print(f"PICTURE {name} " + base64.b64encode(small).decode(), flush=True)
+
+
+debug_apk, tone_apk, release_apk = sys.argv[1:]
+subprocess.run(["mkdir", "-p", "shots"], check=True)
+for apk in debug_apk, tone_apk:
+    subprocess.run(["adb", "install", "-r", apk], check=True, capture_output=True)
+adb("logcat", "-G", "8M")
+
+open_app()
+answer_prompts(2)
+page = Page()
+print("WebView:", page.run("navigator.userAgent"))
+check("the page is running", page.wait("document.querySelectorAll('#presets button').length>3"))
+check("phone audio is the sound source", page.run("srcPhone.classList.contains('on')&&!srcPhone.hidden"))
+check("the camera is on", page.wait("camBtn.classList.contains('on')", 40), page.text("status"))
+check("the font came from the app", page.run("document.fonts.load('16px \"Space Grotesk\"').then(f=>f.length>0)"))
+page.run("hudBtn.click()")
+page.run("[...document.querySelectorAll('#tabs button')].find(b=>/input/i.test(b.textContent)).click()")
+check("quiet when nothing plays", page.wait("/No sound on the phone/.test(phoneNote.textContent)"), page.text("phoneNote"))
+check("the meter is still", page.loudest() < 2)
+
+for blocked in False, True:
+    name = "an app that blocks recording" if blocked else "an app that allows recording"
+    tone(blocked)
+    open_app()
+    heard = page.wait("/Hearing/.test(phoneNote.textContent)")
+    level = page.loudest()
+    check("hears " + name, heard and level > 60, f"{page.text('phoneNote')} meter {level:.0f}%")
+print("overlay:", page.text("hud").replace("\n", " | "))
+photo_in_log(page, "hearing")
+
+# The volume must not change how strongly the picture reacts.
+before = page.loudest()
+adb("shell", "input", "keyevent", *["KEYCODE_VOLUME_UP"] * 6)
+time.sleep(3)
+after = page.loudest()
+check("same reaction when turned up", abs(after - before) < 12, f"{before:.0f}% then {after:.0f}%")
 
 adb("shell", "am", "force-stop", TONE)
+check("falls quiet again", page.wait("/No sound on the phone/.test(phoneNote.textContent)") and page.loudest() < 2)
+
+page.run("shutter.click()")
+check("takes a picture", page.wait("/Picture saved/.test(document.getElementById('status').textContent)"), page.text("status"))
+page.run("recBtn.click()")
+time.sleep(3)
+page.run("recBtn.click()")
+check("records a clip", page.wait("/^Clip/.test(document.getElementById('status').textContent)"), page.text("status"))
+page.run("pname.value='Test look';saveForm.requestSubmit()")
+page.run("exp.click()")
+check("backs up presets", page.wait("/Download folder/.test(document.getElementById('status').textContent)"), page.text("status"))
 time.sleep(2)
-expect("quiet again", "WAITING")
-tap("Stop listening")
-tap("Start listening")
-expect("after a restart", "WAITING")
+files = adb("shell", "ls", "-l", "'/sdcard/Pictures/Feedback Loop'", "'/sdcard/Movies/Feedback Loop'", "/sdcard/Download")
+check("the files are in the phone's own folders",
+      all(re.search(p, files) for p in (r"[1-9]\d+ .*\.jpg", r"[1-9]\d+ .*\.(mp4|webm)", r"[1-9]\d+ .*presets.*\.json")), files)
+
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+time.sleep(1)
+panel = page.run("document.getElementById('panel').classList.contains('hide')")
+check("Back closes the settings", panel is True)
+photo_in_log(page, "picture")
+
+# The version people install: same code, no debugging port. It must keep what was saved and hear sound.
+subprocess.run(["adb", "install", "-r", release_apk], check=True, capture_output=True)
+adb("logcat", "-c")
+tone(True)
+open_app()
+time.sleep(12)
+log = adb("logcat", "-d", "-s", "FeedbackAudio:I", "FeedbackPage:I", "AndroidRuntime:E")
+print(log[-1500:])
+check("the release build hears it too", "state=HEARING" in log and "FATAL" not in log)
+photo_in_log(page, "release")
+
 if failures:
-    crashes()
+    print(adb("logcat", "-b", "crash", "-d")[-4000:])
+    print(adb("logcat", "-d", "-t", "150"))
     sys.exit(f"FAILED: {failures}")
 print("ALL PASSED")

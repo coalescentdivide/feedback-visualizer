@@ -1,0 +1,79 @@
+package io.github.coalescentdivide.feedback;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+
+import org.junit.Test;
+
+import java.util.Arrays;
+import java.util.Random;
+
+public class SampleWindowTest {
+    private static final int SNAP = 1024, SIZE = 2048;
+
+    /** Something like music: a bass note, a higher note and hiss, in 8-bit steps. */
+    private static byte[] music(int n, double loudness) {
+        Random random = new Random(1);
+        byte[] out = new byte[n];
+        for (int i = 0; i < n; i++) {
+            double v = .6 * Math.sin(i * .0072) + .3 * Math.sin(i * .061) + .1 * random.nextGaussian();
+            out[i] = (byte) ((int) Math.round(Math.max(-1, Math.min(1, v * loudness)) * 127) + 128);
+        }
+        return out;
+    }
+
+    private static byte[] snap(byte[] sound, int end) {
+        return Arrays.copyOfRange(sound, end - SNAP, end);
+    }
+
+    @Test
+    public void joinsOverlappingSnapshotsWithoutGaps() {
+        for (double loudness : new double[] {1, .1, .03}) {
+            byte[] sound = music(200000, loudness);
+            SampleWindow window = new SampleWindow(SIZE);
+            Random random = new Random(2);
+            int end = SNAP;
+            window.add(snap(sound, end));
+            while (end + 800 < sound.length) {
+                int step = random.nextInt(800);
+                end += step;
+                assertEquals(step, window.add(snap(sound, end)));
+                if (end >= SIZE) {
+                    assertArrayEquals(Arrays.copyOfRange(sound, end - SIZE, end), window.samples);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void ignoresAnOlderSnapshot() {
+        byte[] sound = music(10000, 1);
+        SampleWindow window = new SampleWindow(SIZE);
+        for (int end = SNAP; end <= 5000; end += 500) window.add(snap(sound, end));
+        byte[] before = window.samples.clone();
+        assertEquals(0, window.add(snap(sound, 4300)));
+        assertArrayEquals(before, window.samples);
+    }
+
+    @Test
+    public void startsAgainAfterAGap() {
+        byte[] sound = music(20000, 1);
+        SampleWindow window = new SampleWindow(SIZE);
+        window.add(snap(sound, 4000));
+        assertEquals(SNAP, window.add(snap(sound, 12000)));
+        assertArrayEquals(snap(sound, 12000), Arrays.copyOfRange(window.samples, SIZE - SNAP, SIZE));
+    }
+
+    @Test
+    public void silenceClearsTheWholeWindow() {
+        byte[] silent = new byte[SNAP];
+        Arrays.fill(silent, SampleWindow.SILENCE);
+        SampleWindow window = new SampleWindow(SIZE);
+        window.add(snap(music(4000, 1), 4000));
+        window.add(silent);
+        window.add(silent);
+        byte[] expected = new byte[SIZE];
+        Arrays.fill(expected, SampleWindow.SILENCE);
+        assertArrayEquals(expected, window.samples);
+    }
+}

@@ -1,0 +1,38 @@
+plugins { id "com.android.application" }
+
+// The app shows the website's own page, copied in when it is built.
+def copyPage = tasks.register("copyPage", Copy) {
+    from rootProject.file("../index.html")
+    into layout.buildDirectory.dir("page")
+}
+tasks.named("preBuild") { dependsOn copyPage }
+
+android {
+    namespace "io.github.coalescentdivide.feedback"
+    compileSdk 36
+    defaultConfig {
+        applicationId "io.github.coalescentdivide.feedback"
+        minSdk 29
+        targetSdk 36
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
+        versionName "$versionCode"
+    }
+    sourceSets { main.assets.srcDirs += layout.buildDirectory.dir("page").get().asFile }
+    signingConfigs {
+        shared {
+            storeFile file("app.keystore")
+            storePassword "android"
+            keyAlias "app"
+            keyPassword "android"
+        }
+    }
+    buildTypes {
+        // The same key for both, so the tests can swap one for the other without losing data.
+        debug { signingConfig signingConfigs.shared }
+        release { signingConfig signingConfigs.shared }
+    }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+}

@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#120a16;--panel:rgba(26,15,31,.86);--ink:#f6eef8;--dim:#b9a7c4;--acc:#ff8fa3;--line:rgba(255,255,255,.12)}
+:root{--st:env(safe-area-inset-top);color-scheme:dark;--bg:#120a16;--panel:rgba(26,15,31,.86);--ink:#f6eef8;--dim:#b9a7c4;--acc:#ff8fa3;--line:rgba(255,255,255,.12)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:crosshair}
-#hud{position:fixed;left:54px;top:max(10px,env(safe-area-inset-top));max-width:calc(100vw - 66px);font:13px/1.4 "Space Grotesk",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;z-index:1}
+#hud{position:fixed;left:54px;top:max(10px,var(--st));max-width:calc(100vw - 66px);font:13px/1.4 "Space Grotesk",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;z-index:1}
 #hud[hidden]{display:none}
 @media(min-width:601px){#panel:not(.hide)~#hud{max-width:calc(100vw - 356px)}}
 #panel{position:fixed;right:0;top:0;bottom:0;width:320px;background:var(--panel);backdrop-filter:blur(10px);border-left:1px solid var(--line);overflow-y:auto;padding:16px 16px 24px;transition:transform .2s}
@@ -91,7 +91,7 @@ select{max-width:100%}
 #recTime{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#ff2d3d;color:#fff;font:600 13px/1 system-ui,sans-serif;padding:5px 9px;border-radius:12px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 #recTime[hidden]{display:none}
 /* Clean view: one small button hides every on-screen control so only the picture shows */
-#cleanBtn{position:fixed;z-index:4;left:10px;top:max(8px,env(safe-area-inset-top));width:34px;height:34px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);color:#fff;transition:opacity .2s}
+#cleanBtn{position:fixed;z-index:4;left:10px;top:max(8px,var(--st));width:34px;height:34px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);color:#fff;transition:opacity .2s}
 #cleanBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #cleanBtn .shut{display:none}
 body.clean #cleanBtn{opacity:.35;background:transparent;border-color:transparent}
@@ -99,7 +99,7 @@ body.clean #cleanBtn:hover,body.clean #cleanBtn:focus-visible{opacity:1}
 body.clean #cleanBtn .open{display:none}body.clean #cleanBtn .shut{display:inline}
 body.clean.recording #cleanBtn{opacity:.8;color:#ff2d3d}
 body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clean #pauseTag{display:none}
-#pauseTag{position:fixed;z-index:2;right:12px;top:max(10px,env(safe-area-inset-top));background:rgba(0,0,0,.55);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:14px;pointer-events:none}
+#pauseTag{position:fixed;z-index:2;right:12px;top:max(10px,var(--st));background:rgba(0,0,0,.55);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:14px;pointer-events:none}
 #pauseTag[hidden]{display:none}
 @media(min-width:601px){#panel:not(.hide)~#pauseTag{right:332px}}
 .mrow{display:flex;align-items:center;gap:8px}.mrow .meter{flex:1}.bd{font-size:11px;padding:2px 7px;border-radius:9px;color:var(--dim);border:1px solid var(--line)}.bd.on{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
@@ -146,17 +146,19 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
     <p class="keys">Share on a preset sends it as a link: whoever opens it gets that look added to their list. Importing always adds to your list and never replaces a preset you have; a name that's taken gets a number.</p>
     <form id="linkForm" class="row"><input type="text" id="linkIn" placeholder="Paste a shared preset link" aria-label="Shared preset link" autocomplete="off"><button type="submit">Add</button></form>
     <div class="row"><button id="imp">Import file…</button><button id="exp">Back up all to a file</button></div>
-    <p class="keys">Your presets live in this browser on this device, never on the website. Back up all to a file to move every preset at once; saving with a name you already use replaces that preset.</p>
+    <p class="keys" data-app="Your presets live in this app on this phone. To bring presets over from the website, open it, tap Back up all to a file, then tap Import file here and pick that file. Uninstalling the app deletes them, so back them up first.">Your presets live in this browser on this device, never on the website. Back up all to a file to move every preset at once; saving with a name you already use replaces that preset.</p>
     <p class="keys">Keys: 1–9 built-in presets, space randomize, C clear, F fullscreen, H hide panel, B hide buttons, P pause.</p>
   </section>
   <section class="pane" id="t_input" role="tabpanel" hidden>
     <h2>Sound source</h2>
     <div class="row">
+      <button id="srcPhone" hidden>Phone audio</button>
       <button id="srcVid" hidden>Video's sound</button>
       <button id="srcFile">Audio file…</button>
       <button id="srcMic">Microphone</button>
     </div>
     <div class="mrow"><div class="meter" aria-hidden="true"><i id="mtrL"></i></div><span class="bd" id="beatDot" title="Lights up on each beat it hears">beat</span><span class="bd" id="bdB" title="Lights up on each bass beat">bass</span><span class="bd" id="bdT" title="Lights up on each treble hit">treble</span><span class="bd" id="bdC" title="Lights up on a hard cut: a sudden stop, drop or comeback">cut</span></div>
+    <p class="sub" id="phoneNote" hidden></p>
     <p class="keys" id="mtrTxt">The bar shows what the picture is hearing right now.</p>
     <label class="sel" id="micRow" hidden>Mic <select id="micSel" aria-label="Which microphone"></select></label>
     <details class="info" id="micNote" hidden><summary>Using a car or Bluetooth?</summary><p class="keys">In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p></details>
@@ -234,6 +236,25 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 const $=id=>document.getElementById(id);
 const cv=$('c'),hud=$('hud'),status=$('status');
 const say=t=>{status.textContent=t};
+// The Android app (android/ in the repository) shows this same page and adds this object. It lets the
+// page hear what other apps play, save into the phone's photos and use the share sheet.
+const APP=window.AndroidApp||null,SITE='https://coalescentdivide.github.io/feedback-visualizer/';
+if(APP){
+ $('fs').hidden=true; // the app is always fullscreen
+ document.querySelectorAll('[data-app]').forEach(e=>e.textContent=e.dataset.app);
+ document.querySelector('summary span').textContent+=' · app '+APP.version();
+}
+// Hand a file to the app in pieces, so a long clip never has to fit in one message.
+async function appSave(blob,name){
+ const id=APP.saveOpen(name,(blob.type||'application/octet-stream').split(';')[0]),step=196608;
+ if(!id)throw new Error('The phone would not make the file');
+ let ok=true;
+ for(let at=0;ok&&at<blob.size;at+=step){
+  const u=await new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsDataURL(blob.slice(at,at+step))});
+  ok=APP.saveChunk(id,u.slice(u.indexOf(',')+1));
+ }
+ if(!APP.saveClose(id,ok))throw new Error('The phone could not save the file');
+}
 let srcAsp=0;
 
 // ---------- parameters ----------
@@ -623,7 +644,8 @@ async function restoreInput(inp,n){
    if(!(vid.srcObject&&S.facing===want)){S.facing=want;await startCam(true,'')}
   }else if(inp.pic==='video'&&!(vid.src&&!vid.srcObject))notes.push('load its video file');
   else if(inp.pic==='none'&&vid.srcObject){stopCam()}
-  if(inp.sound!==mode){
+  // In the Android app a preset never swaps the phone's own audio for the mic or for no sound.
+  if(inp.sound!==mode&&!(mode==='phone'&&(inp.sound==='mic'||inp.sound==='demo'))){
    if(inp.sound==='mic'){if(micStream)setMode('mic');else await $('srcMic').onclick()}
    else if(inp.sound==='demo'){stopAudio();setMode('demo')}
    else if(inp.sound==='video'){if(vid.src&&!vid.srcObject)$('srcVid').click();else notes.push('load its video file for the sound')}
@@ -671,7 +693,7 @@ async function presetLink(n){
  const txt=JSON.stringify({n,p});
  const z=await zip(txt,1);
  const code=z?'z'+b64u.enc(z):'j'+b64u.enc(new TextEncoder().encode(txt));
- return location.origin+location.pathname+'#p='+code;
+ return (APP?SITE:location.origin+location.pathname)+'#p='+code;
 }
 async function readCode(code){
  const kind=code[0],raw=b64u.dec(code.slice(1));
@@ -690,6 +712,7 @@ function addPreset(name,p){
 }
 async function sharePreset(n){
  let url;try{url=await presetLink(n)}catch(e){say("Couldn't make a link for that preset");return}
+ if(APP){APP.share(`“${n}”, a Feedback loop preset\n${url}`);say('Sharing '+n);return}
  const coarse=matchMedia('(pointer:coarse)').matches;
  if(coarse&&navigator.share){try{await navigator.share({title:n,text:`“${n}”, a Feedback loop preset`,url});say('Shared '+n);return}catch(e){if(e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(url);say(`Link to “${n}” copied. Paste it anywhere to share it.`)}
@@ -717,6 +740,7 @@ fromHash();addEventListener('hashchange',fromHash);
 
 $('exp').onclick=()=>{
  const txt=JSON.stringify({app:'feedback-visualizer',presets:mine},null,1);
+ if(APP){appSave(new Blob([txt],{type:'application/json'}),'feedback-presets.json').then(()=>say("Presets saved to the phone's Download folder"),err=>say(err.message));return}
  let done=[];
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='feedback-presets.json';document.body.appendChild(a);a.click();a.remove();done.push('downloaded feedback-presets.json')}catch(e){}
  if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>say('Presets '+done.concat('copied to the clipboard').join(' and ')),()=>say(done.length?'Presets '+done[0]:'Export was blocked here'));
@@ -1181,11 +1205,53 @@ function ctx(){
  return actx;
 }
 // 'demo' is now simply no sound (kept as the name so older saved presets still load).
-const MODEB={video:'srcVid',file:'srcFile',mic:'srcMic'};
+const MODEB={video:'srcVid',file:'srcFile',mic:'srcMic',phone:'srcPhone'};
 function setMode(m){
  mode=m;Object.values(MODEB).forEach(id=>$(id).classList.remove('on'));if(MODEB[m])$(MODEB[m]).classList.add('on');
+ if(APP){m==='phone'?APP.start():APP.stop();phoneSt=-1;$('phoneNote').hidden=m!=='phone'}
  // The loaded video is heard only while its own sound drives the picture.
  if(!vid.srcObject&&vid.src)vid.muted=m!=='video';
+}
+// ---------- phone audio (Android app only) ----------
+// The app reads the sound the phone is playing, whatever app it comes from, and gives us the newest
+// 2048 samples whenever we ask. They are 8-bit and already turned down by the media volume, so each
+// read comes with the gain that undoes the volume. First 4 characters: state, sample rate / 10,
+// gain * 256 and new readings per second. The rest is one character per sample, 128 = silence.
+const PW=2048,pbuf=new Float32Array(PW);
+let phoneSt=-1,phoneHz=48000,phoneStep=0,phoneRate=0;
+const PHONE_NOTE=[
+ 'Phone audio is off.',
+ 'No sound on the phone yet. Start a song in your music app, then come back here.',
+ "Hearing the phone's own audio.",
+ 'Something is playing, but this phone only gives the app silence. Try Microphone instead.',
+ 'The media volume is at 0. Turn it up so there is something to hear.',
+ "The phone wouldn't let the app listen. Tap Phone audio twice to try again.",
+ "Android needs the microphone permission to hear phone audio, even though the mic isn't used. Tap Phone audio twice to allow it."];
+function readPhone(){
+ const t=APP.read(),st=t.charCodeAt(0);
+ if(st!==phoneSt){phoneSt=st;$('phoneNote').textContent=PHONE_NOTE[st]||'';if(st>2)say(PHONE_NOTE[st])}
+ if(t.length!==4+PW){raw.fill(0);lbuf.fill(0);phoneStep=0;return}
+ phoneHz=t.charCodeAt(1)*10||48000;phoneRate=t.charCodeAt(3);
+ const g=phoneStep=t.charCodeAt(2)/256/128;let m=0;
+ for(let i=0;i<PW;i++)m+=pbuf[i]=t.charCodeAt(4+i)-128;
+ // Some phones round every sample down, which shifts the wave by up to half a step.
+ m=Math.max(-.5,Math.min(.5,m/PW));
+ for(let i=0;i<PW;i++)pbuf[i]=Math.max(-1,Math.min(1,(pbuf[i]-m)*g));
+ raw.set(pbuf.subarray(PW-RW));
+ filt2(pbuf,biq(S.lowhz||110,phoneHz,0),lbuf);
+}
+if(APP){
+ $('srcPhone').hidden=false;
+ $('srcPhone').onclick=()=>{
+  if(mode==='phone'){setMode('demo');say('Sound off');return}
+  stopAudio();setMode('phone');say("Listening to the phone's own audio");
+ };
+ // The phone's Back button closes what is open before it leaves the app.
+ window.appBack=()=>{
+  if(!$('viewer').hidden){closeView();return true}
+  if(!$('panel').classList.contains('hide')){$('toggle').click();return true}
+  return false;
+ };
 }
 // Route the video's sound through the audio graph (once) so it can be analysed or recorded.
 function tapVideo(c){if(!vidSrc){vidSrc=c.createMediaElementSource(vid);vidAn=c.createAnalyser();vidAn.fftSize=1024;vidAn.smoothingTimeConstant=0;vidSrc.connect(vidAn);vidLowAn=lowTap(c,vidSrc);vidSrc.connect(c.destination)}}
@@ -1265,7 +1331,7 @@ function blockedMsg(w,err){
  const tip={
   Insecure:`${w} needs a secure page. This browser treats file:// as insecure (Safari and Firefox do). Open it in Chrome or Edge, or serve it from localhost.`,
   NoAPI:`This browser exposes no ${lw} API here.`,
-  NotAllowedError:inFrame?`${w} is blocked by the embedding page (the claude.ai viewer does this). Open the downloaded HTML file directly.`:`${w} permission was denied. Click the camera/lock icon left of the address bar, set ${w} to Allow, and reload. On a Mac also check System Settings → Privacy & Security → ${w} for your browser.`,
+  NotAllowedError:APP?`${w} isn't allowed for this app. Turn it on in the phone's Settings, under Apps, Feedback Loop, Permissions.`:inFrame?`${w} is blocked by the embedding page (the claude.ai viewer does this). Open the downloaded HTML file directly.`:`${w} permission was denied. Click the camera/lock icon left of the address bar, set ${w} to Allow, and reload. On a Mac also check System Settings → Privacy & Security → ${w} for your browser.`,
   SecurityError:`${w} is blocked for this page (often file:// in Safari/Firefox). Use Chrome or serve it from localhost.`,
   NotFoundError:`No ${lw} was found. Check it is plugged in and enabled.`,
   NotReadableError:`The ${lw} is busy in another app or tab. Close that, then tap here and it'll start again.`
@@ -1297,17 +1363,21 @@ function readWave(now){
   A.getFloatTimeDomainData(raw);
   const LA=mode==='mic'?micLowAn:vidLowAn,lt=readWave.lt||(readWave.lt=new Float32Array(2048));
   if(LA){LA.getFloatTimeDomainData(lt);lbuf.set(lt.subarray(2048-LN))}else lbuf.fill(0);
+ }else if(mode==='phone'){
+  readPhone();
  }else{
   raw.fill(0);lbuf.fill(0);
  }
  wbuf.set(raw.subarray(RW-N));
- const sr=mode==='file'&&buf?buf.sampleRate:mode==='video'&&vidChan?vidRate:actx?actx.sampleRate:48000;
+ const sr=mode==='file'&&buf?buf.sampleRate:mode==='video'&&vidChan?vidRate:mode==='phone'?phoneHz:actx?actx.sampleRate:48000;
  if(readWave.hz!==S.hihz||readWave.sr!==sr){readWave.hz=S.hihz;readWave.sr=sr;readWave.hc=biq(S.hihz,sr,1)}
  filt2(raw,readWave.hc,hbuf);
  // Features from raw samples (no FFT window): RMS and a one-pole low-pass for "bass".
  let s=0,b=0,h=0;
  for(let i=0;i<N;i++){const v=wbuf[i];s+=v*v;h+=hbuf[i]*hbuf[i]}
  for(let i=0;i<LN;i++)b+=lbuf[i]*lbuf[i];
+ // Phone audio comes in coarse 8-bit steps. Their rounding hiss would read as treble at low volume.
+ if(mode==='phone'){const q=N*phoneStep*phoneStep/12;s=Math.max(0,s-q);h=Math.max(0,h-q*Math.max(0,1-2*S.hihz/sr))}
  const rms=Math.min(1,Math.sqrt(s/N)*3),bb=Math.min(1,Math.sqrt(b/LN)*5),tb=Math.min(1,Math.sqrt(h/N)*TK);
  const wn=performance.now(),wdt=Math.min(.1,Math.max(0,(wn-(readWave.t0||wn))/1000));readWave.t0=wn;
  cutStep(CUT[0],Math.sqrt(s/N),wdt);cutStep(CUT[1],Math.sqrt(b/LN)*1.67,wdt);cutStep(CUT[2],Math.sqrt(h/N)*4,wdt);
@@ -1361,7 +1431,7 @@ function stopCam(){if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop
 // back). Asking for the mic again makes phones pause music that's playing, so it's never re-asked
 // just to switch cameras.
 async function startCam(keepSound,msg){
- ctx();
+ if(mode==='phone')keepSound=true;else ctx();
  const v={facingMode:S.facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:120}};
  let s;
  stopCam();if(!keepSound)stopAudio();$('srcVid').hidden=true;vidChan=null;vid.removeAttribute('src');
@@ -1399,7 +1469,7 @@ function unmuteVideo(){
  vid.play().catch(()=>{vid.muted=true;vid.play();needTap=true;say('Tap the picture to turn on the sound')});
 }
 // Phones only allow sound after a tap: the first tap on the picture unlocks it.
-cv.addEventListener('pointerdown',()=>{ctx();if(needTap&&mode==='video'){needTap=false;unmuteVideo()}});
+cv.addEventListener('pointerdown',()=>{if(mode!=='phone')ctx();if(needTap&&mode==='video'){needTap=false;unmuteVideo()}});
 $('vidBtn').onclick=()=>{ctx();$('vidIn').click()};
 $('vidIn').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
@@ -1648,7 +1718,7 @@ function stamp(){const d=new Date();return `${d.getFullYear()}${pad2(d.getMonth(
 const mmss=s=>`${Math.floor(s/60)}:${pad2(Math.floor(s%60))}`;
 // Small preview, read in the same moment as the redraw (the drawing buffer isn't kept).
 function thumb(){const t=document.createElement('canvas'),k=240/Math.max(cv.width,cv.height);t.width=Math.max(1,Math.round(cv.width*k));t.height=Math.max(1,Math.round(cv.height*k));t.getContext('2d').drawImage(cv,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.7)}
-function download(g){const a=document.createElement('a');a.href=URL.createObjectURL(g.blob);a.download=g.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function download(g){if(APP)return appSave(g.blob,g.name).catch(err=>say(err.message));const a=document.createElement('a');a.href=URL.createObjectURL(g.blob);a.download=g.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function addCapture(g){
  GAL.unshift(g);renderGal();
  const kept=await idb('readwrite',st=>st.put(g));
@@ -1662,9 +1732,9 @@ function renderGal(){
   :'Nothing yet. The white button takes a picture and the red one records a clip; both land here.';
  $('gal').innerHTML=GAL.map(g=>`<button type="button" data-id="${g.id}" aria-label="${g.type.startsWith('video')?'Clip':'Picture'} ${g.name}"><img src="${g.thumb}" alt="">${g.type.startsWith('video')?`<span class="dur">▶ ${mmss(g.dur||0)}</span>`:''}</button>`).join('');
  $('galAll').hidden=$('galClear').hidden=!GAL.length;
- $('galAll').textContent=IOS?'Save all to Photos':'Download all';
- $('autoDl').textContent='Also download each capture: '+(autoDl?'on':'off');$('autoDl').classList.toggle('on',autoDl);$('autoDl').setAttribute('aria-pressed',autoDl);
- $('galNote').textContent=(IOS?'iPhone and iPad browsers can\'t put files in Photos on their own. Save opens the share sheet: choose Save Image or Save Video. Downloads go to the Files app instead.':'Downloads go to your Downloads folder.')
+ $('galAll').textContent=IOS||APP?'Save all to Photos':'Download all';
+ $('autoDl').textContent=(APP?'Also save each capture to Photos: ':'Also download each capture: ')+(autoDl?'on':'off');$('autoDl').classList.toggle('on',autoDl);$('autoDl').setAttribute('aria-pressed',autoDl);
+ $('galNote').textContent=APP?"Saving puts a copy in the phone's own photo gallery, in a Feedback Loop album. The Gallery here lives in this app, so uninstalling the app or clearing its data empties it.":(IOS?'iPhone and iPad browsers can\'t put files in Photos on their own. Save opens the share sheet: choose Save Image or Save Video. Downloads go to the Files app instead.':'Downloads go to your Downloads folder.')
   +' The Gallery lives in this browser on this device; '+(IOS?'Safari may clear it if you don\'t open this site for a week or so, so move keepers to Photos.':'clearing site data empties it.');
 }
 // iPhone: share sheet (the only way into Photos). Elsewhere: downloads.
@@ -1674,6 +1744,7 @@ async function saveOut(list){
   try{await navigator.share({files});say(list.length>1?'Choose Save to keep them in Photos':'Choose Save Image or Save Video to keep it in Photos');return}
   catch(e){if(e.name==='AbortError')return;}
  }
+ if(APP){(async()=>{for(const g of list)await appSave(g.blob,g.name);say(list.length>1?`Saved ${list.length} to Photos`:'Saved to Photos')})().catch(err=>say(err.message));return}
  list.forEach((g,i)=>setTimeout(()=>download(g),i*300));
  say(list.length>1?`Downloading ${list.length} files`:'Downloading '+list[0].name);
 }
@@ -1683,7 +1754,7 @@ function openView(id){
  const m=$('vMedia');m.textContent='';
  const el=document.createElement(g.type.startsWith('video')?'video':'img');el.src=vURL;
  if(el.tagName==='VIDEO'){el.controls=true;el.playsInline=true;el.loop=true;el.autoplay=true}else el.alt='Captured picture';
- m.appendChild(el);$('vSave').textContent=IOS?'Save to Photos':'Download';$('viewer').hidden=false;
+ m.appendChild(el);$('vSave').textContent=IOS||APP?'Save to Photos':'Download';$('viewer').hidden=false;
 }
 function closeView(){$('viewer').hidden=true;$('vMedia').textContent='';if(vURL)URL.revokeObjectURL(vURL);vURL=null;viewing=null}
 $('gal').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openView(+b.dataset.id)});
@@ -1715,13 +1786,13 @@ $('shutter').onclick=async()=>{
  const bin=atob(url.split(',')[1]),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
  const g={id:newId(),name:`feedback-${stamp()}.jpg`,type:'image/jpeg',blob:new Blob([b],{type:'image/jpeg'}),thumb:th};
  await addCapture(g);
- say(`Picture saved to Gallery (${GAL.length})`+(autoDl?' and downloaded':''));
+ say(`Picture saved to Gallery (${GAL.length})`+(autoDl?APP?' and Photos':' and downloaded':''));
 };
 
 // Record: films the picture at up to 60 fps, with whatever sound is driving it.
 let rec=null,recT0=0,recTick=0,recDest=null,recTaps=[];
 function recAudio(){
- if(mode==='demo')return null;
+ if(mode==='demo'||mode==='phone')return null; // phone audio is for reacting to, not a copy of the music
  const c=ctx();recDest=c.createMediaStreamDestination();recTaps=[];
  try{
   // The mic goes straight into the recording (a copy of its track), not through the audio
@@ -1754,18 +1825,18 @@ function startRec(){
   if(!parts.length){say('Nothing was recorded');return}
   const g={id:newId(),name:`feedback-${stamp()}.${/mp4/.test(type)?'mp4':'webm'}`,type,blob:new Blob(parts,{type}),thumb:th,dur};
   await addCapture(g);
-  say(`Clip (${mmss(dur)}) saved to Gallery`+(autoDl?' and downloaded':''));
+  say(`Clip (${mmss(dur)}) saved to Gallery`+(autoDl?APP?' and Photos':' and downloaded':''));
  };
  r.onerror=()=>{say('Recording stopped by the browser');stopRec()};
  r.start(1000);rec=r;recT0=performance.now();
  $('recBtn').classList.add('on');document.body.classList.add('recording');$('recBtn').setAttribute('aria-label','Stop recording');$('recBtn').title='Stop recording';
  const tt=$('recTime'),ns=at?'':' · no sound';tt.hidden=false;tt.textContent='● 0:00'+ns;
  recTick=setInterval(()=>tt.textContent='● '+mmss((performance.now()-recT0)/1000)+ns,250);
- say(at?'Recording with '+(mode==='mic'?'the microphone':mode==='file'?'the audio file':"the video's sound"):'Recording without sound: no sound source is on (Input tab)');
+ say(at?'Recording with '+(mode==='mic'?'the microphone':mode==='file'?'the audio file':"the video's sound"):mode==='phone'?"Recording the picture only. Phone audio can't be recorded.":'Recording without sound: no sound source is on (Input tab)');
 }
 function endRecUI(){clearInterval(recTick);document.body.classList.remove('recording');$('recBtn').classList.remove('on');$('recBtn').setAttribute('aria-label','Record a video clip');$('recBtn').title='Record a video clip';$('recTime').hidden=true}
 function stopRec(){if(!rec)return;const r=rec;rec=null;endRecUI();try{r.state!=='inactive'&&r.stop()}catch(e){}}
-$('recBtn').onclick=()=>{ctx();rec?stopRec():startRec()};
+$('recBtn').onclick=()=>{if(mode!=='phone')ctx();rec?stopRec():startRec()};
 // Phones pause a hidden page, so finish the clip rather than lose it.
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRec()});
 $('flipQuick').onclick=()=>$('flipBtn').onclick();
@@ -1796,6 +1867,11 @@ function drawHud(){
   const inp=1000*(actx.baseLatency||0)+1000*128/actx.sampleRate;
   snd=inp+10+disp;
   sndTxt=`Sound ≈ ${R(snd)} ms: mic ${inp.toFixed(1)} · driver ~10 · display ${R(disp)}`;
+ }else if(mode==='phone'){
+  // Android lines these samples up with what the speaker is playing, so what's left is the wait
+  // for the next new reading and the display.
+  const inp=phoneRate?1000/phoneRate:0;snd=inp+disp;
+  sndTxt=phoneSt===2?`Sound ≈ ${R(snd)} ms: phone audio ~${R(inp)} (${phoneRate} readings/s) · display ${R(disp)}`:'Sound: phone audio, nothing playing';
  }else if(mode==='video'){snd=disp+20;sndTxt=`Sound ≈ ${R(snd)} ms: video live ~20 · display ${R(disp)}`}
  else{snd=null;sndTxt='Sound: off'}
  const tot=Math.max(pic??-1e9,snd??-1e9);
@@ -1856,8 +1932,9 @@ addEventListener('pagehide',release);document.addEventListener('freeze',release)
 addEventListener('focus',reclaim);
 cv.addEventListener('pointerdown',()=>{if(away){reclaim();cv._skip=1}},{capture:true});
 // Start the camera now, or as soon as this tab is looked at if it opened in the background.
+if(APP)setMode('phone');
 if(document.hidden)away={cam:true,mic:true,vid:false};
-else{bc&&bc.postMessage({t:'claim'});busyRetry(()=>startCam()).catch(err=>{say(blockedMsg('Camera',err));console.warn(err);if(err&&err.name==='NotReadableError')away={cam:true,mic:true,vid:false}})}
+else{bc&&bc.postMessage({t:'claim'});busyRetry(()=>startCam(false,APP?'Phone audio is on. Start a song in your music app, then come back here.':undefined)).catch(err=>{say(blockedMsg('Camera',err));console.warn(err);if(err&&err.name==='NotReadableError')away={cam:true,mic:true,vid:false}})}
 }
 </script>
 </body>
