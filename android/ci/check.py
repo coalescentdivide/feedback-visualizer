@@ -237,21 +237,24 @@ adb("logcat", "-c")
 tone(True)
 open_app()
 time.sleep(12)
+pid = adb("shell", "pidof", APP).strip()
 log = adb("logcat", "-d", "-s", "FeedbackAudio:I", "FeedbackPage:I", "AndroidRuntime:E")
 print(log[-1500:])
 check("the release build hears it too", "state=HEARING" in log and "FATAL" not in log)
-camera = ""
-for _ in range(30):
-    camera = adb("shell", "dumpsys", "media.camera")
-    if re.search(r"Client Package Name: " + re.escape(APP), camera):
-        break
-    time.sleep(1)
-check("the release build opens the camera", APP in camera, re.findall(r".*(?:Package|CONNECT).*", camera)[:4])
-time.sleep(3)
+# It must still be there after a while: on screen, never restarted, with the camera open.
+time.sleep(45)
+focus = " ".join(re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window")))
+check("the release build stays open", adb("shell", "pidof", APP).strip() == pid and APP in focus, f"{pid} {focus}")
+camera = adb("shell", "dumpsys", "media.camera")
+check("the release build has the camera open", re.search(r"Client Package Name: " + re.escape(APP), camera) is not None)
 photo_in_log(page, "release")
 
 if failures:
     print(adb("logcat", "-b", "crash", "-d")[-4000:])
+    print("\n".join(l for l in adb("logcat", "-b", "events", "-d").splitlines()
+                    if re.search(r"am_(kill|proc_died|proc_start|crash|anr)|wm_(finish|destroy|resume|pause|stop|task_to)|killinfo", l))[-7000:])
+    print("\n".join(l for l in adb("logcat", "-d").splitlines()
+                    if re.search(r"lowmemorykiller|Force (stopping|finishing)|DEBUG  |Killing|has died|coalescentdivide", l))[-7000:])
     print(adb("logcat", "-d", "-t", "150"))
     sys.exit(f"FAILED: {failures}")
 print("ALL PASSED")
