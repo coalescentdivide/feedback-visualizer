@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
     private PhoneAudio phoneAudio;
     private FileSaver saver;
     private ValueCallback<Uri[]> fileCallback;
-    private boolean prompting, visible, phoneAudioWanted;
+    private boolean prompting, prompted, visible, phoneAudioWanted;
     private int topInset;
 
     @Override
@@ -84,11 +84,15 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         root.setOnApplyWindowInsetsListener(this::applyInsets);
         setContentView(root);
-        goFullscreen();
         setUpWeb();
 
         // Both prompts now, one after the other, so the page starts with its picture and sound ready.
-        ask(new String[] {Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, () -> web.loadUrl(HOME));
+        ask(new String[] {Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, () -> {
+            // Not before: the first time, Android explains full screen in a box that would cover the prompts.
+            prompted = true;
+            goFullscreen();
+            web.loadUrl(HOME);
+        });
     }
 
     private void setUpWeb() {
@@ -382,7 +386,7 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused) goFullscreen();
+        if (focused && prompted) goFullscreen();
     }
 
     @Override

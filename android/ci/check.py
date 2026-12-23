@@ -60,6 +60,15 @@ def answer_prompts(wanted, seconds=90):
     check("Android asked for the camera and the microphone", len(answered) == wanted, f"{answered} {on_screen}")
 
 
+def dismiss_hint():
+    """The first time an app goes full screen, Android explains how to leave it."""
+    for n in screen():
+        if n.get("text") == "Got it":
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            print("closed Android's full screen hint", flush=True)
+
+
 def check(what, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + what + (f": {detail}" if detail != "" else ""), flush=True)
     if not ok:
@@ -157,6 +166,8 @@ print("WebView:", page.run("navigator.userAgent"))
 check("the page is running", page.wait("document.querySelectorAll('#presets button').length>3"))
 check("phone audio is the sound source", page.run("srcPhone.classList.contains('on')&&!srcPhone.hidden"))
 check("the camera is on", page.wait("camBtn.classList.contains('on')", 40), page.text("status"))
+time.sleep(3)
+dismiss_hint()
 check("the font came from the app", page.run("document.fonts.load('16px \"Space Grotesk\"').then(f=>f.length>0)"))
 page.run("hudBtn.click()")
 page.run("[...document.querySelectorAll('#tabs button')].find(b=>/input/i.test(b.textContent)).click()")
