@@ -67,5 +67,5 @@ jobs:
       - run: |
           gh release view level-meter >/dev/null 2>&1 || gh release create level-meter \
             --prerelease --target "$GITHUB_SHA" --title "Level meter test app (Android)" \
-            --notes "A small test app that shows whether Android lets it hear what another app is playing. Needs Android 10 or newer. Download level-meter.apk on the phone and open it."
+            --notes "A small test app that shows whether it can hear what another app is playing. Needs Android 10 or newer. Download level-meter.apk on the phone and open it."
           gh release upload level-meter out/level-meter.apk --clobber

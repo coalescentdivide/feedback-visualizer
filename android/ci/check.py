@@ -51,7 +51,7 @@ def expect(what, state, loud, seconds=20):
     line = "nothing logged"
     while time.time() < end:
         time.sleep(1)
-        for line in re.findall(r"state=\w+ peak=-?\d+", adb("logcat", "-d", "-s", "LevelMeter:I")):
+        for line in re.findall(r"state=\w+ peak=-?\d+ updates=\d+", adb("logcat", "-d", "-s", "LevelMeter:I")):
             s, peak = re.match(r"state=(\w+) peak=(-?\d+)", line).groups()
             if s == state and (int(peak) > -30) == loud:
                 print(f"PASS {what}: {line}", flush=True)
@@ -82,31 +82,23 @@ meter()
 shot("1-start")
 tap("Start listening")
 tap("While using the app|Allow|Only this time")
-time.sleep(2)
-shot("2-prompt")
-print("prompt says:", [n.get("text") for n in screen() if n.get("text")], flush=True)
-tap("Start now|Start|Share screen|Start recording|Next|Continue")
 expect("nothing playing", "WAITING", False)
-shot("3-waiting")
 
 tap("Play test beep")
 expect("own test beep", "HEARING", True)
 time.sleep(5)
 expect("after the beep", "WAITING", False, seconds=5)
 
-tone()
-expect("another app, while the meter is in the background", "HEARING", True)
-meter()
-expect("another app, back on the meter", "HEARING", True)
-shot("4-hearing")
-
-tone("--ez", "blocked", "true")
-expect("an app that blocks capture", "BLOCKED", False)
-meter()
-shot("5-blocked")
+for name, blocked in ("an app that allows recording", "false"), ("an app that blocks recording", "true"):
+    tone("--ez", "blocked", blocked)
+    time.sleep(2)
+    meter()
+    expect(name, "HEARING", True)
+    shot("blocked-" + blocked)
 
 adb("shell", "am", "force-stop", TONE)
 expect("quiet again", "WAITING", False)
 tap("Stop listening")
 tap("Start listening")
+expect("after a restart", "WAITING", False)
 print("ALL PASSED")

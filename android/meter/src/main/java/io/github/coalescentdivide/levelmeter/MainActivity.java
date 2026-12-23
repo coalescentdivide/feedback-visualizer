@@ -2,15 +2,11 @@ package io.github.coalescentdivide.levelmeter;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
-import android.media.projection.MediaProjectionConfig;
-import android.media.projection.MediaProjectionManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -19,17 +15,18 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private static final int REQ_AUDIO = 1;
-    private static final int REQ_CAPTURE = 2;
 
+    private Listener listener;
+    private boolean wanted;
     private AudioTrack beep;
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        // On newer phones locking the screen ends the capture, so don't let it time out here.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
+        listener = new Listener(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(MeterView.BACKGROUND);
@@ -41,7 +38,7 @@ public class MainActivity extends Activity {
 
         Button start = new Button(this);
         start.setOnClickListener(v -> toggle());
-        MeterView meter = new MeterView(this, on -> start.setText(on ? "Stop listening" : "Start listening"));
+        MeterView meter = new MeterView(this, listener, on -> start.setText(on ? "Stop listening" : "Start listening"));
         root.addView(meter, new LinearLayout.LayoutParams(-1, 0, 1));
         root.addView(start, new LinearLayout.LayoutParams(-1, -2));
 
@@ -53,45 +50,47 @@ public class MainActivity extends Activity {
     }
 
     private void toggle() {
-        if (isOn()) {
-            stopService(new Intent(this, CaptureService.class));
-        } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            askForCapture();
+        if (listener.state != Listener.State.OFF && listener.state != Listener.State.ERROR) {
+            wanted = false;
+            listener.stop();
+        } else if (allowed()) {
+            listen();
         } else {
             requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
         }
     }
 
-    static boolean isOn() {
-        return CaptureService.state != CaptureService.State.OFF
-                && CaptureService.state != CaptureService.State.ERROR;
+    private boolean allowed() {
+        return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void listen() {
+        wanted = true;
+        listener.stop();
+        listener.start();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (wanted && allowed()) listen();
+    }
+
+    @Override
+    protected void onStop() {
+        listener.stop();
+        super.onStop();
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         if (code != REQ_AUDIO) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
-            askForCapture();
+            listen();
         } else {
-            Toast.makeText(this, "Android needs the microphone permission for this, even though the mic isn't used. "
+            Toast.makeText(this, "Android needs the audio permission for this, even though the mic isn't used. "
                     + "You can allow it in the phone's app settings.", Toast.LENGTH_LONG).show();
         }
-    }
-
-    private void askForCapture() {
-        MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
-        // Sharing a single app would limit what we hear, so ask for the whole screen.
-        startActivityForResult(Build.VERSION.SDK_INT >= 34
-                ? manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
-                : manager.createScreenCaptureIntent(), REQ_CAPTURE);
-    }
-
-    @Override
-    protected void onActivityResult(int request, int result, Intent data) {
-        if (request != REQ_CAPTURE || result != RESULT_OK || data == null) return;
-        startForegroundService(new Intent(this, CaptureService.class)
-                .putExtra(CaptureService.EXTRA_CODE, result)
-                .putExtra(CaptureService.EXTRA_DATA, data));
     }
 
     /** One second of tone, so a flat meter can be told apart from a broken app. */
