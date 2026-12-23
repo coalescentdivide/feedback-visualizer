@@ -41,10 +41,8 @@ jobs:
       matrix:
         # The page needs a newer WebView than the Android 10 to 12 images come with. Real phones update theirs.
         api: [33, 35]
-        gpu: [swiftshader_indirect]
-        include:
-          # A second way of drawing, to tell a fault in the app from one in the virtual phone.
-          - { api: 35, gpu: swangle_indirect }
+        # swiftshader_indirect crashes the whole virtual phone when surfaces change size quickly.
+        gpu: [swangle_indirect]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
