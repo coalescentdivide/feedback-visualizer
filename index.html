@@ -308,7 +308,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Feedback loop · <span style="opacity:.7">Version 78</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. Swipe up from the shutter for these settings.</p></details>
+  <details class="info" id="about"><summary>About Feedback loop · <span style="opacity:.7">Version 79</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. Swipe up from the shutter for these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -744,13 +744,6 @@ function histStep(){
  HIST.at=HIST.steps.length;histDraw();
 }
 function histDraw(){$('undoBtn').disabled=!HIST.at;$('redoBtn').disabled=HIST.at===HIST.steps.length;dialUndo()}
-// What a step changed, in words.
-function histName(d){
- const ks=[...new Set(Object.keys(d).filter(k=>k!=='lock'&&k!=='@look').map(k=>k.replace('au.','')))],k=ks[0];
- if(ks.length>1)return ks.length>5||d['@look']?'a whole look':ks.length+' settings';
- const m={blend:'Blend',aspect:'Frame',mirror:'Mirror',trailMode:'Trail style','@guard':'Flash guard'}[k];if(m)return m;
- return dialName(k)+(d[k]?' · '+show(k,S[k]):' motion');
-}
 function histGo(by){
  // Settle whatever is still moving first: a flicked dial, a glide to a new random look.
  stopFling();dragging=false;
@@ -765,7 +758,7 @@ function histGo(by){
  }
  sync();if(d.lowhz)setBands(false);if(d.hihz)setBands(true);if(d.res||d.aspect)resize();
  lastAuto=performance.now();HIST.now=histNow();save();histDraw();
- say((by<0?'Undid ':'Redid ')+histName(d));
+ say(by<0?'Undo':'Redo');
 }
 $('undoBtn').onclick=()=>histGo(-1);$('redoBtn').onclick=()=>histGo(1);
 // A new touch closes the step before it; nothing is a step until the finger lifts.
