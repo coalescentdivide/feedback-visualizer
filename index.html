@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Feedback loop visualizer</title>
-<meta name="claude:search" content="A full-screen video feedback visualizer driven only by a camera or video file that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from the microphone, a video's soundtrack or an audio file. Up to three virtual camera copies, each with its own scale, angle and position, recurse the image into endless fractal spirals and trees. Any slider can be made audio reactive with its own sensitivity and range. Laid out like a phone camera app: a strip of modes rolls up their controls, each with a dial, over a shutter that takes pictures and clips. A settings sheet holds everything else.">
+<title>Kaleidolon</title>
+<meta name="application-name" content="Kaleidolon">
+<meta name="description" content="Kaleidolon is a video feedback visualizer: point a camera at its own picture and play it with music.">
+<meta property="og:title" content="Kaleidolon">
+<meta property="og:description" content="A video feedback visualizer: point a camera at its own picture and play it with music.">
+<meta name="claude:search" content="Kaleidolon, a full-screen video feedback visualizer driven only by a camera or video file that imitates pointing a camera at its own monitor, producing analog-style fractal tunnels, spirals and kaleidoscopes. It reacts to sound from the microphone, a video's soundtrack or an audio file. Up to three virtual camera copies, each with its own scale, angle and position, recurse the image into endless fractal spirals and trees. Any slider can be made audio reactive with its own sensitivity and range. Laid out like a phone camera app: a strip of modes rolls up their controls, each with a dial, over a shutter that takes pictures and clips. A settings sheet holds everything else.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -310,7 +314,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Feedback loop · <span style="opacity:.7">Version 79</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. Swipe up from the shutter for these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 80</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. Swipe up from the shutter for these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -906,9 +910,9 @@ function addPreset(name,p){
 }
 async function sharePreset(n){
  let url;try{url=await presetLink(n)}catch(e){say("Couldn't make a link for that preset");return}
- if(APP){APP.share(`“${n}”, a Feedback loop preset\n${url}`);say('Sharing '+n);return}
+ if(APP){APP.share(`“${n}”, a Kaleidolon preset\n${url}`);say('Sharing '+n);return}
  const coarse=matchMedia('(pointer:coarse)').matches;
- if(coarse&&navigator.share){try{await navigator.share({title:n,text:`“${n}”, a Feedback loop preset`,url});say('Shared '+n);return}catch(e){if(e.name==='AbortError')return}}
+ if(coarse&&navigator.share){try{await navigator.share({title:n,text:`“${n}”, a Kaleidolon preset`,url});say('Shared '+n);return}catch(e){if(e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(url);say(`Link to “${n}” copied. Paste it anywhere to share it.`)}
  catch(e){$('linkIn').value=url;$('linkIn').select();say('Copy the link in the box below to share it')}
 }
@@ -934,9 +938,9 @@ fromHash();addEventListener('hashchange',fromHash);
 
 $('exp').onclick=()=>{
  const txt=JSON.stringify({app:'feedback-visualizer',presets:mine},null,1);
- if(APP){appSave(new Blob([txt],{type:'application/json'}),'feedback-presets.json').then(()=>say("Presets saved to the phone's Download folder"),err=>say(err.message));return}
+ if(APP){appSave(new Blob([txt],{type:'application/json'}),'kaleidolon-presets.json').then(()=>say("Presets saved to the phone's Download folder"),err=>say(err.message));return}
  let done=[];
- try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='feedback-presets.json';document.body.appendChild(a);a.click();a.remove();done.push('downloaded feedback-presets.json')}catch(e){}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='kaleidolon-presets.json';document.body.appendChild(a);a.click();a.remove();done.push('downloaded kaleidolon-presets.json')}catch(e){}
  if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>say('Presets '+done.concat('copied to the clipboard').join(' and ')),()=>say(done.length?'Presets '+done[0]:'Export was blocked here'));
  else say(done.length?'Presets '+done[0]:'Export was blocked here');
 };
@@ -1535,7 +1539,7 @@ function blockedMsg(w,err){
  const tip={
   Insecure:`${w} needs a secure page. This browser treats file:// as insecure (Safari and Firefox do). Open it in Chrome or Edge, or serve it from localhost.`,
   NoAPI:`This browser exposes no ${lw} API here.`,
-  NotAllowedError:APP?`${w} isn't allowed for this app. Turn it on in the phone's Settings, under Apps, Feedback Loop, Permissions.`:inFrame?`${w} is blocked by the embedding page (the claude.ai viewer does this). Open the downloaded HTML file directly.`:`${w} permission was denied. Click the camera/lock icon left of the address bar, set ${w} to Allow, and reload. On a Mac also check System Settings → Privacy & Security → ${w} for your browser.`,
+  NotAllowedError:APP?`${w} isn't allowed for this app. Turn it on in the phone's Settings, under Apps, Kaleidolon, Permissions.`:inFrame?`${w} is blocked by the embedding page (the claude.ai viewer does this). Open the downloaded HTML file directly.`:`${w} permission was denied. Click the camera/lock icon left of the address bar, set ${w} to Allow, and reload. On a Mac also check System Settings → Privacy & Security → ${w} for your browser.`,
   SecurityError:`${w} is blocked for this page (often file:// in Safari/Firefox). Use Chrome or serve it from localhost.`,
   NotFoundError:`No ${lw} was found. Check it is plugged in and enabled.`,
   NotReadableError:`The ${lw} is busy in another app or tab. Close that, then tap here and it'll start again.`
@@ -1954,7 +1958,7 @@ function renderGal(){
  if(GAL.length)qi.src=GAL[0].thumb;else qi.removeAttribute('src');
  $('galAll').textContent=IOS||APP?'Save all to Photos':'Download all';
  $('autoDl').textContent=(APP?'Also save each capture to Photos: ':'Also download each capture: ')+(autoDl?'on':'off');$('autoDl').classList.toggle('on',autoDl);$('autoDl').setAttribute('aria-pressed',autoDl);
- $('galNote').textContent=APP?"Saving puts a copy in the phone's own photo gallery, in a Feedback Loop album. The Gallery here lives in this app, so uninstalling the app or clearing its data empties it.":(IOS?'iPhone and iPad browsers can\'t put files in Photos on their own. Save opens the share sheet: choose Save Image or Save Video. Downloads go to the Files app instead.':'Downloads go to your Downloads folder.')
+ $('galNote').textContent=APP?"Saving puts a copy in the phone's own photo gallery, in a Kaleidolon album. The Gallery here lives in this app, so uninstalling the app or clearing its data empties it.":(IOS?'iPhone and iPad browsers can\'t put files in Photos on their own. Save opens the share sheet: choose Save Image or Save Video. Downloads go to the Files app instead.':'Downloads go to your Downloads folder.')
   +' The Gallery lives in this browser on this device; '+(IOS?'Safari may clear it if you don\'t open this site for a week or so, so move keepers to Photos.':'clearing site data empties it.');
 }
 // iPhone: share sheet (the only way into Photos). Elsewhere: downloads.
@@ -2032,7 +2036,7 @@ async function takePicture(){
  const url=cv.toDataURL('image/jpeg',.95),th=thumb();
  const fl=$('flash');fl.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.remove('on')));
  const bin=atob(url.split(',')[1]),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
- const g={id:newId(),name:`feedback-${stamp()}.jpg`,type:'image/jpeg',blob:new Blob([b],{type:'image/jpeg'}),thumb:th};
+ const g={id:newId(),name:`kaleidolon-${stamp()}.jpg`,type:'image/jpeg',blob:new Blob([b],{type:'image/jpeg'}),thumb:th};
  await addCapture(g);
  galPop();say(`Picture saved to Gallery (${GAL.length})`+(autoDl?APP?' and Photos':' and downloaded':''));
 }
@@ -2073,7 +2077,7 @@ function startRec(){
   recTaps.forEach(n=>{try{n.disconnect(recDest)}catch(e){}});recTaps=[];
   const type=(r.mimeType||mt||'video/webm').split(';')[0];
   if(!parts.length){say('Nothing was recorded');return}
-  const g={id:newId(),name:`feedback-${stamp()}.${/mp4/.test(type)?'mp4':'webm'}`,type,blob:new Blob(parts,{type}),thumb:th,dur};
+  const g={id:newId(),name:`kaleidolon-${stamp()}.${/mp4/.test(type)?'mp4':'webm'}`,type,blob:new Blob(parts,{type}),thumb:th,dur};
   await addCapture(g);
   galPop();say(`Clip (${mmss(dur)}) saved to Gallery`+(autoDl?APP?' and Photos':' and downloaded':''));
  };

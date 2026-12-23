@@ -14,5 +14,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "feedback-loop"
+rootProject.name = "kaleidolon"
 include ":app", ":tone"

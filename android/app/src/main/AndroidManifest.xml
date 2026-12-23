@@ -10,7 +10,7 @@
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="Feedback Loop"
+        android:label="Kaleidolon"
         android:theme="@style/App">
         <activity
             android:name=".MainActivity"

@@ -46,7 +46,7 @@ def answer_prompts(wanted, seconds=90):
     while time.time() < end and len(answered) < wanted:
         nodes = screen()
         question = next((n.get("text") for n in nodes if "allow" in n.get("text", "").lower()
-                         and "feedback loop" in n.get("text", "").lower()), None)
+                         and "kaleidolon" in n.get("text", "").lower()), None)
         for n in nodes:
             text = n.get("text", "")
             if text == "Wait" or (question and re.fullmatch("While using the app|Allow", text, re.I)):
@@ -235,7 +235,7 @@ page.run("pname.value='Test look';saveForm.requestSubmit()")
 page.run("exp.click()")
 check("backs up presets", page.wait("/Download folder/.test(document.getElementById('status').textContent)"), page.text("status"))
 time.sleep(2)
-files = adb("shell", "ls", "-l", "'/sdcard/Pictures/Feedback Loop'", "'/sdcard/Movies/Feedback Loop'", "/sdcard/Download")
+files = adb("shell", "ls", "-l", "'/sdcard/Pictures/Kaleidolon'", "'/sdcard/Movies/Kaleidolon'", "/sdcard/Download")
 check("the files are in the phone's own folders",
       all(re.search(p, files) for p in (r"[1-9]\d+ .*\.jpg", r"[1-9]\d+ .*\.(mp4|webm)", r"[1-9]\d+ .*presets.*\.json")), files)
 

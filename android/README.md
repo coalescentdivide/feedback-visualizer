@@ -1,4 +1,4 @@
-# Feedback Loop for Android
+# Kaleidolon for Android
 
 The website's visualizer as an app, with one thing a browser can't do: it reacts to the sound the phone itself is playing, from any app, without the microphone.
 

@@ -24,14 +24,14 @@ jobs:
         working-directory: android
       - run: |
           mkdir out
-          cp android/app/build/outputs/apk/release/app-release.apk out/feedback-loop.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/kaleidolon.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk out/debug.apk
           cp android/tone/build/outputs/apk/debug/tone-debug.apk out/tone.apk
       - uses: actions/upload-artifact@v7
         with: { name: apks, path: out }
       # The app on its own, so a phone can download it without unzipping anything.
       - uses: actions/upload-artifact@v7
-        with: { path: out/feedback-loop.apk, archive: false }
+        with: { path: out/kaleidolon.apk, archive: false }
 
   check:
     needs: build
@@ -62,7 +62,7 @@ jobs:
           profile: pixel_5
           ram-size: 4096M
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
-          script: python3 android/ci/check.py out/debug.apk out/tone.apk out/feedback-loop.apk ${{ matrix.gpu }}
+          script: python3 android/ci/check.py out/debug.apk out/tone.apk out/kaleidolon.apk ${{ matrix.gpu }}
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: "shots-${{ matrix.api }}-${{ matrix.gpu }}", path: shots, if-no-files-found: ignore }
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with: { name: apks, path: out }
       - run: |
-          gh release view android-app >/dev/null 2>&1 || gh release create android-app \
-            --target "$GITHUB_SHA" --title "Feedback Loop for Android" \
-            --notes "The feedback visualizer as an app. It reacts to whatever the phone is playing, with no microphone. Needs Android 10 or newer. Download feedback-loop.apk on the phone and open it."
-          gh release upload android-app out/feedback-loop.apk --clobber
+          set -- --title "Kaleidolon for Android" \
+            --notes "The Kaleidolon visualizer as an app. It reacts to whatever the phone is playing, with no microphone. Needs Android 10 or newer. Download kaleidolon.apk on the phone and open it."
+          gh release edit android-app "$@" || gh release create android-app --target "$GITHUB_SHA" "$@"
+          gh release upload android-app out/kaleidolon.apk --clobber

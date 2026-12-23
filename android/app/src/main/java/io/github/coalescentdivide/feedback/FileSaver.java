@@ -16,7 +16,7 @@ import java.util.Map;
 /** Writes files the page hands over in pieces: pictures and clips to Photos, the rest to Download. */
 final class FileSaver {
     private static final String TAG = "FeedbackFiles";
-    private static final String ALBUM = "/Feedback Loop";
+    private static final String ALBUM = "/Kaleidolon";
 
     private static final class Open {
         Uri uri;
