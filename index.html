@@ -324,7 +324,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 85</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 86</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -594,7 +594,7 @@ function sync(){
     $('ms_ghost').hidden=$('m_ghost').hidden=$('iv_ghost').parentNode.hidden=true;$('ivt_ghost').textContent='';
     Object.keys(AUX).forEach(j=>$(`z_${j}_ghost`).hidden=j!==(au?'s':'sp'));
     $('z_sp_ghost').querySelector('span').textContent='Speed (pulses per minute)';
-    $('h_ghost').textContent=au?a.f===3?'Pulses when the music suddenly stops, drops to something much quieter, or slams back in. Ordinary beats do nothing. Sensitivity sets how big a cut must be.':'Each beat in the sound it follows sends out a pulse. Sensitivity sets how strong a beat must be.':'Pulses at a steady speed, with no sound needed.';
+    $('h_ghost').textContent=au?a.f===3?'Pulses when the music suddenly stops, drops to something much quieter, or slams back in. Ordinary beats do nothing. Sensitivity sets how big a cut must be.':'Each beat in the sound it follows sends out a pulse: the louder the beat, the more solid the pulse. Turn Sensitivity up to catch softer beats too, down for only the loudest; at 0 there are none.':'Pulses at a steady speed, with no sound needed.';
    }
   }else b.textContent='Motion';
  });
@@ -1344,15 +1344,26 @@ let level=0,bass=0,treb=0,lp=0,lvAvg=0,bsAvg=0,onL=0,onB=0;
 const TK=12,TSH=.1;
 const BT={L:{avg:0,last:0,hit:0,armed:1,k:3},B:{avg:0,last:0,hit:0,armed:1,k:5,sh:.35},T:{avg:0,last:0,hit:0,armed:1,k:TK,sh:TSH}};
 const BAND=[BT.L,BT.B,BT.T];
-function beat(d,e,now,all){if(!all)d.e=e;
+// Beside that, for beatHit: r is how far above usual it is right now, w how loud next to the loudest
+// of the last few seconds (0 to 1, from the raw level v, which has no ceiling).
+function beat(d,e,v,dt,now,all){if(!all)d.e=e;
  d.hit=0;const r=(e+.004)/(d.avg+.008);
  // Bass (or treble) beats also need their band to jump at least as much as the sound as a whole:
  // a kick does, a clap or a shout (loud everywhere, little real bass) doesn't.
  // The band must also carry a fair share of the sound: for bass at least ~35% of the level.
  const ok=!all||(r>=.9*((all.e+.004)/(all.avg+.008))&&e/d.k>d.sh*(all.e/all.k));d.e=e;
+ d.top=Math.max(v,(d.top||0)*Math.pow(.5,dt/4));d.w=v/Math.max(1e-4,d.top);d.r=r;d.ok=ok&&e>.02;d.now=now;
  if(d.armed&&ok&&r>1.4&&e>.02&&now-d.last>90){d.hit=r;d.last=now;d.armed=0}
  else if(r<1.15)d.armed=1;
  d.avg+=(e-d.avg)*(e>d.avg?.03:.08);
+}
+// True on the frame a beat in band d lands for something with Sensitivity s; st is what it keeps
+// between frames. At 1 it's the ordinary beats. Higher takes smaller jumps in the sound too. Lower
+// asks for a bigger jump that is also nearly as loud as the loudest lately; at 0 nothing gets through.
+function beatHit(st,d,s){
+ if(d.r<1+.15/Math.max(.01,s))st.wait=0;
+ if(!(s>0)||st.wait||!d.ok||d.r<=1+.4/s||d.w<1-s||d.now-(st.beat||0)<=90)return false;
+ st.wait=1;st.beat=d.now;return true;
 }
 // Hard cuts: the music suddenly stops, drops to something much quieter, or slams back in. Ordinary
 // beats don't count, because the gaps between them are normal for the song. For each of three
@@ -1554,7 +1565,7 @@ function readWave(now){
  // Onsets: how far the sound jumps above its recent average. These are the beat kicks.
  lvAvg+=(level-lvAvg)*.06;bsAvg+=(bass-bsAvg)*.06;
  onL=Math.max(0,level-lvAvg-.03);onB=Math.max(0,bass-bsAvg-.03);
- beat(BT.L,level,now);beat(BT.B,bass,now,BT.L);beat(BT.T,treb,now,BT.L);
+ beat(BT.L,level,rs*3,wdt,now);beat(BT.B,bass,rb*5,wdt,now,BT.L);beat(BT.T,treb,rh*TK,wdt,now,BT.L);
  if(BT.L.hit||BT.B.hit||BT.T.hit)readWave.flash=now;if(BT.B.hit)readWave.fB=now;if(BT.T.hit)readWave.fT=now;
 }
 
@@ -1717,9 +1728,9 @@ function effective(dt){
   }else if(a.m===2){
    // Beat bounce: the sound drives it. How loud it is sets the speed (silence = standing still),
    // each beat (strong enough for this slider) flips the direction and adds a kick that fades.
-   const hit=BAND[a.f|0].hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1);
+   const hit=beatHit(st,BAND[a.f|0],a.s);
    if(!st.dir)st.dir=a.y===2&&isAng(k)?-1:1;
-   if(hit>thr){st.dir=-st.dir;st.boost=1.5}
+   if(hit){st.dir=-st.dir;st.boost=1.5}
    st.boost=(st.boost||0)*Math.exp(-dt/T);
    const drive=Math.min(1.5,[level,bass,treb][a.f|0]*a.s*2);
    // Inertia: speeding up follows the sound at once; when the sound drops it slows over this time.
@@ -1732,8 +1743,8 @@ function effective(dt){
   }else if(a.m===3){
    // Wrap: a beat starts a one-way sweep from min to max over the sweep time. At max it jumps
    // straight back to min and waits; a beat on the way starts the sweep over from min.
-   const hit=BAND[a.f|0].hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1);
-   if(hit>thr){st.x=0;st.up=1}
+   const hit=beatHit(st,BAND[a.f|0],a.s);
+   if(hit){st.x=0;st.up=1}
    if(st.up){st.x+=dt/T;if(st.x>=1){st.x=0;st.up=0}}
   }else if(a.m===4){
    // Hard cut: a sudden stop, drop or comeback flicks it to max at once; it falls away fast at
@@ -1744,9 +1755,9 @@ function effective(dt){
    // Pulse: a beat sends it from where it rests (min) up to max in the attack time, then back
    // down at a steady speed; the whole trip takes the pulse time. A new beat turns it back up.
    // A short attack puts the peak right on the beat instead of halfway through the trip.
-   const hit=BAND[a.f|0].hit,thr=1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1),at=Math.min(a.atk??.03,T*.95);
+   const hit=beatHit(st,BAND[a.f|0],a.s),at=Math.min(a.atk??.03,T*.95);
    const ru=1/Math.max(.004,at),rd=1/Math.max(.05,T-at);
-   if(hit>thr)st.up=1;
+   if(hit)st.up=1;
    if(st.up){st.x+=ru*dt;if(st.x>=1){st.x=1;st.up=0}}
    else st.x=Math.max(0,st.x-rd*dt);
   }else{
@@ -1830,24 +1841,28 @@ function makeTrail(){
 // ---------- ghost pulse ----------
 // Each beat starts one or more copies, one after the other. A copy starts exactly on top of the
 // picture, swells quickly at first, then slows as it fades. GH holds the copies, oldest first:
-// x is the age from 0 to 1, a how strong it starts. ghQ is the rest of the current set.
-const GHMAX=8,GH0={},ghA=new Float32Array(GHMAX*2);let ghN=0,ghQ=null;
+// x is the age from 0 to 1, a how strong it starts, set what it shares with the others of its beat:
+// loud, how loud that beat was. ghQ is the rest of the current set.
+const GHMAX=8,GH0={},ghA=new Float32Array(GHMAX*2);let ghN=0,ghQ=null,ghSet={loud:1};
+const ghSolid=g=>g.a*g.set.loud*(1-g.x);
 function stepGhost(dt,E){
  const T=Math.max(.05,E.gtime),num=Math.max(1,Math.round(E.gnum)),gap=Math.max(.05,T/(num+1));
  GH.forEach(g=>g.x+=dt/T);GH=GH.filter(g=>g.x<1);
  const a=S.au.ghost;
  if(!ghostOn()){GH=[];ghQ=null;ghWait=0;ghN=0;return}
- let go;
+ let go;const cut=a.f===3,b=a.t==='audio'&&!cut?BAND[a.f|0]:null;
  if(a.t!=='audio'){const every=60/Math.max(.5,a.sp);ghWait=Math.min(ghWait,every)-dt;go=ghWait<=0;if(go)ghWait+=every}
- else{ghWait=0;go=a.f===3?cutHit(GH0,CUT[0],a.s):BAND[a.f|0].hit>1.4*Math.pow(1.3,1/Math.max(.2,a.s)-1)}
- if(go)ghQ={i:0,w:0};else if(ghQ)ghQ.w-=dt;
+ else{ghWait=0;go=cut?cutHit(GH0,CUT[0],a.s):beatHit(GH0,b,a.s)}
+ if(go){ghSet={loud:b?0:1};ghQ={i:0,w:0}}else if(ghQ)ghQ.w-=dt;
+ // A beat is loudest a moment after it starts, so its pulses keep firming up for the first 80 ms.
+ if(b&&b.now-GH0.beat<80)ghSet.loud=Math.max(ghSet.loud,Math.min(1,b.w*a.s));
  while(ghQ&&ghQ.w<=0){
-  GH.push({x:0,a:Math.pow(.85,ghQ.i)});ghQ.w+=gap;
+  GH.push({x:0,a:Math.pow(.85,ghQ.i),set:ghSet});ghQ.w+=gap;
   if(++ghQ.i>=num)ghQ=null;
  }
  while(GH.length>GHMAX)GH.shift();
  ghN=GH.length;
- GH.forEach((g,i)=>{ghA[i*2]=1+(E.gsize-1)*(1-(1-g.x)*(1-g.x));ghA[i*2+1]=E.ghost*g.a*(1-g.x)});
+ GH.forEach((g,i)=>{ghA[i*2]=1+(E.gsize-1)*(1-(1-g.x)*(1-g.x));ghA[i*2+1]=E.ghost*ghSolid(g)});
 }
 // Settings for one display pass: flash guard, trail amount, final colours, ghost copies.
 function dsSet(g,k,fin,gh){
@@ -2308,7 +2323,7 @@ const MODES=[
  ['copies','Copies',()=>[['s','blend','Blend','blend'],['r','views','Copies','views'],...copyCtl(),['r','border','Outline','border']]],
  ['shape','Shape',()=>[['r','kal','Kaleido','kal'],['b','mirror','Mirror','mirror'],['s','aspect','Frame','aspect'],['r','fade','Edge fade','fade'],['r','fcirc','Fade shape','fcirc']]],
  ['color','Color',()=>[['r','hue','Hue shift','hue'],['r','con','Contrast','con'],['r','decay','Persist','decay'],['r','chroma','Fringe','chroma'],['r','blur','Blur','blur']]],
- ['effects','Effects',()=>[['r','trail','Trails','trail'],['s','trailMode','Trail style','trailMode'],['r','ghost','Ghost','ghost'],['s','guardSel','Flash guard','guard']]],
+ ['effects','Effects',()=>[['r','trail','Trails','trail'],['s','trailMode','Trail style','trailMode'],['r','ghost','Ghost pulse','ghost'],['s','guardSel','Flash guard','guard']]],
  ['source','Source',()=>[['b','camBtn','Camera','cam'],['b','vidBtn','Video file','vid'],['r','csize','Size','size'],['r','cam','Strength','sun'],['r','layer','Layer','layers'],['r','ckey','Drop dark','moon']]],
  ['sound','Sound',()=>[['b','srcPhone','Phone','phone'],['b','srcVid','Video','speaker'],['b','srcMic','Mic','mic'],['b','srcFile','Audio file','note'],['r','lev','Level','level'],['r','lowhz','Bass','bass'],['r','hihz','Treble','treble']].filter(c=>c[0]!=='b'||($(c[1])&&!$(c[1]).hidden))]
 ];
@@ -2369,7 +2384,7 @@ function drawLive(){
 function liveTick(){
  for(const [k,el] of drawLive.els||[]){
   // The ghost has no slider that moves: its level is the strongest pulse on screen.
-  const v=k==='ghost'?GH.reduce((m,g)=>Math.max(m,g.a*(1-g.x)),0):PH[k]?PH[k].at||0:0;
+  const v=k==='ghost'?GH.reduce((m,g)=>Math.max(m,ghSolid(g)),0):PH[k]?PH[k].at||0:0;
   el.style.transform=`scaleY(${Math.min(1,Math.max(0,v)).toFixed(3)})`;
  }
 }
