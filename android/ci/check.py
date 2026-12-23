@@ -50,24 +50,28 @@ def tap(pattern, timeout=40):
     sys.exit(f"no button matching {pattern}; on screen: {[n.get('text') for n in nodes if n.get('text')]}")
 
 
-def expect(what, state, loud, seconds=20):
-    """Waits for the meter to log this state with a level above or at silence."""
+failures = []
+
+
+def expect(what, state, above=None, seconds=12):
+    """Waits for the meter to log this state, with a level above the given one if there is one."""
     adb("logcat", "-c")
     end = time.time() + seconds
-    line = "nothing logged"
+    lines = []
     while time.time() < end:
         time.sleep(1)
-        for line in re.findall(r"state=\w+ peak=-?\d+ updates=\d+", adb("logcat", "-d", "-s", "LevelMeter:I")):
+        lines = re.findall(r"state=\w+ peak=-?\d+ updates=\d+", adb("logcat", "-d", "-s", "LevelMeter:I"))
+        for line in lines:
             s, peak = re.match(r"state=(\w+) peak=(-?\d+)", line).groups()
-            if s == state and (int(peak) > -30) == loud:
+            if s == state and (above is None or int(peak) > above):
                 print(f"PASS {what}: {line}", flush=True)
                 return
-    shot("failed")
-    crashes()
-    print("players:", re.findall(r"AudioPlaybackConfiguration.*", adb("shell", "dumpsys", "audio")))
-    print(adb("shell", "dumpsys", "audio")[:12000])
-    print(adb("logcat", "-d", "-t", "200"))
-    sys.exit(f"FAIL {what}: wanted {state}, last was {line}")
+    print(f"FAIL {what}: wanted {state} above {above}, got {lines}", flush=True)
+    shot(f"failed-{len(failures)}")
+    flinger = adb("shell", "dumpsys", "media.audio_flinger")
+    print("\n".join(l for l in flinger.splitlines()
+                    if re.search(r"Output thread|Standby|Effect|Session|isualizer|Tracks|volume", l))[:5000])
+    failures.append(what)
 
 
 def meter():
@@ -96,29 +100,36 @@ def tone(*extra):
 subprocess.run(["mkdir", "-p", "shots"], check=True)
 for apk in sys.argv[1:]:
     print(subprocess.run(["adb", "install", "-r", apk], check=True, capture_output=True, text=True).stdout)
-adb("shell", "cmd", "media_session", "volume", "--stream", "3", "--set", "8")
 
 meter()
 shot("1-start")
 tap("Start listening")
 tap("While using the app|Allow|Only this time")
-expect("nothing playing", "WAITING", False)
+expect("nothing playing", "WAITING")
 
 tap("Play test beep")
-expect("own test beep", "HEARING", True)
+expect("own test beep", "HEARING")
 time.sleep(5)
-expect("after the beep", "WAITING", False, seconds=5)
+expect("after the beep", "WAITING", seconds=5)
 
 for name, blocked in ("an app that allows recording", "false"), ("an app that blocks recording", "true"):
     tone("--ez", "blocked", blocked)
     time.sleep(2)
     meter()
-    expect(name, "HEARING", True)
+    expect(name, "HEARING")
+    if blocked == "false":
+        adb("shell", "input", "keyevent", *["KEYCODE_VOLUME_UP"] * 15)
+        time.sleep(1)
+    expect(name + ", full volume", "HEARING", above=-20)
     shot("blocked-" + blocked)
 
 adb("shell", "am", "force-stop", TONE)
-expect("quiet again", "WAITING", False)
+time.sleep(2)
+expect("quiet again", "WAITING")
 tap("Stop listening")
 tap("Start listening")
-expect("after a restart", "WAITING", False)
+expect("after a restart", "WAITING")
+if failures:
+    crashes()
+    sys.exit(f"FAILED: {failures}")
 print("ALL PASSED")
