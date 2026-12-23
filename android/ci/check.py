@@ -14,6 +14,11 @@ def adb(*args, binary=False):
     return out if binary else out.decode(errors="replace")
 
 
+def crashes():
+    print(adb("logcat", "-b", "crash", "-d")[-6000:])
+    print(adb("shell", "dumpsys", "activity", "activities")[:3000])
+
+
 def shot(name):
     with open(f"shots/{name}.png", "wb") as f:
         f.write(adb("exec-out", "screencap", "-p", binary=True))
@@ -41,6 +46,7 @@ def tap(pattern, timeout=40):
                 return n.get("text")
         time.sleep(1)
     shot("stuck")
+    crashes()
     sys.exit(f"no button matching {pattern}; on screen: {[n.get('text') for n in nodes if n.get('text')]}")
 
 
@@ -57,6 +63,7 @@ def expect(what, state, loud, seconds=20):
                 print(f"PASS {what}: {line}", flush=True)
                 return
     shot("failed")
+    crashes()
     print("players:", re.findall(r"AudioPlaybackConfiguration.*", adb("shell", "dumpsys", "audio")))
     print(adb("shell", "dumpsys", "audio")[:12000])
     print(adb("logcat", "-d", "-t", "200"))
@@ -64,8 +71,21 @@ def expect(what, state, loud, seconds=20):
 
 
 def meter():
-    adb("shell", "am", "start", "-n", f"{METER}/.MainActivity")
-    time.sleep(2)
+    """Opens the meter, trying again if the virtual phone is still busy starting up."""
+    for _ in range(6):
+        print(adb("shell", "am", "start", "-W", "-n", f"{METER}/.MainActivity"), flush=True)
+        time.sleep(2)
+        nodes = screen()
+        if any(n.get("package") == METER for n in nodes):
+            return
+        for n in nodes:
+            if n.get("text") == "Wait":  # "... isn't responding"
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+        time.sleep(3)
+    shot("not-open")
+    crashes()
+    sys.exit("the meter did not open")
 
 
 def tone(*extra):
