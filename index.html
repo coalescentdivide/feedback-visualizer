@@ -32,7 +32,9 @@ body.clean{--head:env(safe-area-inset-top)}
 #topbar .ib{color:#fff;transition:color .2s}
 #topbar .ib:active svg{transform:scale(.85)}
 /* On is yellow, everywhere */
-#topbar .ib[aria-pressed=true],#topbar .ib[aria-expanded=true],#shufBtn.on{background:none;color:var(--acc)}
+#topbar .ib[aria-pressed=true],#topbar .ib[aria-expanded=true],#shufBtn.on,#wandBtn.on{background:none;color:var(--acc)}
+#wandBtn.on svg{animation:wand .7s ease-in-out infinite alternate}
+@keyframes wand{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
 #lightBtn[aria-pressed=true] path:first-child{fill:currentColor}#lightBtn[aria-pressed=true] .slash{display:none}
 #lightBtn.none svg{opacity:.45}
 
@@ -322,7 +324,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 84</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo and shuffle. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 85</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -335,6 +337,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
   <button id="statBtn" class="ib" aria-label="On-screen stats" aria-pressed="false" title="On-screen stats"><svg class="i" viewBox="0 0 24 24"><path d="M5.5 19v-6M12 19V5M18.5 19V9.5" stroke-width="2.6"/></svg></button>
   <button id="undoBtn" class="ib" aria-label="Undo" title="Undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
   <button id="redoBtn" class="ib" aria-label="Redo" title="Redo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15.5 4.5L20 9l-4.5 4.5"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h3"/></svg></button>
+  <button id="wandBtn" class="ib" aria-label="Magic wand: fix a white or black picture" title="Magic wand"><svg class="i" viewBox="0 0 24 24"><path d="M4.3 17.4L14.6 7.1l2.3 2.3L6.6 19.7a1.63 1.63 0 0 1-2.3-2.3zM12 9.7l2.3 2.3"/><path d="M19.4 2.4v4M17.4 4.4h4M9 2.8v3.4M7.3 4.5h3.4M19.8 13.4v3.4M18.1 15.1h3.4"/></svg></button>
   <button id="shufBtn" class="ib" aria-label="Shuffle: randomize the look" title="Shuffle"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 16.5h2.8c5.2 0 6.2-9 11.4-9h2.8M3.5 7.5h2.8c1.9 0 3.2 1.1 4.3 2.7M13.4 13.8c1.1 1.6 2.4 2.7 4.3 2.7h2.8M17.6 4.4l3.1 3.1-3.1 3.1M17.6 13.4l3.1 3.1-3.1 3.1"/></svg></button>
 </div>
 <div id="tags"><span id="recTime" hidden></span><div id="pauseTag" hidden>Paused · tap to resume</div><div id="status" role="status" hidden></div></div>
@@ -734,9 +737,17 @@ function autoTick(now){
  if(S.auto&&now-lastAuto>S.autot*1000){lastAuto=now;randomize(Math.min(2000,S.autot*1000/3))}
  if(TW){
   const p=Math.min(1,(now-TW.t0)/TW.dur),e=p*p*(3-2*p),ui=(frame.n|0)%3===0&&!dragging;
-  for(const k in TW.to){S[k]=TW.from[k]+(TW.to[k]-TW.from[k])*e;if(ui||p>=1){$('r_'+k).value=S[k];$('v_'+k).textContent=show(k,S[k])}}
-  if(p>=1){TW=null;save()}
+  twAt(e);
+  if(ui||p>=1)for(const k in TW.to){$('r_'+k).value=S[k];$('v_'+k).textContent=show(k,S[k])}
+  if(p>=1){const au=TW.au;TW=null;if(au)sync();save()}
  }
+}
+// Puts the gliding sliders at e, from 0 (start) to 1 (there). TW.au: sliders with motion, whose
+// range [from, to] goes along.
+function twAt(e){
+ const mix=(a,b)=>e<1?a+(b-a)*e:b;
+ for(const k in TW.to)S[k]=mix(TW.from[k],TW.to[k]);
+ for(const k in TW.au){const [a,b]=TW.au[k];if(S.au[k]){S.au[k].lo=mix(a.lo,b.lo);S.au[k].hi=mix(a.hi,b.hi)}}
 }
 // ---------- undo and redo ----------
 // Every change to the settings ends in save(), which asks for a step here. A step holds only what
@@ -763,7 +774,7 @@ function histDraw(){$('undoBtn').disabled=!HIST.at;$('redoBtn').disabled=HIST.at
 function histGo(by){
  // Settle whatever is still moving first: a flicked dial, a glide to a new random look.
  stopFling();dragging=false;
- if(TW){for(const k in TW.to)S[k]=TW.to[k];TW=null;histStep()}else if(HIST.wait)histStep();
+ if(TW){twAt(1);TW=null;histStep()}else if(HIST.wait)histStep();
  const d=HIST.steps[by<0?HIST.at-1:HIST.at];if(!d)return;
  HIST.at+=by;
  for(const k in d){
@@ -1153,6 +1164,12 @@ function tex(fmt,w,h,type,ifmt,filter){
  if(w)gl.texImage2D(gl.TEXTURE_2D,0,ifmt,w,h,0,fmt,type,null);
  return t;
 }
+// A picture the loop can be drawn into: texture t, framebuffer f.
+function loopBuf(w,h,fine=half){
+ const t=fine?tex(gl.RGBA,w,h,gl.HALF_FLOAT,gl.RGBA16F,gl.LINEAR):tex(gl.RGBA,w,h,gl.UNSIGNED_BYTE,gl.RGBA8,gl.LINEAR);
+ const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+ return {t,f};
+}
 let W=0,H=0,ping=[],cur=0,rec=null;
 let TR=[],trC=0,trOn=0,trailK=0,GH=[],ghWait=0;
 // The frame sits in the space the controls (or the settings sheet) leave free, at the chosen shape,
@@ -1185,11 +1202,7 @@ function resize(){
  if(rec||(w===W&&h===H))return;
  const old=ping[cur],oW=W,oH=H;
  W=cv.width=w;H=cv.height=h;
- const next=[0,1].map(()=>{
-  const t=half?tex(gl.RGBA,w,h,gl.HALF_FLOAT,gl.RGBA16F,gl.LINEAR):tex(gl.RGBA,w,h,gl.UNSIGNED_BYTE,gl.RGBA8,gl.LINEAR);
-  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
-  return {t,f};
- });
+ const next=[loopBuf(w,h),loopBuf(w,h)];
  const prev=ping;ping=next;clearFB();
  // Carry the picture over to the new size so the loop doesn't restart from black.
  if(old){try{
@@ -1754,6 +1767,26 @@ const cvA=new Float32Array(12);
 
 // ---------- loop ----------
 let last=performance.now(),ft=16.7;
+// Hands the loop its settings, for a picture w by h at t seconds. The magic wand's small copy (h
+// under H) gets its blur and outlines scaled down to match, and no light painted in.
+function loopSet(E,t,w,h){
+ const u=fbP.u,z=h/H;
+ gl.useProgram(fbP.p);gl.viewport(0,0,w,h);
+ gl.uniform1i(u.P,0);gl.uniform1i(u.C,2);
+ gl.uniform2f(u.R,w,h);
+ gl.uniform1f(u.Z,E.zoom);gl.uniform1f(u.A,E.rot);gl.uniform2f(u.S,E.sx,E.sy);gl.uniform1f(u.H,E.hue);
+ gl.uniform1f(u.V,Math.round(E.views));
+ for(let i=0;i<3;i++){const j='c'+(i+1);cvA[i*4]=E[j+'s'];cvA[i*4+1]=E[j+'r'];cvA[i*4+2]=E[j+'x'];cvA[i*4+3]=E[j+'y']}
+ gl.uniform4fv(u['CV[0]'],cvA);
+ gl.uniform1f(u.D,E.decay);gl.uniform1f(u.K,Math.round(E.kal));gl.uniform1f(u.M,S.mirror);
+ gl.uniform1f(u.X,E.chroma);gl.uniform1f(u.B,E.blur*z);gl.uniform1f(u.Q,E.con);
+ gl.uniform1f(u.T,t);
+ gl.uniform1f(u.CM,E.cam);gl.uniform1f(u.HC,hasCam);gl.uniform1f(u.CA,camAspect);gl.uniform1f(u.MI,camMirror);gl.uniform1f(u.SZ,E.csize);gl.uniform1f(u.KY,E.ckey);
+ // A little of the source on top goes a long way, because every pass adds it again, so the low
+ // end of the slider is stretched out.
+ gl.uniform1f(u.BL,S.blend);gl.uniform1f(u.LY,Math.pow(Math.min(1,Math.max(0,E.layer)),1.5));gl.uniform1f(u.BO,E.border*z);gl.uniform1f(u.EF,E.fade);gl.uniform1f(u.FC,Math.min(1,Math.max(0,E.fcirc)));
+ gl.uniform2f(u.PT,ptr.x,ptr.y);gl.uniform1f(u.PD,z<1?0:ptr.down);
+}
 function frame(now){
  requestAnimationFrame(frame);
  const dt=now-last;last=now;if(dt>0&&dt<200)ft=ft*.92+dt*.08;
@@ -1768,22 +1801,8 @@ function frame(now){
   if(frameArrive){const w=performance.now()-frameArrive;if(w>=0&&w<500)LAT.wait=LAT.wait*.9+w*.1}
  }
  autoTick(performance.now());
- const u=fbP.u,t=now/1000,E=effective(Math.min(.1,Math.max(0,dt/1000))),steps=Math.max(1,Math.round(E.steps));
- gl.useProgram(fbP.p);gl.viewport(0,0,W,H);
- gl.uniform1i(u.P,0);gl.uniform1i(u.C,2);
- gl.uniform2f(u.R,W,H);
- gl.uniform1f(u.Z,E.zoom);gl.uniform1f(u.A,E.rot);gl.uniform2f(u.S,E.sx,E.sy);gl.uniform1f(u.H,E.hue);
- gl.uniform1f(u.V,Math.round(E.views));
- for(let i=0;i<3;i++){const j='c'+(i+1);cvA[i*4]=E[j+'s'];cvA[i*4+1]=E[j+'r'];cvA[i*4+2]=E[j+'x'];cvA[i*4+3]=E[j+'y']}
- gl.uniform4fv(u['CV[0]'],cvA);
- gl.uniform1f(u.D,E.decay);gl.uniform1f(u.K,Math.round(E.kal));gl.uniform1f(u.M,S.mirror);
- gl.uniform1f(u.X,E.chroma);gl.uniform1f(u.B,E.blur);gl.uniform1f(u.Q,E.con);
- gl.uniform1f(u.T,t);
- gl.uniform1f(u.CM,E.cam);gl.uniform1f(u.HC,hasCam);gl.uniform1f(u.CA,camAspect);gl.uniform1f(u.MI,camMirror);gl.uniform1f(u.SZ,E.csize);gl.uniform1f(u.KY,E.ckey);
- // A little of the source on top goes a long way, because every pass adds it again, so the low
- // end of the slider is stretched out.
- gl.uniform1f(u.BL,S.blend);gl.uniform1f(u.LY,Math.pow(Math.min(1,Math.max(0,E.layer)),1.5));gl.uniform1f(u.BO,E.border);gl.uniform1f(u.EF,E.fade);gl.uniform1f(u.FC,Math.min(1,Math.max(0,E.fcirc)));
- gl.uniform2f(u.PT,ptr.x,ptr.y);gl.uniform1f(u.PD,ptr.down);
+ const E=effective(Math.min(.1,Math.max(0,dt/1000))),steps=Math.max(1,Math.round(E.steps));
+ loopSet(E,now/1000,W,H);
  // Latency hack 6: run the loop several times per display frame, like an analog loop that
  // recirculates far faster than the screen refresh.
  for(let i=0;i<steps;i++){
@@ -1798,6 +1817,7 @@ function frame(now){
  trailK=E.trail;present(true);
  if((frame.n=(frame.n||0)+1)%10===0)drawHud();
  if(frame.n%2===0)deckTick();
+ wandTick();
  if(frame.n%3===0&&tab==='input'&&sheetOpen()){$('mtrL').style.width=Math.round(Math.sqrt(level)*100)+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120);$('bdC').classList.toggle('on',tn-(readWave.fC||-999)<350)}
 }
 // Motion trails live in their own pair of buffers (TR, declared up top), made only once trails are on.
@@ -1805,11 +1825,7 @@ function makeTrail(){
  TR.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});
  // Making a texture also binds it, so use the trails' own slot and leave the flash guard's alone.
  gl.activeTexture(gl.TEXTURE5);
- TR=[0,1].map(()=>{
-  const t=half?tex(gl.RGBA,W,H,gl.HALF_FLOAT,gl.RGBA16F,gl.LINEAR):tex(gl.RGBA,W,H,gl.UNSIGNED_BYTE,gl.RGBA8,gl.LINEAR);
-  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
-  return {t,f};
- });TR.w=W;TR.h=H;trOn=0;
+ TR=[loopBuf(W,H),loopBuf(W,H)];TR.w=W;TR.h=H;trOn=0;
 }
 // ---------- ghost pulse ----------
 // Each beat starts one or more copies, one after the other. A copy starts exactly on top of the
@@ -1869,6 +1885,193 @@ function present(step){
  dsSet(g?1:0,0,1,1);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ping[cur].t);
  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+// ---------- magic wand ----------
+// Brings back a picture that has gone all white, all black or one flat colour, by moving as few
+// sliders as it can. Each move is first tried on a small copy of the loop that never shows. The copy
+// starts from the picture as it is now, so a move only counts if it gets the loop out of there.
+// WD holds the small pictures: two for the loop, two for the trails, and one that's read back.
+let WD=null,wandJob=null,wandAgain=0;
+const wandPx=new Uint8Array(64*64*4);
+function wandMake(){
+ const size=n=>{const k=n/Math.max(W,H);return [Math.max(8,Math.round(W*k)),Math.max(8,Math.round(H*k))]};
+ const [w,h]=size(112),[rw,rh]=size(56);
+ gl.activeTexture(gl.TEXTURE5);
+ WD={w,h,rw,rh,a:[loopBuf(w,h),loopBuf(w,h)],tr:[loopBuf(w,h),loopBuf(w,h)],out:loopBuf(rw,rh,false),c:0,tc:0,t:0,left:0,quota:60};
+ // Making them left the last one in the trails' slot, and a picture can't be drawn from while it's drawn into.
+ gl.bindTexture(gl.TEXTURE_2D,null);
+}
+function wandFree(){
+ [...WD.a,...WD.tr,WD.out].forEach(b=>{gl.deleteTexture(b.t);gl.deleteFramebuffer(b.f)});WD=null;
+}
+// How a picture looks: the share of white and of black, and how much its colours differ from spot
+// to spot. bad is under 1 for a good picture; gone means there's next to nothing left to see.
+function wandSee(t){
+ const {rw,rh}=WD,n=rw*rh,sum=[0,0,0],sq=[0,0,0];let white=0,black=0;
+ gl.bindFramebuffer(gl.FRAMEBUFFER,WD.out.f);gl.viewport(0,0,rw,rh);
+ gl.useProgram(dsP.p);gl.uniform2f(dsP.u.R,rw,rh);dsSet(0,0,1,0);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.readPixels(0,0,rw,rh,gl.RGBA,gl.UNSIGNED_BYTE,wandPx);
+ for(let i=0;i<n*4;i+=4){
+  const r=wandPx[i],g=wandPx[i+1],b=wandPx[i+2];
+  if(Math.min(r,g,b)>210)white++;if(Math.max(r,g,b)<18)black++;
+  for(let c=0;c<3;c++){const v=wandPx[i+c]/255;sum[c]+=v;sq[c]+=v*v}
+ }
+ white/=n;black/=n;
+ const vary=Math.sqrt(Math.max(0,...sq.map((q,c)=>q/n-(sum[c]/n)**2))),mean=(sum[0]+sum[1]+sum[2])/n/3;
+ return {white,black,vary,mean,bad:Math.max(white/WD.maxW,black/WD.maxB,WD.minV/Math.max(.001,vary)),gone:white>WD.maxW+.1||black>WD.maxB+.07||vary<WD.minV*.45};
+}
+// The settings with the moves mv made. x says where the moving sliders are, from 0 (at rest) to 1.
+// Loud sound seldom pushes one all the way, so those stop at 70%.
+const wandSpin=(k,a)=>a.y&&isAng(k)&&(a.t==='speed'||(a.t==='audio'&&a.m===2));
+function wandLook(mv,x){
+ const E=Object.assign({},S);
+ for(const k in mv)E[k]=mv[k].v;
+ for(const k in S.au){
+  const a=S.au[k],r=(mv[k]&&mv[k].au)||a;if(!a.on||!RANGE[k]||k==='ghost')continue;
+  let p=x;if(a.t==='audio'&&a.m!==2){p=x*.7;if(a.inv)p=1-p}
+  E[k]=wandSpin(k,a)?(p*2-1)*Math.PI:r.lo+(r.hi-r.lo)*p;if(RANGE[k][2]>=1)E[k]=Math.round(E[k]);
+ }
+ return E;
+}
+// Runs the small loop n passes. It hands back control whenever this frame's share of work is done.
+function* wandPass(E,n){
+ const steps=Math.max(1,Math.round(E.steps)),tk=Math.min(.97,E.trail);
+ while(n>0){
+  if(WD.left<=0)yield;
+  loopSet(E,WD.t,WD.w,WD.h);
+  for(;n>0&&WD.left>0;n--,WD.left--){
+   gl.bindFramebuffer(gl.FRAMEBUFFER,WD.a[1-WD.c].f);
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,WD.a[WD.c].t);
+   gl.drawArrays(gl.TRIANGLES,0,3);WD.c=1-WD.c;
+   if(n%steps)continue;
+   WD.t+=1/60;
+   if(tk>.001){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,WD.tr[1-WD.tc].f);
+    gl.useProgram(dsP.p);gl.uniform2f(dsP.u.R,WD.w,WD.h);dsSet(0,tk,0,0);
+    gl.bindTexture(gl.TEXTURE_2D,WD.a[WD.c].t);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,WD.tr[WD.tc].t);
+    gl.drawArrays(gl.TRIANGLES,0,3);WD.tc=1-WD.tc;
+   }
+   gl.useProgram(fbP.p);gl.uniform1f(fbP.u.T,WD.t);
+  }
+ }
+ return wandSee(tk>.001?WD.tr[WD.tc].t:WD.a[WD.c].t);
+}
+// Tries the moves mv and returns the worst it looked, with every moving slider at rest, halfway and
+// at full. fresh: start from an empty picture instead of the one on screen, and give it longer.
+function* wandTry(mv,fresh){
+ const move=Object.keys(S.au).some(k=>S.au[k].on&&k!=='ghost');
+ [...WD.a,...WD.tr].forEach(b=>{gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)});
+ if(!fresh){
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ping[cur].f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,WD.a[WD.c].f);
+  gl.blitFramebuffer(0,0,W,H,0,0,WD.w,WD.h,gl.COLOR_BUFFER_BIT,gl.LINEAR);
+ }
+ WD.t=performance.now()/1000;
+ let worst=null;const see=m=>{if(!worst||m.bad>worst.bad)worst=m;return m};
+ for(const x of move?[0,.5,1]:[0]){
+  const E=wandLook(mv,x);
+  if(!worst){
+   // Nothing happening after a second: no point in waiting for it.
+   const a=yield* wandPass(E,20),b=yield* wandPass(E,60);
+   if(!fresh&&b.gone&&Math.abs(a.mean-b.mean)<.01&&Math.abs(a.vary-b.vary)<.01)return b;
+   yield* wandPass(E,fresh?400:80);
+  }else yield* wandPass(E,60);
+  // Two passes in a row, in case it flickers.
+  see(yield* wandPass(E,1));see(yield* wandPass(E,1));
+  if(worst.gone&&!fresh)break;
+ }
+ return worst;
+}
+// One slider moved by d of its whole length, or null if it's already at that end. A slider with
+// motion takes its range along, as it does when moved by hand.
+function wandMove(k,d){
+ const [mn,mx,st]=RANGE[k],a=S.au[k],on=a&&a.on,lo=on?a.lo:S[k],w=on?a.hi-a.lo:0;
+ const r=v=>Math.min(mx,Math.max(mn,Math.round(v/st)*st)),by=st>=1?Math.sign(d)*Math.max(1,Math.round(Math.abs(d)*(mx-mn))):d*(mx-mn);
+ const to=Math.min(Math.max(mn,mx-w),r(lo+by));
+ if(Math.abs(to-lo)<st*.6||(to-lo)*d<0)return null;
+ return {v:on?r(S[k]+to-lo):to,au:on?{lo:to,hi:to+w}:null};
+}
+// The search: no slider at all, then one of the source's, then any one, then two or more.
+function* wandSearch(){
+ // The source by itself says what can be asked for: a dark room never makes a bright picture.
+ WD.maxW=.2;WD.maxB=.8;WD.minV=.06;
+ const src=yield* wandPass(Object.assign({},S,{views:0,cam:1,csize:1,layer:1,ckey:0,fade:0,fcirc:1,trail:0,steps:1}),1);
+ WD.maxW=Math.min(.5,Math.max(.2,src.white+.1));WD.maxB=Math.min(.9,Math.max(.8,src.black+.08));
+ WD.minV=Math.min(.1,Math.max(.05,src.vary*.4));
+ const shown=wandSee(trOn&&TR.length?TR[trC].t:ping[cur].t),now=yield* wandTry({});
+ if(!shown.gone&&!now.gone)return shown.black>.85?{dark:1}:{fine:1};
+ if(!hasCam||(src.black>.95&&shown.black>.5))return {dark:1};
+ if(performance.now()>wandAgain&&(now.bad<1||(yield* wandTry({},1)).bad<1))return {mv:{}};
+ const free=k=>!S.lock[k],V=Math.round(S.views),t0=performance.now(),all=[];
+ const first=['cam','layer','fade'].filter(free);
+ const rest=['decay','con','ckey','csize','zoom','c1s','c2s','c3s','border','trail','views','hue','blur','fcirc'].filter(k=>free(k)
+  &&!((k==='c2s'&&V<2)||(k==='c3s'&&V<3)||((k==='border'||k==='trail')&&!S[k])));
+ const ok=(mv,k,d)=>{const m=wandMove(k,d);return m&&Object.assign({},mv,{[k]:m})};
+ // Every one of the keys moved both ways, on top of the moves mv: a little, then half its length,
+ // then to the end. The first size that works wins. Of several, one that isn't following the sound,
+ // and then the best looking. That one is then tried shorter and shorter, to move it no more than needed.
+ function* pass(keys,sizes,mv){
+  const at={};
+  for(let i=0;i<sizes.length;i++){
+   const good=[];
+   for(const k of keys)for(const s of [-1,1]){
+    if(mv[k]||performance.now()-t0>12000)continue;
+    const d=s*sizes[i],m=ok(mv,k,d);if(!m||at[k+s]===m[k].v)continue;at[k+s]=m[k].v;
+    const r={mv:m,k,d,see:yield* wandTry(m),snd:m[k].au&&S.au[k].t==='audio'?1:0};
+    all.push(r);if(r.see.bad<1)good.push(r);
+   }
+   if(!good.length)continue;
+   let r=good.sort((a,b)=>a.snd-b.snd||a.see.bad-b.see.bad)[0],lo=i?Math.sign(r.d)*sizes[i-1]:0;
+   for(let n=0;n<3;n++){
+    const d=(lo+r.d)/2,m=ok(mv,r.k,d);if(!m||m[r.k].v===r.mv[r.k].v)break;
+    const see=yield* wandTry(m);if(see.bad<.9)r={...r,mv:m,d,see};else lo=d;
+   }
+   return r;
+  }
+  return null;
+ }
+ const best=n=>all.filter(r=>Object.keys(r.mv).length===n).sort((a,b)=>a.see.bad-b.see.bad);
+ let hit=(yield* pass(first,[.15,.5],{}))||(yield* pass(rest,[.15,.5,1],{}))||(yield* pass(first,[1],{}));
+ for(let n=1;n<4&&!hit;n++)for(const r of best(n).slice(0,n>1?1:3)){hit=yield* pass([...first,...rest],[.15,.5],r.mv);if(hit)break}
+ // Nothing perfect: the best there was, if there's something to see.
+ if(!hit){const r=all.filter(r=>!r.see.gone).sort((a,b)=>Object.keys(a.mv).length-Object.keys(b.mv).length||a.see.bad-b.see.bad)[0];if(r)hit=r}
+ return hit||{none:1,white:src.white>.8};
+}
+function wandGo(){
+ if(wandJob)return;
+ if(paused)setPaused(false);
+ if(TW){twAt(1);TW=null}
+ if(HIST.wait)histStep();
+ wandMake();wandJob={it:wandSearch(),was:JSON.stringify(histNow())};
+ $('wandBtn').classList.add('on');$('wandBtn').setAttribute('aria-busy','true');say('Magic wand…');
+}
+// Some of the search each frame, about 25 ms worth. The clock only counts after the graphics chip
+// has finished, which reading a pixel waits for.
+function wandTick(){
+ if(!wandJob)return;
+ const px=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,WD.out.f);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,wandPx)};
+ px();
+ const t=performance.now(),n=WD.left=WD.quota;let r=null;
+ if(JSON.stringify(histNow())!==wandJob.was)r={done:true,value:{changed:1}};
+ else{r=wandJob.it.next();px();WD.quota=Math.min(2000,Math.max(30,Math.round(n*Math.min(2,25/Math.max(1,performance.now()-t)))))}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ if(!r.done)return;
+ wandJob=null;wandFree();$('wandBtn').classList.remove('on');$('wandBtn').removeAttribute('aria-busy');
+ wandDo(r.value);
+}
+function wandDo(r){
+ const now=performance.now(),keys=Object.keys(r.mv||{});
+ if(r.changed)return say('The look changed, so the wand stopped');
+ if(r.fine)return say('The picture looks fine, so nothing moved');
+ if(r.dark)return say(hasCam?'The source itself is dark, so no slider can help':'Nothing feeds the picture: turn on the camera or a video');
+ if(r.none)return say(r.white?'The source itself is all white, so no slider can help':'No unlocked slider brings it back. Try another blend mode');
+ lastAuto=now;
+ if(!keys.length){wandAgain=now+60000;clearFB();return say('Restarted the picture, no slider moved')}
+ const from={},to={},au={};
+ for(const k of keys){from[k]=S[k];to[k]=r.mv[k].v;if(r.mv[k].au)au[k]=[{lo:S.au[k].lo,hi:S.au[k].hi},r.mv[k].au]}
+ TW={from,to,au,t0:now,dur:900};
+ const at=(k,i)=>show(k,au[k]?au[k][i].lo:[from,to][i][k]);
+ say(keys.map(k=>`${dialName(k).split(':')[0]}: ${at(k,0)} to ${at(k,1)}`).join(' · '));
 }
 // ---------- captures: pictures, clips and the Gallery ----------
 // A website can't write straight into the iPhone Photos library, so every capture lands in
@@ -2040,6 +2243,7 @@ function stopRec(){if(!rec)return;const r=rec;rec=null;endRecUI();try{r.state!==
 // Phones pause a hidden page, so finish the clip rather than lose it.
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRec()});
 $('flipQuick').onclick=()=>$('flipBtn').onclick();
+$('wandBtn').onclick=wandGo;
 $('shufBtn').onclick=()=>$('rand').click();
 $('statBtn').onclick=()=>$('hudBtn').click();
 $('resBtn').onclick=()=>{
