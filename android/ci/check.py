@@ -76,6 +76,17 @@ def check(what, ok, detail=""):
         shot(f"failed-{len(failures)}")
 
 
+def why_it_stopped():
+    """What Android wrote down about an app that closed or went to the back."""
+    print("process now:", adb("shell", "pidof", APP).strip() or "none", *re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window")))
+    print(*re.findall(r"Current WebView package.*", adb("shell", "dumpsys", "webviewupdate")))
+    print("CRASH LOG\n" + adb("logcat", "-b", "crash", "-d")[-9000:])
+    print("EVENTS\n" + "\n".join(l for l in adb("logcat", "-b", "events", "-d").splitlines()
+                    if re.search(r"am_(kill|proc_died|proc_start|crash|anr)|wm_(finish|destroy|resume|pause|stop|task_to)|killinfo", l))[-5000:])
+    print("SYSTEM\n" + "\n".join(l for l in adb("logcat", "-d").splitlines()
+                    if re.search(r"lowmemorykiller|Force (stopping|finishing)|DEBUG  |Killing|has died|chromium|Fatal signal|coalescentdivide", l))[-9000:], flush=True)
+
+
 class Page:
     def __init__(self):
         for _ in range(30):
@@ -273,14 +284,8 @@ check("the release build stays open", (now := adb("shell", "pidof", APP).strip()
 camera = adb("shell", "dumpsys", "media.camera")
 check("the release build has the camera open", re.search(r"Client Package Name: " + re.escape(APP), camera) is not None)
 photo_in_log(page, "release")
-
 if failures:
-    print(adb("logcat", "-b", "crash", "-d")[-4000:])
-    print("\n".join(l for l in adb("logcat", "-b", "events", "-d").splitlines()
-                    if re.search(r"am_(kill|proc_died|proc_start|crash|anr)|wm_(finish|destroy|resume|pause|stop|task_to)|killinfo", l))[-7000:])
-    print("\n".join(l for l in adb("logcat", "-d").splitlines()
-                    if re.search(r"lowmemorykiller|Force (stopping|finishing)|DEBUG  |Killing|has died|coalescentdivide", l))[-7000:])
-    print(adb("logcat", "-d", "-t", "150"))
+    why_it_stopped()
 
 # Last, and only where the virtual phone draws through ANGLE: its older way of drawing takes the whole
 # virtual phone down when surfaces change size quickly.
@@ -289,15 +294,23 @@ if "swangle" in "".join(sys.argv[4:]):
     open_app()
     page = Page()
     page.wait("camBtn.classList.contains('on')", 40)
-    for n in range(8):
-        page.run("toggle.click()")
-        time.sleep(.3)
-        page.run("toggle.click();document.querySelectorAll('#modes button')[%d].click()" % n)
-        time.sleep(.2)
-        page.run("document.querySelector('#tiles button:last-child').click()" if n in (1, 3, 4) else "0")
-        time.sleep(.3)
-    check("menus opened and closed in a hurry", page.run("8*8") == 64 and page.wait("camBtn.classList.contains('on')", 5))
+    adb("logcat", "-c")
+    try:
+        for n in range(8):
+            print("menu", n + 1, flush=True)
+            page.run("toggle.click()")
+            time.sleep(.3)
+            page.run("toggle.click();document.querySelectorAll('#modes button')[%d].click()" % n)
+            time.sleep(.2)
+            page.run("document.querySelector('#tiles button:last-child').click()" if n in (1, 3, 4) else "0")
+            time.sleep(.3)
+        stayed = page.wait("camBtn.classList.contains('on')", 5)
+    except websocket.WebSocketException as e:
+        stayed = False
+        print(e)
+    check("menus opened and closed in a hurry", stayed)
 
 if failures:
+    why_it_stopped()
     sys.exit(f"FAILED: {failures}")
 print("ALL PASSED")

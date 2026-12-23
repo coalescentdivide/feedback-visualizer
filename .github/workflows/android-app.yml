@@ -40,7 +40,7 @@ jobs:
       fail-fast: false
       matrix:
         # The page needs a newer WebView than the Android 10 to 12 images come with. Real phones update theirs.
-        api: [33, 35]
+        api: [33, 34, 35]
         # swiftshader_indirect crashes the whole virtual phone when surfaces change size quickly.
         gpu: [swangle_indirect]
     steps:
