@@ -80,10 +80,10 @@ select{max-width:100%}
 #galQuick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #galQuick img[hidden],#galQuick.pic svg{display:none}
 #dockL #galQuick.pic{border:2px solid #fff;background:#000}
-#dockL button.on{background:var(--acc);color:#1a0f1f}
 #dock svg,#dockL svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* Randomize: a smaller button above the settings arrow */
 #dock #dieBtn{position:absolute;right:4px;bottom:calc(100% + 10px);width:40px;height:40px;min-height:0}
+#dock #dieBtn.on{background:var(--acc)}
 #dock #dieBtn svg{width:28px;height:28px;fill:#1a0f1f;stroke:none}
 #panel:not(.hide)~#dock{right:332px}
 #capture{position:fixed;z-index:2;left:50%;bottom:3px;transition:left .2s,bottom .2s;width:66px;height:66px;margin-left:-33px}
@@ -139,7 +139,7 @@ body.clean #dock,body.clean #dockL,body.clean #capture,body.clean #hud,body.clea
 <canvas id="c"></canvas>
 <aside id="panel">
   <h1>Feedback loop</h1>
-  <details class="info sub"><summary>About · <span style="opacity:.6">Version 72</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
+  <details class="info sub"><summary>About · <span style="opacity:.6">Version 73</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Tap the picture to pause it; drag on it to paint light into the loop.</p></details>
   <div class="row">
     <button id="rand">Randomize</button>
     <button id="autoBtn" aria-pressed="false">Auto random</button>
@@ -837,7 +837,8 @@ void main(){
  float sa=R.x/R.y;int bm=int(BL+.5);
  vec2 q=(gl_FragCoord.xy/R*2.-1.)*vec2(sa,1.);
  vec2 p0=q;
- if(K>1.5){float s=6.2831853/K;float a=atan(p0.y,p0.x);a=mod(a,s);a=abs(a-.5*s);p0=length(p0)*vec2(cos(a),sin(a));}
+ // Skipped at the exact centre: atan(0,0) is undefined there, so a graphics chip may draw a stray dot.
+ if(K>1.5&&dot(p0,p0)>0.){float s=6.2831853/K;float a=atan(p0.y,p0.x);a=mod(a,s);a=abs(a-.5*s);p0=length(p0)*vec2(cos(a),sin(a));}
  if(M>.5)p0.x=abs(p0.x);
  // Source in a window, like a monitor in the camera's shot.
  vec3 cc=vec3(0);float m=0.;vec2 cu=vec2(.5);
