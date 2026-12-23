@@ -155,6 +155,12 @@ class Page:
         return self.run("""(async()=>{let m=0;const t=performance.now();while(performance.now()-t<%d){
             await new Promise(r=>setTimeout(r,50));m=Math.max(m,parseFloat(mtrL.style.width)||0)}return m})()""" % (seconds * 1000))
 
+    def brightness(self):
+        """How bright the picture is on average, from 0 to 255. Read right after a frame is drawn."""
+        return self.run("""new Promise(r=>requestAnimationFrame(()=>{const d=document.createElement('canvas');d.width=d.height=32;
+            const x=d.getContext('2d');x.drawImage(document.getElementById('c'),0,0,32,32);
+            r(x.getImageData(0,0,32,32).data.reduce((s,v,i)=>i%4<3?s+v:s,0)/3072)}))""")
+
 
 def open_app():
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
@@ -293,14 +299,18 @@ time.sleep(1)
 page.run("undoBtn.click()")
 check("undo", page.run("!mirror.classList.contains('on')&&!redoBtn.disabled"), page.text("status"))
 page.run("redoBtn.click()")
-# The magic wand: with the camera turned all the way down the picture goes black, and the wand turns it up again.
+# The magic wand: with the camera turned all the way down the picture goes dark, and the wand brings it back.
+# It makes the smallest move that does, so how far it turns the camera up depends on the scene.
 page.run("r_cam.value=.01;r_cam.dispatchEvent(new Event('input'))")
 time.sleep(8)  # until the old picture has faded, on a slow virtual phone
+dark = page.brightness()
 page.run("wandBtn.click()")
 done = page.wait("!wandBtn.classList.contains('on')", 60)
 said = page.text("status")
-time.sleep(3)
-check("the magic wand brings back a black picture", done and "Source strength: 1% to" in said and page.run("+r_cam.value>.1"), said)
+time.sleep(8)
+lit = page.brightness()
+check("the magic wand brings back a black picture", done and "Source strength: 1% to" in said and lit > 2 * dark and lit > 10,
+      f"{said}, brightness {dark:.1f} then {lit:.1f}")
 photo_in_log(page, "wand")
 page.run("lightBtn.click()")
 time.sleep(1)
