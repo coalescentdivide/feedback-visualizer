@@ -1,8 +1,18 @@
+// Maven Central often turns GitHub's shared build machines away, so its Google-hosted mirror goes first.
 pluginManagement {
-    repositories { google(); mavenCentral(); gradlePluginPortal() }
+    repositories {
+        google()
+        maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }
+        mavenCentral()
+        gradlePluginPortal()
+    }
 }
 dependencyResolutionManagement {
-    repositories { google(); mavenCentral() }
+    repositories {
+        google()
+        maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }
+        mavenCentral()
+    }
 }
 rootProject.name = "feedback-loop"
 include ":app", ":tone"
