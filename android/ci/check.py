@@ -56,7 +56,8 @@ def answer_prompts(wanted, seconds=90):
                     answered.append(question)
                 break
         time.sleep(1)
-    check("Android asked for the camera and the microphone", len(answered) == wanted, answered)
+    on_screen = [n.get("text") for n in screen() if n.get("text")] if len(answered) < wanted else ""
+    check("Android asked for the camera and the microphone", len(answered) == wanted, f"{answered} {on_screen}")
 
 
 def check(what, ok, detail=""):
@@ -129,7 +130,6 @@ def tone(blocked):
 
 def photo_in_log(page, name):
     """A small picture of the page in the log, for reading a run without downloading its files."""
-    adb("shell", "true")
     full = adb("exec-out", "screencap", "-p", binary=True)
     with open(f"shots/{name}.png", "wb") as f:
         f.write(full)
@@ -143,6 +143,12 @@ subprocess.run(["mkdir", "-p", "shots"], check=True)
 for apk in debug_apk, tone_apk:
     subprocess.run(["adb", "install", "-r", apk], check=True, capture_output=True)
 adb("logcat", "-G", "8M")
+# The build machine draws everything without a graphics chip, so give it a smaller screen to fill, and
+# don't let "System isn't responding" cover the app while it catches up.
+adb("shell", "wm", "size", "540x1170")
+adb("shell", "wm", "density", "220")
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+time.sleep(5)
 
 open_app()
 answer_prompts(2)
@@ -168,14 +174,19 @@ print("overlay:", page.text("hud").replace("\n", " | "))
 photo_in_log(page, "hearing")
 
 # The volume must not change how strongly the picture reacts.
+adb("shell", "input", "keyevent", *["KEYCODE_VOLUME_UP"] * 3)
+time.sleep(3)
 before = page.loudest()
-adb("shell", "input", "keyevent", *["KEYCODE_VOLUME_UP"] * 6)
+adb("shell", "input", "keyevent", *["KEYCODE_VOLUME_UP"] * 4)
 time.sleep(3)
 after = page.loudest()
-check("same reaction when turned up", abs(after - before) < 12, f"{before:.0f}% then {after:.0f}%")
+check("same reaction when turned up", before > 60 and abs(after - before) < 12, f"{before:.0f}% then {after:.0f}%")
 
 adb("shell", "am", "force-stop", TONE)
-check("falls quiet again", page.wait("/No sound on the phone/.test(phoneNote.textContent)") and page.loudest() < 2)
+quiet = page.wait("/No sound on the phone/.test(phoneNote.textContent)")
+time.sleep(1)
+level = page.loudest()
+check("falls quiet again", quiet and level < 2, f"{page.text('phoneNote')} meter {level:.0f}%")
 
 page.run("shutter.click()")
 check("takes a picture", page.wait("/Picture saved/.test(document.getElementById('status').textContent)"), page.text("status"))
@@ -192,9 +203,8 @@ check("the files are in the phone's own folders",
       all(re.search(p, files) for p in (r"[1-9]\d+ .*\.jpg", r"[1-9]\d+ .*\.(mp4|webm)", r"[1-9]\d+ .*presets.*\.json")), files)
 
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
-time.sleep(1)
-panel = page.run("document.getElementById('panel').classList.contains('hide')")
-check("Back closes the settings", panel is True)
+check("Back closes the settings", page.wait("panel.classList.contains('hide')", 10),
+      re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window")))
 photo_in_log(page, "picture")
 
 # The version people install: same code, no debugging port. It must keep what was saved and hear sound.
