@@ -79,17 +79,18 @@ def check(what, ok, detail=""):
 class Page:
     def __init__(self):
         for _ in range(30):
-            socket = re.search(r"@(webview_devtools_remote_\d+)", adb("shell", "cat", "/proc/net/unix"))
-            if socket:
-                adb("forward", "tcp:9222", "localabstract:" + socket.group(1))
+            pid = adb("shell", "pidof", APP).strip()
+            if pid:
+                adb("forward", "tcp:9222", "localabstract:webview_devtools_remote_" + pid)
                 try:
                     pages = json.load(urllib.request.urlopen("http://localhost:9222/json", timeout=5))
                     page = next(p for p in pages if p["type"] == "page" and "index.html" in p["url"])
                     self.ws = websocket.create_connection(page["webSocketDebuggerUrl"], timeout=60,
                                                           suppress_origin=True)
                     self.id = 0
+                    self.wait("document.readyState==='complete'", 40)
                     return
-                except (OSError, StopIteration, ValueError):
+                except (OSError, StopIteration, ValueError, websocket.WebSocketException):
                     pass
             time.sleep(1)
         shot("no-page")
@@ -220,6 +221,7 @@ photo_in_log(page, "picture")
 
 # Every start after the first one has no prompts to wait for, so the page and the window race each other.
 for attempt in 1, 2:
+    page.ws.close()
     adb("shell", "am", "force-stop", APP)
     open_app()
     began = time.time()
