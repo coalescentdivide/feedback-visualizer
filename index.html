@@ -16,7 +16,7 @@
 :root{--st:env(safe-area-inset-top);color-scheme:dark;--bg:#000;--sheet:#17171a;--tile:rgba(255,255,255,.12);--ink:#f4f4f6;--dim:#b4b4ba;--acc:#ffd046;--glow:rgba(255,208,70,.18);--line:rgba(255,255,255,.12);--sh:0 0 1px rgba(0,0,0,.8),0 0 2px rgba(0,0,0,.85),0 0 5px rgba(0,0,0,.6),0 1px 10px rgba(0,0,0,.5);--head:calc(50px + var(--st));--deck:calc(200px + env(safe-area-inset-bottom));--ease:cubic-bezier(.2,0,0,1)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 Roboto,system-ui,sans-serif;overflow:hidden}
-canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;object-fit:contain;touch-action:none;cursor:crosshair}
+canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;object-fit:contain;touch-action:none}
 [hidden]{display:none!important}
 button,select{font:inherit;font-size:14px;font-weight:500;color:var(--ink);background:var(--tile);border:0;border-radius:20px;padding:8px 14px;min-height:40px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 select{border-radius:12px;font-weight:400;max-width:100%}
@@ -82,12 +82,16 @@ select.chip{appearance:none;field-sizing:content;padding-right:26px;background:u
 select.chip option{background:#1b1a1d;color:#fff}
 #tiles.chips{gap:4px;padding:8px 10px}
 #lvl{height:4px;margin:10px 20px 6px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}#lvl i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--acc);border-radius:2px}
-/* Everything that follows the sound, each with a level like a channel on a mixing desk */
+/* Everything that moves right now, each with a level like a channel on a mixing desk: yellow for what
+   follows the sound, white for what moves by itself */
 #live{gap:2px;padding:12px 12px 2px;align-items:flex-end}
 .live{flex:none;min-width:68px;min-height:0;padding:0 5px;background:none;border-radius:14px;color:#fff;font-size:12px;line-height:1.2;font-weight:500;display:grid;grid-template-columns:1fr auto auto 1fr;align-items:center;gap:4px 7px;text-shadow:var(--sh);white-space:nowrap}
 .live svg.i{grid-column:2;width:24px;height:24px;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8)) drop-shadow(0 0 4px rgba(0,0,0,.45))}
 .live .lv{width:7px;height:38px;border-radius:3.5px;background:rgba(255,255,255,.24);overflow:hidden}
 .live .lv i{display:block;width:100%;height:100%;border-radius:3.5px;background:var(--acc);transform-origin:bottom;transform:scaleY(0)}
+#live .gp{flex:none;padding:0 3px 0 7px;font-size:11px;line-height:1.3;font-weight:600;color:rgba(255,255,255,.7);text-shadow:var(--sh)}
+#live .live+.gp{margin-left:7px;padding-left:13px;border-left:1px solid rgba(255,255,255,.3)}
+.live.auto .lv i{background:#fff}
 .live .nm{grid-column:1/-1;text-align:center}
 .live[aria-expanded=true]{background:none;color:var(--acc)}
 #live p{margin:0 auto;padding:6px 0;font-size:13px;color:rgba(255,255,255,.86);text-shadow:var(--sh)}
@@ -120,9 +124,10 @@ select.chip option{background:#1b1a1d;color:#fff}
 #mot .sg{flex:none;display:flex}
 #mot .sg:not(:last-child)::after,#mot select+.tg::before{content:'';flex:none;align-self:center;width:1px;height:16px;background:rgba(255,255,255,.3)}
 #mot .sg:not(:last-child)::after{margin:0 6px}
-/* While the dial turns, only its name, its value and the ruler stay, so the whole picture shows */
-#modes,#dial .ib{transition:opacity .2s}
-body.adj #topbar .ib,body.adj #topbar::before,body.adj #bar,body.adj #modes,body.adj .roll.up,body.adj #dial .ib,body.adj #ctl.open::before{opacity:0}
+/* While the dial turns, only its name, its value, the ruler and the envelope stay, so the picture shows */
+#modes,#mot,#nest,#dial .ib{transition:opacity .2s}#env{transition:background .2s}
+body.adj #env{background:rgba(0,0,0,.42)}
+body.adj #topbar .ib,body.adj #topbar::before,body.adj #bar,body.adj #modes,body.adj #mot,body.adj #nest,body.adj #over.up,body.adj #dial .ib,body.adj #ctl.open::before{opacity:0}
 body.adj.full #deck::before{opacity:0}
 /* and, above it where no finger covers it, the level of what it changes: from min to max, with a mark at the last peak */
 #dMeter{position:absolute;left:0;right:0;bottom:100%;height:22px;display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;text-shadow:var(--sh)}
@@ -360,7 +365,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 92</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else fades so you can see the whole picture, and a control that moves by itself or follows the sound shows its level. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 94</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -390,7 +395,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
         <div id="mot" class="hs"></div>
         <div id="nest" class="hs" role="tablist" aria-label="Ghost pulse" hidden></div>
       </div></div>
-      <div class="roll" id="over"><div><div id="live" class="hs" role="group" aria-label="Following the sound" hidden></div><div id="lvl" aria-hidden="true"><i></i></div></div></div>
+      <div class="roll" id="over"><div><div id="live" class="hs" role="group" aria-label="Moving right now" hidden></div><div id="lvl" aria-hidden="true"><i></i></div></div></div>
     </div>
     <div id="dMeter" aria-hidden="true"><span></span><div><i></i><b></b></div><span></span></div>
     <div id="shoot" class="lay up">
@@ -1091,8 +1096,8 @@ void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-
 const FB=`#version 300 es
 precision highp float;
 uniform sampler2D P,C;
-uniform vec2 R,S,PT;
-uniform float Z,A,H,D,K,M,X,B,T,Q,CM,HC,PD,CA,MI,V,SZ,KY,BL,LY,BO,EF,FC;
+uniform vec2 R,S;
+uniform float Z,A,H,D,K,M,X,B,T,Q,CM,HC,CA,MI,V,SZ,KY,BL,LY,BO,EF,FC;
 uniform vec4 CV[3];
 out vec4 o;
 vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
@@ -1215,8 +1220,6 @@ void main(){
   else if(bm==12)tp=mix(cc,exclude(cc,cb),al);
   else if(bm==13)tp=mix(cc,bitXor(cc,cb,.5),al);
   col=mix(col,tp,mt);al=mix(al,1.,mt);}
- float gw=smoothstep(.05,0.,length(q-PT))*PD;
- col+=hue(vec3(.3,.85,1.),T)*gw;al=max(al,min(1.,gw));
  o=vec4(col,al);
 }`;
 const DS=`#version 300 es
@@ -1380,34 +1383,25 @@ const camT=tex(gl.RGBA,0,0,0,0,gl.LINEAR);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
 resize();
 
-// ---------- pointer (raw updates, coalesced) ----------
-const ptr={x:9,y:9,down:0};
-function onPtr(e){
- const r=cv.getBoundingClientRect(),sa=r.width/r.height;
- ptr.x=((e.clientX-r.left)/r.width*2-1)*sa;ptr.y=-((e.clientY-r.top)/r.height*2-1);
-}
-// A quick tap on the picture pauses or resumes it. Dragging (or holding) paints light, as before;
-// painting waits until the finger moves or stays down, so a tap leaves no mark.
-let tapS=null,tapHold=0,paused=false,pausedAt=0;
+// ---------- taps on the picture ----------
+// A quick tap on the picture pauses or resumes it.
+let tapS=null,paused=false,pausedAt=0;
 cv.addEventListener('pointerdown',e=>{
- onPtr(e);cv.setPointerCapture(e.pointerId);
+ cv.setPointerCapture(e.pointerId);
  tapS={x:e.clientX,y:e.clientY,t:performance.now(),skip:(needTap&&mode==='video')||cv._skip};cv._skip=0;
- clearTimeout(tapHold);tapHold=setTimeout(()=>{if(tapS&&!paused){ptr.down=1;tapS=null}},250);
 });
-cv.addEventListener('pointermove',e=>{if(tapS&&Math.hypot(e.clientX-tapS.x,e.clientY-tapS.y)>10){tapS=null;if(!paused)ptr.down=1}});
-cv.addEventListener('pointerup',e=>{
- clearTimeout(tapHold);
+cv.addEventListener('pointermove',e=>{if(tapS&&Math.hypot(e.clientX-tapS.x,e.clientY-tapS.y)>10)tapS=null});
+cv.addEventListener('pointerup',()=>{
  if(tapS&&!tapS.skip&&performance.now()-tapS.t<350&&!putAway())setPaused(!paused);
  tapS=null;
 });
+cv.addEventListener('pointercancel',()=>tapS=null);
 function setPaused(on){
  const now=performance.now();
  if(!on&&paused){const gap=now-pausedAt;lastAuto+=gap;if(TW)TW.t0+=gap}
  paused=on;pausedAt=now;$('pauseTag').hidden=!on;
  say(on?'':'Resumed');
 }
-addEventListener('pointerup',()=>ptr.down=0);addEventListener('pointercancel',()=>{ptr.down=0;tapS=null});
-cv.addEventListener('onpointerrawupdate' in window?'pointerrawupdate':'pointermove',onPtr);
 
 // ---------- audio ----------
 let actx=null,mode='demo',an=null,buf=null,chan=null,startAt=0,srcNode=null,micStream=null;
@@ -1994,7 +1988,7 @@ const cvA=new Float32Array(12);
 // ---------- loop ----------
 let last=performance.now(),ft=16.7;
 // Hands the loop its settings, for a picture w by h at t seconds. The magic wand's small copy (h
-// under H) gets its blur and outlines scaled down to match, and no light painted in.
+// under H) gets its blur and outlines scaled down to match.
 function loopSet(E,t,w,h){
  const u=fbP.u,z=h/H;
  gl.useProgram(fbP.p);gl.viewport(0,0,w,h);
@@ -2011,7 +2005,6 @@ function loopSet(E,t,w,h){
  // A little of the source on top goes a long way, because every pass adds it again, so the low
  // end of the slider is stretched out.
  gl.uniform1f(u.BL,S.blend);gl.uniform1f(u.LY,Math.pow(Math.min(1,Math.max(0,E.layer)),1.5));gl.uniform1f(u.BO,E.border*z);gl.uniform1f(u.EF,E.fade);gl.uniform1f(u.FC,Math.min(1,Math.max(0,E.fcirc)));
- gl.uniform2f(u.PT,ptr.x,ptr.y);gl.uniform1f(u.PD,z<1?0:ptr.down);
 }
 function frame(now){
  requestAnimationFrame(frame);
@@ -2475,7 +2468,7 @@ function startRec(){
  shutterName();
  const tt=$('recTime'),ns=at?'':' · no sound';tt.hidden=false;tt.textContent='■ 0:00'+ns;
  recTick=setInterval(()=>tt.textContent='■ '+mmss((performance.now()-recT0)/1000)+ns,250);
- say(at?'Recording with '+(mode==='mic'?'the microphone':mode==='file'?'the audio file':"the video's sound"):mode==='phone'?"Recording the picture only. Phone audio can't be recorded.":'Recording without sound: tap Sound to turn one on');
+ say(at?'Recording with '+(mode==='mic'?'the microphone':mode==='file'?'the audio file':"the video's sound"):mode==='phone'?"Recording the picture only. Phone audio can't be recorded.":'Recording without sound: open the Mixer to turn one on');
 }
 function endRecUI(){clearInterval(recTick);document.body.classList.remove('recording');$('snapBtn').hidden=true;$('resBtn').disabled=false;shutterName();$('recTime').hidden=true}
 function stopRec(){if(!rec)return;const r=rec;rec=null;endRecUI();try{r.state!=='inactive'&&r.stop()}catch(e){}resize()}
@@ -2548,19 +2541,21 @@ const MODES=[
  ['color','Color',()=>[['r','hue','Hue shift','hue'],['r','con','Contrast','con'],['r','decay','Persist','decay'],['r','chroma','Fringe','chroma'],['r','blur','Blur','blur']]],
  ['effects','Effects',()=>[['r','trail','Trails','trail'],['s','trailMode','Trail style','trailMode'],['r','ghost','Ghost pulse','ghost'],['s','guardSel','Flash guard','guard']]],
  ['source','Source',()=>[['b','camBtn','Camera','cam'],['b','vidBtn','Video file','vid'],['r','csize','Size','size'],['r','cam','Strength','sun'],['r','layer','Layer','layers'],['r','ckey','Drop dark','moon']]],
- ['sound','Sound',()=>[['b','srcPhone','Phone','phone'],['b','srcVid','Video','speaker'],['b','srcMic','Mic','mic'],['b','srcFile','Audio file','note'],['r','lev','Level','level'],['r','lowhz','Bass','bass'],['r','hihz','Treble','treble']].filter(c=>c[0]!=='b'||($(c[1])&&!$(c[1]).hidden))]
+ ['mixer','Mixer',()=>[['b','srcPhone','Phone','phone'],['b','srcVid','Video','speaker'],['b','srcMic','Mic','mic'],['b','srcFile','Audio file','note'],['r','lev','Level','level'],['r','lowhz','Bass','bass'],['r','hihz','Treble','treble']].filter(c=>c[0]!=='b'||($(c[1])&&!$(c[1]).hidden))]
 ];
 // Controls that belong to another one: its dial gets a row of tabs, one for each.
 const NEST={ghost:[['ghost','Strength'],['gnum','Pulses'],['gsize','Pulse size'],['gtime','Fade time']]};
 const nestOf=k=>Object.keys(NEST).find(n=>NEST[n].some(c=>c[0]===k));
 let deckMode=null,dial=null,lastLook=null;
+// Has a row that says how it moves. For Auto random that's just off and on.
+const hasMot=k=>k==='autot'||!NOAU.includes(k);
 $('modes').innerHTML=MODES.map(([k,n])=>`<button type="button" data-m="${k}" aria-expanded="false" aria-controls="tiles">${n}</button>`).join('');
 const roll=(id,up)=>$(id).classList.toggle('up',up);
 const centre=(box,el)=>{if(el)box.scrollTo({left:el.offsetLeft-box.offsetLeft-(box.clientWidth-el.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
 // The spot over the menu holds one thing at a time: the shutter, the open mode's controls, or a dial.
-// Above it, in place of photo or video: how the dial's control moves, or what follows the sound.
+// Above it, in place of photo or video: how the dial's control moves, or everything that moves.
 function deckUp(){
- const tune=!!dial&&dial.kind==='r'&&!NOAU.includes(dial.key),snd=deckMode==='sound',rows=tune||snd;
+ const tune=!!dial&&dial.kind==='r'&&hasMot(dial.key),snd=deckMode==='mixer',rows=tune||snd;
  roll('shoot',!deckMode&&!dial);roll('strip',!!deckMode&&!dial);roll('dial',!!dial);
  roll('tune',tune);roll('over',snd);$('ctl').classList.toggle('open',rows);$('deck').classList.toggle('rows',rows);
 }
@@ -2594,17 +2589,20 @@ function tiles(){
  tiles.sig=html;box.classList.toggle('chips',deckMode==='looks');box.innerHTML=html;box.scrollLeft=x;
  if(f>=0&&box.children[f])box.children[f].focus({preventScroll:true});
 }
-// The Sound menu's row of controls that follow the sound right now: a tap opens one on the dial.
-const LNAME={csize:'Source size',cam:'Source strength',gtime:'Ghost fade',steps:'Loop passes'};
+// The Mixer's row of everything that moves right now, first what follows the sound and then what moves
+// by itself: a tap opens one on the dial.
+const LNAME={autot:'New look',csize:'Source size',cam:'Source strength',gtime:'Ghost fade',steps:'Loop passes'};
 const LCTL=Object.fromEntries(MODES.flatMap(m=>m[2]&&m[0]!=='copies'?m[2]().filter(c=>c[0]==='r').map(c=>[c[1],c]):[]));
 const LCOPY={s:'size',r:'rot',x:'sx',y:'sy'};
 const lname=k=>LNAME[k]||(LCTL[k]?LCTL[k][2]:nestOf(k)?NEST[nestOf(k)].find(c=>c[0]===k)[1]:dialName(k));
-const licon=k=>icon(LCTL[k]?LCTL[k][3]:{gsize:'size',gtime:'gtime'}[k]||nestOf(k)||(/^c\d.$/.test(k)?LCOPY[k[2]]:ICON[k]?k:'views'));
+const licon=k=>icon(LCTL[k]?LCTL[k][3]:{gsize:'size',gtime:'gtime',autot:'shuffle'}[k]||nestOf(k)||(/^c\d.$/.test(k)?LCOPY[k[2]]:ICON[k]?k:'views'));
 // Leaves out what has nothing to move: a copy that isn't there, the shape of a ghost that's off.
-const following=()=>P.map(p=>p[0]).filter(k=>moving(k)==='au'&&!(/^c\d.$/.test(k)&&+k[1]>Math.round(S.views))&&(k==='ghost'||nestOf(k)!=='ghost'||ghostOn()));
+const movers=()=>P.map(p=>p[0]).filter(k=>moving(k)&&!(/^c\d.$/.test(k)&&+k[1]>Math.round(S.views))&&(k==='ghost'||nestOf(k)!=='ghost'||ghostOn()));
 function drawLive(){
- const box=$('live');box.hidden=deckMode!=='sound'||!!dial;if(box.hidden)return;
- const ks=following(),html=ks.map(k=>`<button type="button" class="live" data-k="${k}">${licon(k)}<span class="lv" aria-hidden="true"><i></i></span><span class="nm">${lname(k)}</span></button>`).join('')||'<p>Controls you set to Sound show up here</p>';
+ const box=$('live');box.hidden=deckMode!=='mixer'||!!dial;if(box.hidden)return;
+ const ks=movers(),snd=ks.filter(k=>moving(k)==='au'),own=ks.filter(k=>!snd.includes(k));if(S.auto)own.push('autot');
+ const group=(n,ks,c)=>ks.length?`<span class="gp">${n}</span>`+ks.map(k=>`<button type="button" class="live${c}" data-k="${k}">${licon(k)}<span class="lv" aria-hidden="true"><i></i></span><span class="nm">${lname(k)}</span></button>`).join(''):'';
+ const html=group('Sound',snd,'')+group('Auto',own,' auto')||'<p>Controls you set to Auto or Sound show up here</p>';
  if(html===drawLive.sig)return;
  const f=box.contains(document.activeElement)?document.activeElement.dataset.k:'',x=box.scrollLeft;
  drawLive.sig=html;box.innerHTML=html;box.scrollLeft=x;drawLive.els=[...box.querySelectorAll('.live')].map(b=>[b.dataset.k,b.querySelector('.lv i')]);
@@ -2614,8 +2612,9 @@ function drawLive(){
 const ghostLevel=()=>GH.reduce((m,g)=>Math.max(m,ghSolid(g)),0);
 function liveTick(){
  for(const [k,el] of drawLive.els||[]){
-  // The ghost has no slider that moves: its level is the strongest pulse on screen.
-  const v=k==='ghost'?ghostLevel():PH[k]?PH[k].at||0:0;
+  // The ghost has no slider that moves: its level is the strongest pulse on screen. Auto random's
+  // fills up until the next look.
+  const v=k==='ghost'?ghostLevel():k==='autot'?((paused?pausedAt:performance.now())-lastAuto)/S.autot/1e3:PH[k]?PH[k].at||0:0;
   el.style.transform=`scaleY(${Math.min(1,Math.max(0,v)).toFixed(3)})`;
  }
 }
@@ -2643,7 +2642,7 @@ const dialInput=()=>$(dial.part?`q_${dial.part}_${dial.key}`:'r_'+dial.key);
 function openDial(key,kind){
  dial={key,kind,part:'',sig:'',psig:'',nest:nestOf(key)};
  $('nest').hidden=!dial.nest;$('nest').innerHTML='';
- $('ruler').hidden=kind!=='r';$('mot').hidden=kind!=='r'||NOAU.includes(key);$('parts').hidden=true;$('opts').hidden=kind==='r';
+ $('ruler').hidden=kind!=='r';$('mot').hidden=kind!=='r'||!hasMot(key);$('parts').hidden=true;$('opts').hidden=kind==='r';
  if(kind==='r')dialPart('');
  dialSync();deckUp();$('resBtn').setAttribute('aria-expanded',key==='res');tiles();
 }
@@ -2689,7 +2688,7 @@ function envDot(){
  envEl.dot.setAttribute('cx',(x*w).toFixed(1));envEl.dot.setAttribute('cy',(ENVY(n)*h).toFixed(1));envEl.dot.style.opacity=n<.01?0:1;
 }
 // The level beside the dial while it turns: how far the control is from min to max right now, or how
-// loud the sound is for the Sound menu's own dials. Nothing for a control that stands still.
+// loud the sound is for the Mixer's own dials. Nothing for a control that stands still.
 const METER={pk:0,at:0};
 function meterTick(){
  if(!adjusting()||!dial)return;
@@ -2734,7 +2733,10 @@ function dialSync(){
   html=NEST[dial.nest].map(([j,t])=>{const mv=j!==dial.nest&&moving(j);return `<button type="button" class="chip tg" role="tab" data-n="${j}" aria-selected="${j===k}"${j!==k&&j!=='ghost'&&!ghostOn()?' disabled':''}>${t}${mv?`<i class="mv ${mv}"></i>`:''}</button>`}).join('');
   if(html!==dial.nsig){const x=$('nest').scrollLeft;dial.nsig=html;$('nest').innerHTML=html;$('nest').scrollLeft=x}
  }
- if(!NOAU.includes(k)){
+ if(k==='autot'){
+  html=`<div class="sg" role="radiogroup" aria-label="Auto random">${[['0','Off'],['1','On']].map(([v,t])=>`<button type="button" class="chip" role="radio" data-rnd="${v}" aria-checked="${+!!S.auto===+v}">${t}</button>`).join('')}</div>`;
+  $('parts').hidden=true;if(html!==dial.sig){dial.sig=html;$('mot').innerHTML=html}
+ }else if(!NOAU.includes(k)){
   const a=S.au[k],on=!!(a&&a.on),au=on&&a.t==='audio';
   // A part that no longer applies (motion switched off, another style) hands the dial back.
   if(dial.part&&(!on||$(`z_${dial.part}_${k}`).hidden))dialPart('');
@@ -2772,6 +2774,7 @@ $('opts').onclick=e=>{
 $('parts').onclick=e=>{const b=e.target.closest('button');if(b&&dial){dialPart(b.dataset.j);dialSync()}};
 $('mot').onclick=e=>{
  const b=e.target.closest('button');if(!b||!dial)return;const k=dial.key,a=S.au[k],on=!!(a&&a.on),d=b.dataset;
+ if(d.rnd!=null){if(+d.rnd!==+!!S.auto)$('autoBtn').click();return}
  if(d.j!=null){dialPart(d.j);dialSync();return}
  if(d.i){$(d.i+'_'+k).click();return}
  if(d.m==='off'){if(on)$('a_'+k).click();return}
@@ -2788,7 +2791,8 @@ $('dLock').onclick=()=>{const l=$('l_'+dial.key);if(l){l.click();say(S.lock[dial
 // Turning the dial: the ruler follows the finger, and a flick keeps it rolling for a moment.
 let turn=null,fling=0;
 function stopFling(){if(!fling)return;cancelAnimationFrame(fling);fling=0;dialRest()}
-// While it turns, or is held, everything else fades out (body.adj) and comes back a moment after.
+// While it turns, or is held, everything else but the envelope fades out (body.adj) and comes back a
+// moment after.
 let adjT=0;
 const adjusting=()=>document.body.classList.contains('adj');
 function adjOn(){
@@ -2865,7 +2869,7 @@ $('snapBtn').onclick=()=>takePicture();$('recTime').onclick=stopRec;
 deckSync=()=>{tiles();dialSync()};
 deckTick=()=>{
  dialDraw();envDot();meterTick();
- if(deckMode==='sound'){
+ if(deckMode==='mixer'){
   $('lvl').firstElementChild.style.transform=`scaleX(${Math.sqrt(level)})`;liveTick();
   const t=performance.now(),hit=(k,at)=>{const b=$('tiles').querySelector(`[data-k=${k}] .ic`);if(b)b.classList.toggle('hit',t-(at||-999)<120)};
   hit('lowhz',readWave.fB);hit('hihz',readWave.fT);

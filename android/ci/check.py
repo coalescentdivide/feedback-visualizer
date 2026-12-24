@@ -250,14 +250,23 @@ for part in 1, .25, 0:
     at[part] = page.loudest()
 check("the sound level scales what it hears", at[1] > 43 and abs(at[.25] - at[1] / 2) < 8 and at[0] < 2, at)
 page.run("r_lev.value=1;r_lev.dispatchEvent(new Event('input'))")
-# The Sound menu lists what follows the sound, with a live level. Out of the box that's the zoom.
+# The Mixer lists everything that moves, with a live level. Out of the box that's the zoom, with the sound.
 page.run("for(const id of ['f_zoom','m_zoom']){const e=document.getElementById(id);e.value='0';e.dispatchEvent(new Event('change'))}")
-page.run("document.querySelector('#modes [data-m=sound]').click()")
+page.run("document.querySelector('#modes [data-m=mixer]').click()")
 moves = page.wait("""(()=>{const b=document.querySelectorAll('#live .live');return b.length===1&&b[0].dataset.k==='zoom'
     &&+b[0].querySelector('.lv i').style.transform.match(/[\\d.]+/)[0]>.4})()""", 10)
-check("the Sound menu shows what follows the sound", moves, page.run("live.textContent"))
+check("the Mixer shows what follows the sound", moves, page.run("live.textContent"))
+# Something that moves by itself joins it, after the ones that follow the sound.
+page.run("a_rot.click();mt_rot.querySelector('[data-t=auto]').click()")
+both = page.wait("live.textContent==='SoundZoomAutoRotate'", 10)
+levels = set()
+for _ in range(8):
+    levels.add(page.run("(document.querySelector('#live [data-k=rot] .lv i')||{style:{}}).style.transform"))
+    time.sleep(.5)
+check("and what moves by itself", both and len(levels) > 3, f"{page.run('live.textContent')} {sorted(levels, key=str)}")
 photo_in_log(page, "live")
-page.run("document.querySelector('#modes [data-m=sound]').click()")
+page.run("a_rot.click()")
+page.run("document.querySelector('#modes [data-m=mixer]').click()")
 
 adb("shell", "am", "force-stop", TONE)
 quiet = page.wait("/No sound on the phone/.test(phoneNote.textContent)")
@@ -296,8 +305,8 @@ check("Back closes the settings", page.wait("panel.classList.contains('hide')", 
       re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window")))
 time.sleep(3)
 photo_in_log(page, "closed")
-page.run("document.querySelector('#modes [data-m=sound]').click()")
-check("the Sound menu starts with the phone", page.wait("/^Phone/.test(document.getElementById('tiles').textContent.trim())&&document.querySelector('#tiles [data-k=srcPhone]').classList.contains('on')", 10))
+page.run("document.querySelector('#modes [data-m=mixer]').click()")
+check("the Mixer starts with the phone", page.wait("/^Phone/.test(document.getElementById('tiles').textContent.trim())&&document.querySelector('#tiles [data-k=srcPhone]').classList.contains('on')", 10))
 time.sleep(3)
 photo_in_log(page, "menu")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
@@ -340,6 +349,15 @@ page.run("document.querySelector('#modes [data-m=motion]').click()")
 page.run("document.querySelector('#tiles [data-k=zoom]').click()")
 time.sleep(2)
 photo_in_log(page, "picture")
+# While a finger turns the dial everything fades but the envelope.
+x, y = json.loads(page.run("""(()=>{const r=ruler.getBoundingClientRect(),d=devicePixelRatio;
+    return JSON.stringify([(r.left+r.width/2)*d,(r.top+r.height/2)*d].map(Math.round))})()"""))
+drag = subprocess.Popen(["adb", "shell", "input", "swipe", str(x), str(y), str(x - 120), str(y), "3000"])
+time.sleep(1.8)
+seen = page.run("""[document.body.classList.contains('adj'),...['env','mot','modes'].map(i=>getComputedStyle(document.getElementById(i)).opacity)].join()""")
+drag.wait()
+check("only the envelope stays while the dial turns", seen == "true,1,0,0", seen)
+time.sleep(2)
 up = "['shoot','strip','dial'].filter(i=>document.getElementById(i).classList.contains('up')).join()"
 steps = [page.run(up)]
 for _ in range(2):
