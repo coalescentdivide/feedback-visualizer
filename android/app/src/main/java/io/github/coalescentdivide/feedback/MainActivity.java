@@ -307,6 +307,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String readLong() {
+            return phoneAudio.readLong();
+        }
+
+        @JavascriptInterface
         public int saveOpen(String name, String type) {
             return saver.open(name, type);
         }

@@ -266,6 +266,22 @@ for _ in range(8):
 check("and what moves by itself", both and len(levels) > 3, f"{page.run('live.textContent')} {sorted(levels, key=str)}")
 photo_in_log(page, "live")
 page.run("a_rot.click()")
+# The Bass dial shows the spectrum of the phone's own audio. The other app plays one note, at 440 Hz.
+BARS = """(()=>{const c=document.querySelector('#spec canvas'),r=c.width/c.clientWidth,w=c.clientWidth-20,n=Math.floor(w/7),h=c.clientHeight-22,
+    d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,out=[];
+    for(let i=0;i<n;i++){let most=0;for(const at of [.3,.7]){const x=Math.round((10+(i+at)*w/n)*r);if(d[(Math.round(4*r)*c.width+x)*4+3]>60)continue;
+        let k=0;for(let y=Math.floor(6*r);y<Math.floor((6+h)*r);y++)if(d[(y*c.width+x)*4+3]>100)k++;most=Math.max(most,k/(h*r))}
+        out.push([Math.round(30*Math.pow(16000/30,(i+.5)/n)),+most.toFixed(2)])}
+    return JSON.stringify([out,document.querySelector('#spec p').hidden])})()"""
+page.run("document.querySelector('#tiles [data-k=lowhz]').click()")
+time.sleep(3)
+bars, quiet_note = json.loads(page.run(BARS))
+note = max(bars, key=lambda b: b[1])
+rest = max(b[1] for b in bars if b[0] > 1500)
+check("the spectrum shows the note that plays", 380 < note[0] < 510 and note[1] > .6 and rest < note[1] - .3 and quiet_note,
+      f"{note}, above 1500 Hz {rest}, {bars}")
+photo_in_log(page, "spectrum")
+page.run("document.querySelector('#modes [data-m=mixer]').click()")
 page.run("document.querySelector('#modes [data-m=mixer]').click()")
 
 adb("shell", "am", "force-stop", TONE)

@@ -12,6 +12,8 @@ import java.util.Arrays;
 final class SampleWindow {
     static final byte SILENCE = (byte) 0x80;
     private static final int MIN_OVERLAP = 128;
+    /** How far back a snapshot can be and still count as old. Further back it is the music repeating. */
+    private static final int MAX_STEP_BACK = 1024;
 
     final byte[] samples;
 
@@ -32,7 +34,7 @@ final class SampleWindow {
             }
             if (fresh == n) {
                 // The phone's clock can step back a little between two sound buffers. Nothing is new then.
-                for (int back = 1; back <= samples.length - n; back++) {
+                for (int back = 1; back <= Math.min(MAX_STEP_BACK, samples.length - n); back++) {
                     if (matches(snapshot, 0, samples.length - n - back, n)) return 0;
                 }
             }

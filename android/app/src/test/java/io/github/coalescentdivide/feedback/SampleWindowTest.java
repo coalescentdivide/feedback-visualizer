@@ -46,6 +46,28 @@ public class SampleWindowTest {
     }
 
     @Test
+    public void joinsALongWindowToo() {
+        byte[] sound = music(60000, .1);
+        SampleWindow window = new SampleWindow(4 * SIZE);
+        for (int end = SNAP; end <= sound.length; end += 288) {
+            window.add(snap(sound, end));
+            if (end >= 4 * SIZE) {
+                assertArrayEquals(Arrays.copyOfRange(sound, end - 4 * SIZE, end), window.samples);
+            }
+        }
+    }
+
+    @Test
+    public void musicThatRepeatsIsNotAnOlderSnapshot() {
+        byte[] bar = music(3000, 1), sound = new byte[12000];
+        for (int i = 0; i < sound.length; i++) sound[i] = bar[i % bar.length];
+        SampleWindow window = new SampleWindow(4 * SIZE);
+        for (int end = SNAP; end <= 9216; end += 512) window.add(snap(sound, end));
+        // Too late to overlap, and the same as what played 3000 samples before.
+        assertEquals(SNAP, window.add(snap(sound, 9216 + 1200)));
+    }
+
+    @Test
     public void ignoresAnOlderSnapshot() {
         byte[] sound = music(10000, 1);
         SampleWindow window = new SampleWindow(SIZE);

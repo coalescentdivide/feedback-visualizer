@@ -19,8 +19,8 @@ final class PhoneAudio {
     /** The page knows these by number, in this order (PHONE_NOTE in index.html). */
     enum State { OFF, WAITING, HEARING, SILENT, VOLUME_ZERO, ERROR, DENIED }
 
-    /** How many samples each read returns. The page's PW must match. */
-    static final int WINDOW = 2048;
+    /** How many samples read and readLong return. The page's PW and SP.x must match. */
+    private static final int WINDOW = 2048, LONG_WINDOW = 8192;
 
     private static final String TAG = "FeedbackAudio";
     private static final int GLOBAL_MIX = 0;
@@ -32,7 +32,7 @@ final class PhoneAudio {
 
     // Guarded by lock.
     private Visualizer visualizer;
-    private SampleWindow window = new SampleWindow(WINDOW);
+    private SampleWindow window = new SampleWindow(LONG_WINDOW);
     private VolumeGain gain = new VolumeGain();
     private byte[] snapshot = new byte[0];
     private long lastSound;
@@ -51,7 +51,7 @@ final class PhoneAudio {
         if (running) return;
         running = true;
         synchronized (lock) {
-            window = new SampleWindow(WINDOW);
+            window = new SampleWindow(LONG_WINDOW);
             gain = new VolumeGain();
             lastSound = 0;
             updates = 0;
@@ -82,6 +82,15 @@ final class PhoneAudio {
 
     /** What the page asks for on every frame. The layout is described at readPhone in index.html. */
     String read() {
+        return read(WINDOW);
+    }
+
+    /** The same with a longer stretch of sound, for the spectrum. */
+    String readLong() {
+        return read(LONG_WINDOW);
+    }
+
+    private String read(int count) {
         char[] out;
         synchronized (lock) {
             if (visualizer == null) {
@@ -92,8 +101,9 @@ final class PhoneAudio {
                 } catch (RuntimeException e) {
                     Log.w(TAG, "reading failed", e); // the thread meets the same error and deals with it
                 }
-                out = new char[4 + WINDOW];
-                for (int i = 0; i < WINDOW; i++) out[4 + i] = (char) (window.samples[i] & 0xFF);
+                out = new char[4 + count];
+                int from = window.samples.length - count;
+                for (int i = 0; i < count; i++) out[4 + i] = (char) (window.samples[from + i] & 0xFF);
             }
             out[2] = (char) Math.round(gain.get() * 256);
         }

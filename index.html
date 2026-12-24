@@ -82,6 +82,11 @@ select.chip{appearance:none;field-sizing:content;padding-right:26px;background:u
 select.chip option{background:#1b1a1d;color:#fff}
 #tiles.chips{gap:4px;padding:8px 10px}
 #lvl{height:4px;margin:10px 20px 6px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}#lvl i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--acc);border-radius:2px}
+/* What the Bass and Treble dials hear: the spectrum, with the part that gets through in yellow */
+#spec{position:relative;margin:10px 16px 12px;height:96px;border-radius:12px;background:rgba(0,0,0,.24);transition:background .2s}
+#spec canvas{position:absolute;inset:0;width:100%;height:100%;cursor:default}
+#spec p{position:absolute;inset:0 16px 14px;margin:0;display:grid;place-items:center;text-align:center;font-size:13px;color:rgba(255,255,255,.86);text-shadow:var(--sh)}
+body.adj #spec{background:rgba(0,0,0,.42)}
 /* Everything that moves right now, each with a level like a channel on a mixing desk: yellow for what
    follows the sound, white for what moves by itself */
 #live{gap:2px;padding:12px 12px 2px;align-items:flex-end}
@@ -124,10 +129,10 @@ select.chip option{background:#1b1a1d;color:#fff}
 #mot .sg{flex:none;display:flex}
 #mot .sg:not(:last-child)::after,#mot select+.tg::before{content:'';flex:none;align-self:center;width:1px;height:16px;background:rgba(255,255,255,.3)}
 #mot .sg:not(:last-child)::after{margin:0 6px}
-/* While the dial turns, only its name, its value, the ruler and the envelope stay, so the picture shows */
-#modes,#mot,#nest,#dial .ib{transition:opacity .2s}#env{transition:background .2s}
+/* While the dial turns, only its name, its value, the ruler and the envelope or spectrum stay */
+#modes,#mot,#nest,#lvl,#dial .ib{transition:opacity .2s}#env{transition:background .2s}
 body.adj #env{background:rgba(0,0,0,.42)}
-body.adj #topbar .ib,body.adj #topbar::before,body.adj #bar,body.adj #modes,body.adj #mot,body.adj #nest,body.adj #over.up,body.adj #dial .ib,body.adj #ctl.open::before{opacity:0}
+body.adj #topbar .ib,body.adj #topbar::before,body.adj #bar,body.adj #modes,body.adj #mot,body.adj #nest,body.adj #live,body.adj #lvl,body.adj #dial .ib,body.adj #ctl.open::before{opacity:0}
 body.adj.full #deck::before{opacity:0}
 /* and, above it where no finger covers it, the level of what it changes: from min to max, with a mark at the last peak */
 #dMeter{position:absolute;left:0;right:0;bottom:100%;height:22px;display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;text-shadow:var(--sh)}
@@ -274,7 +279,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
  #sheetTop::before{display:none}
  body.clean #recTime{margin-right:-320px}
 }
-@media(max-height:430px){.tile .ic{width:38px;height:38px}#tiles{padding:6px 12px}#dName b{font-size:17px}#ruler{margin-top:0}#parts,#mot,#nest{padding-top:4px}#parts+#mot{padding-top:0}#slot{height:88px}}
+@media(max-height:430px){#spec{height:66px;margin-top:4px}.tile .ic{width:38px;height:38px}#tiles{padding:6px 12px}#dName b{font-size:17px}#ruler{margin-top:0}#parts,#mot,#nest{padding-top:4px}#parts+#mot{padding-top:0}#slot{height:88px}}
 @media(max-width:330px){.side{width:46px;height:46px}#cap button{width:50px}#quick .tile{width:58px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 </style>
@@ -365,7 +370,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 94</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 95</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -395,7 +400,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
         <div id="mot" class="hs"></div>
         <div id="nest" class="hs" role="tablist" aria-label="Ghost pulse" hidden></div>
       </div></div>
-      <div class="roll" id="over"><div><div id="live" class="hs" role="group" aria-label="Moving right now" hidden></div><div id="lvl" aria-hidden="true"><i></i></div></div></div>
+      <div class="roll" id="over"><div><div id="live" class="hs" role="group" aria-label="Moving right now" hidden></div><div id="spec" hidden><canvas aria-hidden="true"></canvas><p>Pick a sound input in the Mixer to see it here</p></div><div id="lvl" aria-hidden="true"><i></i></div></div></div>
     </div>
     <div id="dMeter" aria-hidden="true"><span></span><div><i></i><b></b></div><span></span></div>
     <div id="shoot" class="lay up">
@@ -1550,15 +1555,21 @@ const PHONE_NOTE=[
 function readPhone(){
  const t=APP.read(),st=t.charCodeAt(0);
  if(st!==phoneSt){phoneSt=st;$('phoneNote').textContent=PHONE_NOTE[st]||'';if(st>2)say(PHONE_NOTE[st])}
- if(t.length!==4+PW){raw.fill(0);lbuf.fill(0);phoneStep=0;return}
- phoneHz=t.charCodeAt(1)*10||48000;phoneRate=t.charCodeAt(3);
- const g=phoneStep=t.charCodeAt(2)/256/128;let m=0;
- for(let i=0;i<PW;i++)m+=pbuf[i]=t.charCodeAt(4+i)-128;
- // Some phones round every sample down, which shifts the wave by up to half a step.
- m=Math.max(-.5,Math.min(.5,m/PW));
- for(let i=0;i<PW;i++)pbuf[i]=Math.max(-1,Math.min(1,(pbuf[i]-m)*g));
+ if(!phoneWave(t,pbuf)){raw.fill(0);lbuf.fill(0);return}
+ phoneRate=t.charCodeAt(3);
  raw.set(pbuf.subarray(PW-RW));
  filt2(pbuf,biq(S.lowhz||110,phoneHz,0),lbuf);
+}
+// Unpacks the sound in t into out. False when there is none.
+function phoneWave(t,out){
+ const n=out.length;if(t.length!==4+n){phoneStep=0;return false}
+ phoneHz=t.charCodeAt(1)*10||48000;
+ const g=phoneStep=t.charCodeAt(2)/256/128;let m=0;
+ for(let i=0;i<n;i++)m+=out[i]=t.charCodeAt(4+i)-128;
+ // Some phones round every sample down, which shifts the wave by up to half a step.
+ m=Math.max(-.5,Math.min(.5,m/n));
+ for(let i=0;i<n;i++)out[i]=Math.max(-1,Math.min(1,(out[i]-m)*g));
+ return true;
 }
 if(APP){
  $('srcPhone').hidden=false;
@@ -1662,6 +1673,80 @@ function blockedMsg(w,err){
  return (tip||`${w} failed: ${n||err}.`)+(n?` [${n}]`:'');
 }
 
+// ---------- the spectrum on the Bass and Treble dials ----------
+// Only worked out while one of them is open. Bass needs a long stretch of sound to tell its notes
+// apart and treble a short one to keep up with hi-hats, so there are two: 8192 and 2048 samples.
+const SP={end:0,v:[],at:0,lo:30,hi:16000,split:500,from:null,an:null,hz:48000,re:new Float32Array(8192),im:new Float32Array(8192),x:new Float32Array(8192)};
+// The newest samples the picture reacts to, from whichever source is on. False when there is none.
+function specWave(){
+ const x=SP.x,n=x.length,d=mode==='file'?chan:mode==='video'?vidChan:null,A=mode==='mic'?an:mode==='video'?vidAn:null;
+ SP.hiss=0;
+ // Four times the rounding hiss of the phone's 8-bit steps, so it doesn't stand there as treble.
+ if(mode==='phone'){if(!phoneWave(APP.readLong(),x))return false;SP.hz=phoneHz;SP.hiss=phoneStep*phoneStep/3;return true}
+ if(d){SP.hz=mode==='file'?buf.sampleRate:vidRate;const L=d.length;for(let i=0;i<n;i++){let j=(SP.end-n+i)%L;if(j<0)j+=L;x[i]=d[j]}return true}
+ if(!A)return false;
+ if(SP.from!==A){SP.from=A;SP.an=A.context.createAnalyser();SP.an.fftSize=n;SP.an.smoothingTimeConstant=0;A.connect(SP.an)}
+ SP.hz=A.context.sampleRate;SP.an.getFloatTimeDomainData(x);return true;
+}
+// Power per frequency step of the last n samples (n a power of two), left in SP.re.
+function specFFT(n){
+ const {re,im,x}=SP,o=x.length-n;
+ for(let i=0,j=0;i<n;i++){
+  re[j]=x[o+i]*(.5-.5*Math.cos(2*Math.PI*i/n));im[j]=0;
+  let m=n>>1;while(m&&j&m){j^=m;m>>=1}j|=m;
+ }
+ for(let h=1;h<n;h*=2){
+  const cr=Math.cos(Math.PI/h),ci=-Math.sin(Math.PI/h);
+  for(let k=0,wr=1,wi=0;k<h;k++){
+   for(let a=k;a<n;a+=2*h){const b=a+h,r=re[b]*wr-im[b]*wi,q=re[b]*wi+im[b]*wr;re[b]=re[a]-r;im[b]=im[a]-q;re[a]+=r;im[a]+=q}
+   const t=wr*cr-wi*ci;wi=wr*ci+wi*cr;wr=t;
+  }
+ }
+ const f=2/(.375*n*n);for(let i=0;i<n/2;i++)re[i]=(re[i]*re[i]+im[i]*im[i])*f;
+}
+// Fills SP.v with a height from 0 to 1 for each of n bars, evenly spaced by ear from SP.lo to SP.hi.
+// The bars cover 60 dB, and the Level slider counts, as it does for everything the picture hears.
+function specBars(n,dt){
+ const on=S.lev>0&&specWave(),v=SP.v,edge=i=>SP.lo*Math.pow(SP.hi/SP.lo,i/n);if(v.length!==n){v.length=n;v.fill(0)}
+ let len=0;
+ for(let i=0;i<n;i++){
+  let h=0;
+  if(on){
+   const f0=edge(i),f1=edge(i+1),want=f1<=SP.split?8192:2048;if(want!==len)specFFT(len=want);
+   // Each step of the spectrum reaches half a step to both sides; a bar takes the share it covers.
+   const a=f0*len/SP.hz+.5,b=Math.min(len/2,f1*len/SP.hz+.5);let p=0;
+   for(let k=Math.floor(a);k<b;k++)p+=SP.re[k]*(Math.min(b,k+1)-Math.max(a,k));
+   p=Math.max(0,p-SP.hiss*Math.max(0,b-a)/(len/2));
+   h=Math.min(1,Math.max(0,(10*Math.log10(p+1e-12)+20*Math.log10(S.lev)+75)/60));
+  }
+  // Up at once, down in about half a second, like the levels.
+  v[i]=Math.max(h,v[i]-dt*1.8);
+ }
+ return on;
+}
+function specDraw(){
+ const box=$('spec'),cv2=box.firstElementChild,g=cv2.getContext('2d'),w=box.clientWidth,h=box.clientHeight,r=Math.min(3,devicePixelRatio||1),now=performance.now();
+ if(!w)return;
+ if(cv2.width!==Math.round(w*r)||cv2.height!==Math.round(h*r)){cv2.width=Math.round(w*r);cv2.height=Math.round(h*r)}
+ const pad=10,W2=w-2*pad,n=Math.floor(W2/7),bw=W2/n,H2=h-22,y0=6+H2,on=specBars(n,Math.min(.1,(now-SP.at)/1000));SP.at=now;
+ const note=box.lastElementChild,why=mode==='demo'?'Pick a sound input in the Mixer to see it here':mode==='phone'&&phoneSt!==2?PHONE_NOTE[phoneSt]||'':'';
+ note.hidden=!why;if(note.textContent!==why)note.textContent=why;
+ const lowEnd=dial&&dial.key==='lowhz',cut=lowEnd?S.lowhz:S.hihz,X=f=>pad+W2*Math.log(f/SP.lo)/Math.log(SP.hi/SP.lo),xc=X(cut),hit=now-((lowEnd?readWave.fB:readWave.fT)||-999)<120;
+ g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
+ // The side that counts, brighter for a moment on each of its beats.
+ g.fillStyle=`rgba(255,208,70,${hit?.3:.12})`;if(lowEnd)g.fillRect(pad,6,xc-pad,H2);else g.fillRect(xc,6,w-pad-xc,H2);
+ for(let i=0;i<n;i++){
+  const x=pad+i*bw+.75,all=SP.v[i]*H2,q=SP.lo*Math.pow(SP.hi/SP.lo,(i+.5)/n)/cut,s=lowEnd?q:1/q;
+  // What the filter lets through: half as much at the cutoff, and 24 dB less for each octave past it.
+  const thru=Math.max(0,SP.v[i]-20*Math.log10(1+s*s*s*s)/60)*H2;
+  g.fillStyle='rgba(255,255,255,.45)';g.fillRect(x,y0-all,bw-1.5,all-thru);
+  g.fillStyle='#ffd046';g.fillRect(x,y0-thru,bw-1.5,thru);
+ }
+ g.fillStyle='rgba(255,255,255,.35)';g.fillRect(pad,y0,W2,1);
+ g.fillStyle='#ffd046';g.fillRect(xc-1,3,2,H2+6);
+ g.font='500 10px Roboto,system-ui,sans-serif';g.textAlign='center';g.fillStyle='rgba(255,255,255,.8)';
+ for(const [f,t] of [[50,'50'],[100,'100'],[500,'500'],[1000,'1k'],[5000,'5k'],[10000,'10k']])g.fillText(t+(f===50?' Hz':''),X(f),h-4);
+}
 function readWave(now){
  if(mode==='file'&&chan&&actx){
   // Latency hack 4: no analyser at all. Index the decoded samples at the moment they will be
@@ -1670,7 +1755,7 @@ function readWave(now){
   if(actx.getOutputTimestamp){const ts=actx.getOutputTimestamp();t=ts.contextTime+(now-ts.performanceTime)/1000}
   else t=actx.currentTime-(actx.outputLatency||actx.baseLatency||0);
   t+=S.look/1000;
-  let pos=Math.floor((t-startAt)*buf.sampleRate)-N;
+  let pos=Math.floor((t-startAt)*buf.sampleRate)-N;SP.end=pos+N;
   const L=chan.length;
   for(let i=0;i<RW;i++){let j=(pos+N-RW+i)%L;if(j<0)j+=L;raw[i]=chan[j]}
   if(chanLow)for(let i=0;i<LN;i++){let j=(pos+N-LN+i)%L;if(j<0)j+=L;lbuf[i]=chanLow[j]}
@@ -1678,7 +1763,7 @@ function readWave(now){
   // Same trick for a video file: its soundtrack is decoded up front and read at the video's
   // playhead, so the picture reacts to the sound you are hearing, minus display delay.
   const t=vid.currentTime-(actx&&actx.outputLatency||0)+S.look/1000;
-  const L=vidChan.length;let pos=Math.floor(t*vidRate)-N;
+  const L=vidChan.length;let pos=Math.floor(t*vidRate)-N;SP.end=pos+N;
   for(let i=0;i<RW;i++){let j=(pos+N-RW+i)%L;if(j<0)j+=L;raw[i]=vidChan[j]}
   if(vidLow)for(let i=0;i<LN;i++){let j=(pos+N-LN+i)%L;if(j<0)j+=L;lbuf[i]=vidLow[j]}
  }else if((mode==='mic'&&an)||(mode==='video'&&vidAn)){
@@ -2557,7 +2642,7 @@ const centre=(box,el)=>{if(el)box.scrollTo({left:el.offsetLeft-box.offsetLeft-(b
 function deckUp(){
  const tune=!!dial&&dial.kind==='r'&&hasMot(dial.key),snd=deckMode==='mixer',rows=tune||snd;
  roll('shoot',!deckMode&&!dial);roll('strip',!!deckMode&&!dial);roll('dial',!!dial);
- roll('tune',tune);roll('over',snd);$('ctl').classList.toggle('open',rows);$('deck').classList.toggle('rows',rows);
+ roll('tune',tune);roll('over',snd);$('spec').hidden=!(dial&&(dial.key==='lowhz'||dial.key==='hihz'));$('ctl').classList.toggle('open',rows);$('deck').classList.toggle('rows',rows);
 }
 // Open a mode, or put everything away (null). The open mode's own name goes back a step: from a dial
 // to the mode's controls, then to the shutter.
@@ -2661,7 +2746,7 @@ function dialDraw(){
  const el=dialInput(),v=+el.value;if(v===dial.drawn)return;dial.drawn=v;
  $('ticks').style.transform=`translateX(${-(v-dial.mn)/(dial.mx-dial.mn)*dial.len}px)`;
  const t=$(dial.part?`w_${dial.part}_${dial.key}`:'v_'+dial.key).textContent;
- envDraw();
+ envDraw();if(!$('spec').hidden)specDraw();
  $('dVal').textContent=t;const r=$('ruler');r.setAttribute('aria-valuemin',dial.mn);r.setAttribute('aria-valuemax',dial.mx);r.setAttribute('aria-valuenow',v);r.setAttribute('aria-valuetext',t);
 }
 // The envelope's picture: a quarter each for Attack, Decay, Sustain and Release, 400 by 100. Every
@@ -2870,7 +2955,7 @@ deckSync=()=>{tiles();dialSync()};
 deckTick=()=>{
  dialDraw();envDot();meterTick();
  if(deckMode==='mixer'){
-  $('lvl').firstElementChild.style.transform=`scaleX(${Math.sqrt(level)})`;liveTick();
+  $('lvl').firstElementChild.style.transform=`scaleX(${Math.sqrt(level)})`;liveTick();if(!$('spec').hidden)specDraw();
   const t=performance.now(),hit=(k,at)=>{const b=$('tiles').querySelector(`[data-k=${k}] .ic`);if(b)b.classList.toggle('hit',t-(at||-999)<120)};
   hit('lowhz',readWave.fB);hit('hihz',readWave.fT);
  }
