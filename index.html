@@ -124,9 +124,10 @@ select.chip option{background:#1b1a1d;color:#fff}
 #mot .sg{flex:none;display:flex}
 #mot .sg:not(:last-child)::after,#mot select+.tg::before{content:'';flex:none;align-self:center;width:1px;height:16px;background:rgba(255,255,255,.3)}
 #mot .sg:not(:last-child)::after{margin:0 6px}
-/* While the dial turns, only its name, its value and the ruler stay, so the whole picture shows */
-#modes,#dial .ib{transition:opacity .2s}
-body.adj #topbar .ib,body.adj #topbar::before,body.adj #bar,body.adj #modes,body.adj .roll.up,body.adj #dial .ib,body.adj #ctl.open::before{opacity:0}
+/* While the dial turns, only its name, its value, the ruler and the envelope stay, so the picture shows */
+#modes,#mot,#nest,#dial .ib{transition:opacity .2s}#env{transition:background .2s}
+body.adj #env{background:rgba(0,0,0,.42)}
+body.adj #topbar .ib,body.adj #topbar::before,body.adj #bar,body.adj #modes,body.adj #mot,body.adj #nest,body.adj #over.up,body.adj #dial .ib,body.adj #ctl.open::before{opacity:0}
 body.adj.full #deck::before{opacity:0}
 /* and, above it where no finger covers it, the level of what it changes: from min to max, with a mark at the last peak */
 #dMeter{position:absolute;left:0;right:0;bottom:100%;height:22px;display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;text-shadow:var(--sh)}
@@ -362,7 +363,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 93</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else fades so you can see the whole picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 94</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -2716,7 +2717,8 @@ $('dLock').onclick=()=>{const l=$('l_'+dial.key);if(l){l.click();say(S.lock[dial
 // Turning the dial: the ruler follows the finger, and a flick keeps it rolling for a moment.
 let turn=null,fling=0;
 function stopFling(){if(!fling)return;cancelAnimationFrame(fling);fling=0;dialRest()}
-// While it turns, or is held, everything else fades out (body.adj) and comes back a moment after.
+// While it turns, or is held, everything else but the envelope fades out (body.adj) and comes back a
+// moment after.
 let adjT=0;
 const adjusting=()=>document.body.classList.contains('adj');
 function adjOn(){
