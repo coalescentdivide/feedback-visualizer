@@ -66,6 +66,11 @@ def dismiss_hint():
         if n.get("text") == "Got it":
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
             adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            # While it slides away it still takes the Back button.
+            for _ in range(10):
+                time.sleep(1)
+                if not any(n.get("text") == "Got it" for n in screen()):
+                    break
             print("closed Android's full screen hint", flush=True)
 
 
@@ -368,11 +373,16 @@ photo_in_log(page, "picture")
 # While a finger turns the dial everything fades but the envelope.
 x, y = json.loads(page.run("""(()=>{const r=ruler.getBoundingClientRect(),d=devicePixelRatio;
     return JSON.stringify([(r.left+r.width/2)*d,(r.top+r.height/2)*d].map(Math.round))})()"""))
-drag = subprocess.Popen(["adb", "shell", "input", "swipe", str(x), str(y), str(x - 120), str(y), "3000"])
-time.sleep(1.8)
-seen = page.run("""[document.body.classList.contains('adj'),...['env','mot','modes'].map(i=>getComputedStyle(document.getElementById(i)).opacity)].join()""")
+drag = subprocess.Popen(["adb", "shell", "input", "swipe", str(x), str(y), str(x - 120), str(y), "8000"])
+# A slow virtual phone can take seconds to notice the finger and draw the fade.
+SEEN = """[document.body.classList.contains('adj'),...['env','mot','modes'].map(i=>getComputedStyle(document.getElementById(i)).opacity)].join()"""
+seen, began = "", time.time()
+while drag.poll() is None and seen != "true,1,0,0":
+    seen = page.run(SEEN)
+    time.sleep(.2)
+took = time.time() - began
 drag.wait()
-check("only the envelope stays while the dial turns", seen == "true,1,0,0", seen)
+check("only the envelope stays while the dial turns", seen == "true,1,0,0", f"{seen} after {took:.1f} s")
 time.sleep(2)
 up = "['shoot','strip','dial'].filter(i=>document.getElementById(i).classList.contains('up')).join()"
 steps = [page.run(up)]
