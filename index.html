@@ -358,7 +358,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 90</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else fades so you can see the whole picture, and a control that moves by itself or follows the sound shows its level. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 91</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else fades so you can see the whole picture, and a control that moves by itself or follows the sound shows its level. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -1686,15 +1686,65 @@ function watchFrames(){
 // The phone's own light. It belongs to the running camera, so it goes out whenever that stops.
 let lightOn=false,noLight=false;
 function lightDraw(){$('lightBtn').setAttribute('aria-pressed',lightOn);$('lightBtn').classList.toggle('none',noLight||!vid.srcObject||S.facing==='user')}
+// A phone lists each of its back lenses as a camera of its own, and browsers tend to open the last
+// one: the ultra-wide or the zoom, which have no light. Only the main one does. So the first time the
+// light is wanted and isn't there, look for the lens that has it, and open that one from then on.
+let lens=null,lensBusy=false;
+try{lens=JSON.parse(localStorage['fbviz-lens']||'null')}catch(e){}
+const camTrack=()=>vid.srcObject&&vid.srcObject.getVideoTracks()[0]||null;
+async function hasLight(tr){
+ // What a camera can do is known a moment after its picture starts.
+ for(let i=0;i<15&&tr.readyState==='live';i++){
+  const c=tr.getCapabilities?tr.getCapabilities():{};
+  if(c.torch)return true;
+  if(c.exposureMode||c.whiteBalanceMode||c.focusMode)return false;
+  await sleep(100);
+ }
+ return false;
+}
+// The browser's pick, swapped for the lens with the light. An id can change from one visit to the
+// next (in the app it always does), but the name of the lens stays.
+async function toLens(s,v){
+ const tr=s.getVideoTracks()[0];
+ if(S.facing!=='environment'||!lens||tr.label===lens.label)return s;
+ const d=(await navigator.mediaDevices.enumerateDevices()).find(d=>d.kind==='videoinput'&&d.deviceId&&d.label===lens.label);
+ if(!d)return s;
+ const {facingMode,deviceId,...size}=v,open=x=>navigator.mediaDevices.getUserMedia({video:{...size,...x}});
+ tr.stop();let n;
+ try{n=await open({deviceId:{exact:d.deviceId}});lens.id=d.deviceId}
+ catch(e){console.warn(e);try{n=await open({facingMode})}catch(e2){s.getTracks().forEach(t=>t.stop());throw e2}}
+ return new MediaStream([...n.getVideoTracks(),...s.getAudioTracks()]);
+}
+// Tries the other back lenses, the main one (the lowest number) first. Returns how many it looked at,
+// or 0 when it found the light and that lens is running.
+async function findLight(){
+ const now=camTrack().label,was=lens,no=d=>+(d.label.match(/\d+(?=, facing)/)||[99])[0];
+ const all=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId&&/back|rear/i.test(d.label)&&!/infrared/i.test(d.label));
+ for(const d of all.filter(d=>d.label!==now).sort((a,b)=>no(a)-no(b))){
+  lens={id:d.deviceId,label:d.label};
+  // A lens that won't open gets three tries, then the next one its turn.
+  try{for(let i=0;;i++)try{await startCam(true,'');break}catch(e){if(i===2)throw e;await sleep(300)}}catch(e){console.warn(e);continue}
+  const tr=camTrack();
+  if(tr&&tr.label===d.label&&await hasLight(tr)){localStorage['fbviz-lens']=JSON.stringify(lens);return 0}
+ }
+ lens=was;
+ if(all.length>1||!camTrack())await busyRetry(()=>startCam(true,''));
+ return Math.max(1,all.length);
+}
 async function setLight(on){
- const tr=vid.srcObject&&vid.srcObject.getVideoTracks()[0];
- if(!tr){say('Turn the camera on to use its light');return}
- let ok=false;
- // A camera without a light takes the request and does nothing, so check what came of it.
- try{await tr.applyConstraints({advanced:[{torch:on}]});ok=!!(tr.getCapabilities&&tr.getCapabilities().torch)||tr.getSettings().torch===on}catch(e){console.warn(e)}
- if(!vid.srcObject||vid.srcObject.getVideoTracks()[0]!==tr)return;
+ if(lensBusy)return;
+ if(!camTrack()){say('Turn the camera on to use its light');return}
+ lensBusy=true;let ok=false,seen=1,moved=false;
+ try{
+  ok=await hasLight(camTrack());
+  if(!ok&&on&&S.facing!=='user'){say('Looking for the camera with the light…');seen=await findLight();ok=moved=!seen}
+  // A camera without a light takes the request and does nothing, so ask only one that has it.
+  if(ok)await camTrack().applyConstraints({advanced:[{torch:on}]});
+ }catch(e){ok=false;console.warn(e)}
+ lensBusy=false;
  noLight=!ok;lightOn=ok&&on;lightDraw();
- if(!ok)say(S.facing==='user'?'No light on the front camera. Flip to the back one to use it.':"This browser can't reach a light on this camera");
+ if(moved&&ok)say('Light on. This is the main camera, the one with the light.');
+ else if(!ok)say(S.facing==='user'?'No light on the front camera. Flip to the back one to use it.':seen>1?`No light found on any of the ${seen} back cameras`:"This browser can't reach a light on this camera");
 }
 async function startVideo(){LAT.cap=0;LAT.capReal=false;await vid.play();camAspect=(vid.videoWidth||4)/(vid.videoHeight||3);srcAsp=camAspect;hasCam=1;watchFrames();if(S.aspect==='source')resize()}
 function stopCam(){if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null}hasCam=0;$('camBtn').classList.remove('on');lightOn=noLight=false;lightDraw()}
@@ -1704,6 +1754,7 @@ function stopCam(){if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop
 async function startCam(keepSound,msg){
  ctx();
  const v={facingMode:S.facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:120}};
+ if(S.facing==='environment'&&lens)v.deviceId={ideal:lens.id};
  let s;
  stopCam();if(!keepSound)stopAudio();$('srcVid').hidden=true;vidChan=null;vid.removeAttribute('src');
  // Camera and mic in one request, so a phone asks once; fall back to picture only.
@@ -1715,6 +1766,7 @@ async function startCam(keepSound,msg){
   if(e&&e.name==='NotReadableError'){if(keepSound)throw e;s=await navigator.mediaDevices.getUserMedia({video:v});micBusy=true}
   else s=await getMedia('video',{video:v});
  }
+ s=await toLens(s,v);
  // The picture element gets the picture only. With the mic's track on it, some phones treat it as
  // a playing video with sound and pause music from other apps.
  vid.srcObject=new MediaStream(s.getVideoTracks());vid.muted=true;
@@ -1727,11 +1779,13 @@ async function startCam(keepSound,msg){
  else say('Camera live, but no microphone');
 }
 $('camBtn').onclick=async()=>{
+ if(lensBusy)return;
  if(hasCam&&vid.srcObject){stopCam();if(mode==='mic'){stopAudio();setMode('demo')}return}
  away=null;bc&&bc.postMessage({t:'claim'});
  try{await busyRetry(()=>startCam())}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
 };
 $('flipBtn').onclick=async()=>{
+ if(lensBusy)return;
  S.facing=S.facing==='user'?'environment':'user';save();
  try{await startCam(true,S.facing==='user'?'Front camera':'Back camera')}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
 };
