@@ -312,10 +312,46 @@ lit = page.brightness()
 check("the magic wand brings back a black picture", done and "Source strength: 1% to" in said and lit > 2 * dark and lit > 10,
       f"{said}, brightness {dark:.1f} then {lit:.1f}")
 photo_in_log(page, "wand")
+# The virtual back camera says it has a flash. The page has to get as far as switching it on.
 page.run("lightBtn.click()")
-time.sleep(1)
-print("light:", page.run("lightBtn.getAttribute('aria-pressed')"), page.text("status"), flush=True)
+lit = page.wait("lightBtn.getAttribute('aria-pressed')==='true'", 15)
+check("the camera light goes on", lit, page.text("status"))
+page.run("lightBtn.click()")
+check("and off", page.wait("lightBtn.getAttribute('aria-pressed')==='false'", 15), page.text("status"))
+
+# Full: the picture is as big as the screen. A dial opens in the shutter's place, and Back goes one step at a time.
+page.run("aspect.value='fill';aspect.dispatchEvent(new Event('change'))")
+time.sleep(2)
+size = page.run("""(()=>{const c=document.getElementById('c').getBoundingClientRect();
+    return JSON.stringify([c.left,c.top,c.right-innerWidth,c.bottom-innerHeight].map(Math.round))})()""")
+check("Full fills the whole screen", size == "[0,0,0,0]", size)
+page.run("document.querySelector('#modes [data-m=motion]').click()")
+page.run("document.querySelector('#tiles [data-k=zoom]').click()")
+time.sleep(2)
 photo_in_log(page, "picture")
+up = "['shoot','strip','dial'].filter(i=>document.getElementById(i).classList.contains('up')).join()"
+steps = [page.run(up)]
+for _ in range(2):
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
+    steps.append(page.run(up))
+check("Back goes from the dial to its menu to the shutter", steps == ["dial", "strip", "shoot"], steps)
+page.run("aspect.value='auto';aspect.dispatchEvent(new Event('change'))")
+
+# A phone has several back lenses and only one has the light. The page remembers that one by name, because
+# its id changes with every start. This phone has just one, so let it remember the front camera instead.
+# WebViews older than about 125 keep the names to themselves.
+names = json.loads(page.run("""navigator.mediaDevices.enumerateDevices().then(l=>JSON.stringify(
+    l.filter(d=>d.kind==='videoinput').map(d=>[d.label,!!d.deviceId])))"""))
+print("cameras:", names, flush=True)
+front = [label for label, known in names if known and "front" in label]
+if front:
+    page.run(f"localStorage['fbviz-lens']=JSON.stringify({{id:'gone',label:{json.dumps(front[0])}}});location.reload()")
+    time.sleep(8)
+    page.wait("window.camBtn&&camBtn.classList.contains('on')", 40)
+    now = page.run("[...document.querySelectorAll('video')].map(v=>v.srcObject&&v.srcObject.getVideoTracks()[0].label).join()")
+    check("opens the camera it remembers by name", now == front[0], f"{now}, wanted {front[0]}")
+    page.run("delete localStorage['fbviz-lens']")
 
 # Every start after the first one has no prompts to wait for, so the page and the window race each other.
 for attempt in 1, 2:

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--st:env(safe-area-inset-top);color-scheme:dark;--bg:#000;--sheet:#17171a;--tile:rgba(255,255,255,.12);--ink:#f4f4f6;--dim:#b4b4ba;--acc:#ffd046;--glow:rgba(255,208,70,.18);--line:rgba(255,255,255,.12);--sh:0 0 3px rgba(0,0,0,.7),0 1px 8px rgba(0,0,0,.6);--head:calc(50px + var(--st));--deck:calc(200px + env(safe-area-inset-bottom));--ease:cubic-bezier(.2,0,0,1)}
+:root{--st:env(safe-area-inset-top);color-scheme:dark;--bg:#000;--sheet:#17171a;--tile:rgba(255,255,255,.12);--ink:#f4f4f6;--dim:#b4b4ba;--acc:#ffd046;--glow:rgba(255,208,70,.18);--line:rgba(255,255,255,.12);--sh:0 0 1px rgba(0,0,0,.8),0 0 2px rgba(0,0,0,.85),0 0 5px rgba(0,0,0,.6),0 1px 10px rgba(0,0,0,.5);--head:calc(50px + var(--st));--deck:calc(200px + env(safe-area-inset-bottom));--ease:cubic-bezier(.2,0,0,1)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 Roboto,system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;object-fit:contain;touch-action:none;cursor:crosshair}
@@ -28,8 +28,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 
 /* ---- the black strip above the picture: quick controls. --head is its height ---- */
 body.clean{--head:var(--st)}
-#topbar{position:fixed;z-index:4;top:0;left:0;right:0;height:var(--head);padding:var(--st) max(0px,50vw - 240px) 0;background:#000;display:flex;align-items:center;justify-content:space-around}
-#topbar .ib{color:#fff;transition:color .2s}
+#topbar{position:fixed;z-index:4;top:0;left:0;right:0;height:var(--head);padding:var(--st) max(0px,50vw - 240px) 0;isolation:isolate;display:flex;align-items:center;justify-content:space-around}
+#topbar .ib{color:#fff;transition:color .2s,opacity .2s}
 #topbar .ib:active svg{transform:scale(.85)}
 /* On is yellow, everywhere */
 #topbar .ib[aria-pressed=true],#topbar .ib[aria-expanded=true],#shufBtn.on,#wandBtn.on{background:none;color:var(--acc)}
@@ -45,24 +45,27 @@ body.clean{--head:var(--st)}
 #hud:not([hidden])~#tags{top:calc(var(--head) + 112px)}
 body.clean #hud~#tags{top:calc(var(--head) + 14px)}
 #tags>*{background:rgba(0,0,0,.5);backdrop-filter:blur(12px);color:#fff;font-size:13px;line-height:1.35;font-weight:500;padding:7px 14px;border-radius:18px;max-width:420px;text-align:center}
-#recTime{background:#d9202f;font-variant-numeric:tabular-nums}
-#rise{position:fixed;left:0;right:0;bottom:var(--deck);z-index:2;display:flex;flex-direction:column;pointer-events:none}
-/* The menus have no box of their own: the picture darkens behind them and fades back in above */
-#ctl{position:relative;isolation:isolate}
-#ctl::before{content:'';position:absolute;z-index:-1;inset:-72px 0 0;pointer-events:none;opacity:0;transition:opacity .28s;background:linear-gradient(to top,rgba(0,0,0,.84),rgba(0,0,0,.7) calc(100% - 100px),rgba(0,0,0,.6) calc(100% - 72px),rgba(0,0,0,.27) calc(100% - 34px),rgba(0,0,0,.08) calc(100% - 13px),rgba(0,0,0,0))}
+#recTime{background:#d9202f;font-variant-numeric:tabular-nums;min-height:0;pointer-events:auto}
+/* The rows above the shutter's place have no box of their own: the picture darkens behind them and
+   fades back in above. The shade reaches down behind everything under them too. */
+#ctl{position:absolute;left:0;right:0;bottom:100%;isolation:isolate;pointer-events:none}
+#ctl::before{content:'';position:absolute;z-index:-1;inset:-72px 0 calc(58px - var(--deck));pointer-events:none;opacity:0;transition:opacity .28s;background:linear-gradient(to top,rgba(0,0,0,.4),rgba(0,0,0,.32) calc(100% - 100px),rgba(0,0,0,.26) calc(100% - 72px),rgba(0,0,0,.12) calc(100% - 34px),rgba(0,0,0,.03) calc(100% - 13px),rgba(0,0,0,0))}
 #ctl.open::before{opacity:1}
 #ctl.open{pointer-events:auto}
 .roll{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .28s var(--ease),opacity .2s,visibility .28s}
 .roll>div{overflow:hidden;min-height:0}
 .roll.up{grid-template-rows:1fr;opacity:1;visibility:visible}
+.lay{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .18s,transform .28s var(--ease),visibility 0s .18s}
+.lay.up{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .28s var(--ease),visibility 0s}
 .hs{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 .hs::-webkit-scrollbar{display:none}
 /* Centred while everything fits, scrolling from the start when it doesn't */
 .hs>:first-child{margin-left:auto}.hs>:last-child{margin-right:auto}
-#tiles{gap:4px;padding:10px 12px 10px}
+#strip{display:flex;align-items:center}
+#tiles{flex:1;min-width:0;gap:4px;padding:8px 12px}
 .tile{flex:none;width:68px;min-height:0;padding:0;background:none;border-radius:14px;color:#fff;font-size:12px;line-height:1.2;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:3px;text-shadow:var(--sh)}
 .tile .ic{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;transition:background .2s,color .2s}
-.tile .ic svg.i{width:26px;height:26px;filter:drop-shadow(0 0 2px rgba(0,0,0,.55))}
+.tile .ic svg.i{width:26px;height:26px;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8)) drop-shadow(0 0 4px rgba(0,0,0,.45))}
 .tile .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.tile.on,.tile[aria-expanded=true]{background:none;color:var(--acc)}
 .tile[aria-expanded=true] .ic{background:rgba(255,255,255,.16)}
@@ -77,45 +80,75 @@ button.chip.on,.chip[aria-checked=true],.chip[aria-selected=true]{background:non
 .chip svg.i{width:18px;height:18px}
 select.chip{appearance:none;field-sizing:content;padding-right:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 7px center/15px;max-width:200px;text-overflow:ellipsis;font-weight:500}
 select.chip option{background:#1b1a1d;color:#fff}
-#tiles.chips{gap:4px;padding:10px 10px 12px}
-#lvl{height:4px;margin:10px 20px 0;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}#lvl i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--acc);border-radius:2px}
+#tiles.chips{gap:4px;padding:8px 10px}
+#lvl{height:4px;margin:10px 20px 6px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}#lvl i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--acc);border-radius:2px}
 /* Everything that follows the sound, each with a level like a channel on a mixing desk */
 #live{gap:2px;padding:12px 12px 2px;align-items:flex-end}
 .live{flex:none;min-width:68px;min-height:0;padding:0 5px;background:none;border-radius:14px;color:#fff;font-size:12px;line-height:1.2;font-weight:500;display:grid;grid-template-columns:1fr auto auto 1fr;align-items:center;gap:4px 7px;text-shadow:var(--sh);white-space:nowrap}
-.live svg.i{grid-column:2;width:24px;height:24px;filter:drop-shadow(0 0 2px rgba(0,0,0,.55))}
+.live svg.i{grid-column:2;width:24px;height:24px;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8)) drop-shadow(0 0 4px rgba(0,0,0,.45))}
 .live .lv{width:7px;height:38px;border-radius:3.5px;background:rgba(255,255,255,.24);overflow:hidden}
 .live .lv i{display:block;width:100%;height:100%;border-radius:3.5px;background:var(--acc);transform-origin:bottom;transform:scaleY(0)}
 .live .nm{grid-column:1/-1;text-align:center}
 .live[aria-expanded=true]{background:none;color:var(--acc)}
 #live p{margin:0 auto;padding:6px 0;font-size:13px;color:rgba(255,255,255,.86);text-shadow:var(--sh)}
-/* The dial: a ruler that slides under a fixed mark */
-#dial .dh{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:14px 12px 0;text-align:center}
+/* The dial: a ruler that slides under a fixed mark. How it moves (#tune) is above it. */
+#dial{display:flex;flex-direction:column;justify-content:center}
+#dial .dh{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 12px;text-align:center}
 #dName{font-size:13px;color:#e2e2e6;text-shadow:var(--sh)}
 #dName b{display:block;font-size:20px;line-height:1.2;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
 .ib{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:none;display:grid;place-items:center}
 .ib svg.i{width:22px;height:22px}
-#ruler{position:relative;height:46px;margin-top:4px;overflow:hidden;touch-action:none;cursor:grab;-webkit-mask:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
+#ruler{position:relative;flex:none;height:46px;margin-top:2px;overflow:hidden;touch-action:none;cursor:grab;-webkit-mask:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
 #ruler:active{cursor:grabbing}
-#ticks{position:absolute;left:50%;top:14px;height:18px;margin-left:-1px;will-change:transform;background:repeating-linear-gradient(to right,#fff 0 1.5px,transparent 1.5px var(--maj)) 0 0/100% 18px no-repeat,repeating-linear-gradient(to right,rgba(255,255,255,.55) 0 1.5px,transparent 1.5px var(--min)) 0 4px/100% 10px no-repeat}
+/* Each mark has a dark edge, so it shows on a bright picture too */
+#ticks{position:absolute;left:50%;top:14px;height:18px;margin-left:-1px;will-change:transform;background:repeating-linear-gradient(to right,#fff 0 1.5px,rgba(0,0,0,.4) 1.5px 3px,transparent 3px var(--maj)) 0 0/100% 18px no-repeat,repeating-linear-gradient(to right,rgba(255,255,255,.55) 0 1.5px,rgba(0,0,0,.25) 1.5px 3px,transparent 3px var(--min)) 0 4px/100% 10px no-repeat}
 #ticks.steps{transition:transform .14s var(--ease)}
 #ticks i{position:absolute;top:24px;width:6px;height:6px;margin-left:-2px;border-radius:50%;background:var(--acc)}
 #ruler::after{content:'';position:absolute;left:50%;top:6px;width:2px;height:34px;margin-left:-1px;border-radius:1px;background:var(--acc)}
-#nest,#opts,#mot{gap:2px;padding:8px 10px 2px}
-#nest{padding-top:10px;padding-bottom:0}#nest:not([hidden])+.dh{padding-top:8px}
+#nest,#opts,#parts,#mot{gap:2px;padding:8px 10px 2px}
+/* The envelope: its shape, drawn behind the four settings that make it, and a dot where it is now */
+#env{position:relative;flex:none;width:252px;height:52px;margin:0 6px;border-radius:12px;background:rgba(255,255,255,.1)}
+#env svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#env path{fill:rgba(255,255,255,.14);stroke:rgba(255,255,255,.75);stroke-width:1.6;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#env path+path{fill:none;stroke:var(--acc);stroke-width:2.4}#env circle{fill:var(--acc)}
+#env .chip{position:absolute;top:0;width:25%;height:100%;padding:0 0 3px;justify-content:center;align-items:flex-end;font-size:11.5px}
+#env [data-j=dec]{left:25%}#env [data-j=sus]{left:50%}#env [data-j=g]{left:75%}
 .chip .mv{width:9px;height:9px;border-radius:50%;border:2px solid var(--acc)}.chip .mv.au{background:var(--acc)}
-#opts{padding-bottom:8px}
-#nest .chip,#mot .chip{min-height:38px;font-size:13.5px}
+#opts{padding:4px 10px}
+#nest .chip,#parts .chip,#mot .chip{min-height:38px;font-size:13.5px}
 /* A thin line between the groups: how it moves, what it follows, what the dial turns */
 #mot .sg{flex:none;display:flex}
 #mot .sg:not(:last-child)::after,#mot select+.tg::before{content:'';flex:none;align-self:center;width:1px;height:16px;background:rgba(255,255,255,.3)}
 #mot .sg:not(:last-child)::after{margin:0 6px}
+/* While the dial turns, only its name, its value and the ruler stay, so the whole picture shows */
+#modes,#dial .ib{transition:opacity .2s}
+body.adj #topbar .ib,body.adj #topbar::before,body.adj #bar,body.adj #modes,body.adj .roll.up,body.adj #dial .ib,body.adj #ctl.open::before{opacity:0}
+body.adj.full #deck::before{opacity:0}
+/* and, above it where no finger covers it, the level of what it changes: from min to max, with a mark at the last peak */
+#dMeter{position:absolute;left:0;right:0;bottom:100%;height:22px;display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;text-shadow:var(--sh)}
+body.adj #dMeter.on{opacity:1;visibility:visible}
+#dMeter span{width:62px}#dMeter span:first-child{text-align:right}
+#dMeter div{position:relative;width:min(200px,46%);height:8px;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.42);box-shadow:0 0 0 1px rgba(255,255,255,.45),0 0 5px rgba(0,0,0,.55)}
+#dMeter i{position:absolute;inset:0;background:var(--acc);transform-origin:left;transform:scaleX(0)}
+#dMeter b{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff}
 
-/* ---- the black area under the picture: modes, shutter, settings ---- */
-#deck{position:fixed;left:0;right:0;bottom:0;height:var(--deck);padding-bottom:env(safe-area-inset-bottom);z-index:3;background:#000;display:flex;flex-direction:column;touch-action:pan-x;user-select:none;-webkit-user-select:none}
-#modes{height:48px;align-items:center;gap:2px;padding:0 14px;flex:none}
-#modes button{flex:none;min-height:0;height:40px;padding:0 13px;border-radius:12px;background:none;color:rgba(255,255,255,.82);font-size:13px;letter-spacing:.35px;text-transform:uppercase;transition:color .2s}
+/* ---- the black area under the picture. From the bottom: the menu, then one spot (#slot) that holds
+   the shutter, the open menu's controls or a dial, then photo or video, where the next rows open ---- */
+#deck{position:fixed;left:0;right:0;bottom:0;height:var(--deck);padding-bottom:env(safe-area-inset-bottom);z-index:3;isolation:isolate;display:flex;flex-direction:column;touch-action:pan-x;user-select:none;-webkit-user-select:none}
+#deck::before,#topbar::before{content:'';position:absolute;inset:0;z-index:-1;background:#000;pointer-events:none;transition:opacity .2s}
+#slot{position:relative;height:94px;flex:none}
+#bar{transition:opacity .2s,visibility 0s}
+#deck.rows #bar{opacity:0;visibility:hidden;transition:opacity .18s,visibility 0s .18s}
+/* Full: the picture is behind everything, so the black turns into a light shade */
+body.full #deck::before{inset:-50px 0 0;background:linear-gradient(to top,rgba(0,0,0,.42),rgba(0,0,0,.3) calc(100% - 90px),rgba(0,0,0,.12) calc(100% - 34px),rgba(0,0,0,.03) calc(100% - 13px),rgba(0,0,0,0))}
+body.full #deck.rows::before{opacity:0}
+body.full #topbar::before{inset:0 0 -24px;background:linear-gradient(to bottom,rgba(0,0,0,.42),rgba(0,0,0,.26) 60%,rgba(0,0,0,0))}
+body.full .side:not(.pic),body.full #cap{background:rgba(0,0,0,.32)}
+body.full #topbar .ib svg,body.full #deck .ib svg,body.full .side svg{filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8)) drop-shadow(0 0 4px rgba(0,0,0,.45))}
+#modes{position:relative;height:48px;align-items:center;gap:2px;padding:0 14px;flex:none}
+#modes button{flex:none;min-height:0;height:40px;padding:0 13px;border-radius:12px;background:none;color:rgba(255,255,255,.86);text-shadow:var(--sh);font-size:13px;letter-spacing:.35px;text-transform:uppercase;transition:color .2s}
 #modes button[aria-expanded=true]{color:var(--acc);-webkit-text-stroke:.4px currentColor}
-#shoot{height:94px;flex:none;display:grid;grid-template-columns:1fr 84px 1fr;place-items:center}
+#shoot{display:grid;grid-template-columns:1fr 84px 1fr;place-items:center}
 .side{width:50px;height:50px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
 #galQuick{position:relative;overflow:hidden}
 #galQuick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -142,8 +175,8 @@ body.recording #cap,body.recording #galQuick{visibility:hidden}
 #cleanBtn .shut{display:none}
 
 /* Full view: only the picture, and a faint button to bring everything back */
-body.clean #topbar,body.clean #hud,body.clean #tags>:not(#recTime),body.clean #rise{display:none}
-body.clean #deck{background:none;pointer-events:none}
+body.clean #topbar,body.clean #hud,body.clean #tags>:not(#recTime),body.clean #deck::before{display:none}
+body.clean #deck{pointer-events:none}
 body.clean #modes,body.clean #shoot,body.clean #toggle,body.clean #cap{visibility:hidden}
 body.clean #cleanBtn{pointer-events:auto;opacity:.4;filter:drop-shadow(0 1px 2px #000)}
 body.clean #cleanBtn:hover,body.clean #cleanBtn:focus-visible{opacity:1}
@@ -223,19 +256,20 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
 
 /* ---- wide screens and phones held sideways: the controls stand on the right (WIDE in the script) ---- */
 @media(min-width:541px) and (min-aspect-ratio:1/1){
- #deck{left:auto;top:0;width:320px;height:auto;padding:calc(50px + var(--st)) env(safe-area-inset-right) 0 0;justify-content:center}
- #modes{height:auto;flex-wrap:wrap;justify-content:center;padding:0 10px 10px}#modes>*{margin:0!important}#modes button{padding:0 9px}
+ #deck{left:auto;top:0;width:320px;height:auto;padding:0 env(safe-area-inset-right) max(4px,env(safe-area-inset-bottom)) 0;justify-content:flex-end}
+ body.full #deck::before{inset:0 0 0 -60px;background:linear-gradient(to left,rgba(0,0,0,.45),rgba(0,0,0,.34) calc(100% - 110px),rgba(0,0,0,.13) calc(100% - 40px),rgba(0,0,0,0))}
+ body.full:not(.adj) #deck.rows::before{opacity:1}#ctl::before,body.full #topbar::before{display:none}
+ #modes{height:auto;flex-wrap:wrap;justify-content:center;padding:2px 4px 4px}#modes>*{margin:0!important}#modes button{padding:0 7px}
  :root{--head:var(--st)}
  #topbar{left:auto;width:320px;height:calc(50px + var(--st));padding-left:20px;padding-right:calc(20px + env(safe-area-inset-right))}
- #rise,#tags{right:320px}#rise{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+ #tags{right:320px}
  #hud{max-width:calc(100vw - 364px)}
  #panel{left:auto;top:0;width:320px;height:auto;border-radius:28px 0 0 28px}
  #panel.hide{transform:translateX(102%)}
  #sheetTop::before{display:none}
  body.clean #recTime{margin-right:-320px}
 }
-@media(max-height:600px){#nest{padding-top:8px}#nest:not([hidden])+.dh{padding-top:2px}#nest~#ruler{margin-top:0}}
-@media(max-height:430px){.tile .ic{width:38px;height:38px}#tiles{padding:6px 12px 8px}#dial .dh{padding-top:4px}#dName b{font-size:17px}#ruler{margin-top:0}#opts,#mot{padding-top:4px}#shoot{height:88px}}
+@media(max-height:430px){.tile .ic{width:38px;height:38px}#tiles{padding:6px 12px}#dName b{font-size:17px}#ruler{margin-top:0}#parts,#mot,#nest{padding-top:4px}#parts+#mot{padding-top:0}#slot{height:88px}}
 @media(max-width:330px){.side{width:46px;height:46px}#cap button{width:50px}#quick .tile{width:58px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 </style>
@@ -301,7 +335,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
   </section>
   <section class="pane" id="t_look" role="tabpanel" hidden>
     <label class="sel">Frame <select id="aspect" aria-label="Frame shape">
-      <option value="auto">Snap to nearest shape</option><option value="fill">Fill the space</option><option value="source">Match the source</option>
+      <option value="auto">Snap to nearest shape</option><option value="fill">Full</option><option value="source">Match the source</option>
       <option value="1:1">1:1 square</option><option value="4:3">4:3</option><option value="3:4">3:4 tall</option><option value="3:2">3:2</option><option value="2:3">2:3 tall</option><option value="16:9">16:9 wide</option><option value="9:16">9:16 tall</option>
     </select></label>
     <div class="row"><button id="mirror">Mirror</button></div>
@@ -317,7 +351,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div id="g_t"></div>
     <div class="row" style="margin-top:8px"><button id="hudBtn">On-screen stats</button><button id="lowlat">Direct-to-screen drawing: off</button></div>
     <p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p>
-    <p class="keys">Each slider's Motion button moves it between its own min and max. Auto moves it on its own (Glide drifts to random spots, Speed sweeps steadily); Audio follows the sound. Randomize only ever sets up Auto motion and leaves sliders on Audio alone. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
+    <p class="keys">Each slider's Motion button moves it between its own min and max. Auto moves it on its own (Glide drifts to random spots, Speed sweeps steadily). Audio follows the sound with an envelope: Attack, Decay, Sustain and Release. Pick a style to start from, then change any part of it. Randomize only ever sets up Auto motion and leaves sliders on Audio alone. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
   </section>
   <section class="pane" id="t_gallery" role="tabpanel" hidden>
     <p class="keys" id="galInfo"></p>
@@ -326,7 +360,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 86</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 91</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else fades so you can see the whole picture, and a control that moves by itself or follows the sound shows its level. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -342,32 +376,37 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
   <button id="wandBtn" class="ib" aria-label="Magic wand: fix a white or black picture" title="Magic wand"><svg class="i" viewBox="0 0 24 24"><path d="M4.3 17.4L14.6 7.1l2.3 2.3L6.6 19.7a1.63 1.63 0 0 1-2.3-2.3zM12 9.7l2.3 2.3"/><path d="M19.4 2.4v4M17.4 4.4h4M9 2.8v3.4M7.3 4.5h3.4M19.8 13.4v3.4M18.1 15.1h3.4"/></svg></button>
   <button id="shufBtn" class="ib" aria-label="Shuffle: randomize the look" title="Shuffle"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 16.5h2.8c5.2 0 6.2-9 11.4-9h2.8M3.5 7.5h2.8c1.9 0 3.2 1.1 4.3 2.7M13.4 13.8c1.1 1.6 2.4 2.7 4.3 2.7h2.8M17.6 4.4l3.1 3.1-3.1 3.1M17.6 13.4l3.1 3.1-3.1 3.1"/></svg></button>
 </div>
-<div id="tags"><span id="recTime" hidden></span><div id="pauseTag" hidden>Paused · tap to resume</div><div id="status" role="status" hidden></div></div>
-<div id="rise">
-  <div id="ctl">
-    <div class="roll" id="dial"><div>
-      <div id="nest" class="hs" role="tablist" aria-label="Ghost pulse" hidden></div>
-      <div class="dh"><button id="dUndo" class="ib" aria-label="Undo"><svg class="i" viewBox="0 0 24 24"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><div id="dName"><span id="dLabel"></span><b id="dVal"></b></div><button id="dLock" class="ib"></button></div>
-      <div id="ruler" role="slider" tabindex="0" aria-labelledby="dLabel"><div id="ticks"></div></div>
-      <div id="opts" class="hs" role="radiogroup" aria-labelledby="dLabel"></div>
-      <div id="mot" class="hs"></div>
-    </div></div>
-    <div class="roll" id="strip"><div><div id="live" class="hs" role="group" aria-label="Following the sound" hidden></div><div id="lvl" aria-hidden="true" hidden><i></i></div><div id="tiles" class="hs"></div></div></div>
-  </div>
-</div>
+<div id="tags"><button id="recTime" aria-label="Stop recording" title="Stop recording" hidden></button><div id="pauseTag" hidden>Paused · tap to resume</div><div id="status" role="status" hidden></div></div>
 <div id="deck">
-  <div id="modes" class="hs" role="toolbar" aria-label="Modes"></div>
-  <div id="shoot">
-    <button id="galQuick" class="side" aria-label="Open the gallery" title="Gallery"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.6" cy="9.4" r="1.6"/><path d="M4 17l4.8-4.3 3.2 2.8 3.6-3.9 4.6 4.6"/></svg><img alt="" hidden></button>
-    <button id="snapBtn" class="side" aria-label="Take a picture" title="Take a picture" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-    <button id="shutter" aria-label="Take a picture" title="Take a picture"></button>
-    <button id="flipQuick" class="side" aria-label="Switch front and back camera" title="Front/back camera"><svg class="i" viewBox="0 0 24 24"><path d="M19.5 11A7.6 7.6 0 0 0 6 7.2L4.5 9M4.5 13A7.6 7.6 0 0 0 18 16.8l1.5-1.8"/><path d="M4.5 4.8V9h4.2M19.5 19.2V15h-4.2"/></svg></button>
-  </div>
   <div id="bar">
     <button id="toggle" class="ib" aria-label="Show settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
     <div id="cap" role="radiogroup" aria-label="Photo or video"><button id="capPhoto" role="radio" aria-checked="true" aria-label="Photo" title="Photo"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button id="capVideo" role="radio" aria-checked="false" aria-label="Video" title="Video"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="12" height="11" rx="3"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></button></div>
     <button id="cleanBtn" class="ib" aria-label="Full view: hide the controls" aria-pressed="false" title="Full view (B)"><svg class="i" viewBox="0 0 24 24"><g class="open"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="shut"><path d="M3 3l18 18"/><path d="M10.6 5.6A10 10 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3 3.8M6.2 6.9A16 16 0 0 0 2 12s3.6 6.5 10 6.5a9.6 9.6 0 0 0 4.3-1"/></g></svg></button>
   </div>
+  <div id="slot">
+    <div id="ctl">
+      <div class="roll" id="tune"><div>
+        <div id="parts" class="hs" role="radiogroup" aria-label="What the dial turns" hidden></div>
+        <div id="mot" class="hs"></div>
+        <div id="nest" class="hs" role="tablist" aria-label="Ghost pulse" hidden></div>
+      </div></div>
+      <div class="roll" id="over"><div><div id="live" class="hs" role="group" aria-label="Following the sound" hidden></div><div id="lvl" aria-hidden="true"><i></i></div></div></div>
+    </div>
+    <div id="dMeter" aria-hidden="true"><span></span><div><i></i><b></b></div><span></span></div>
+    <div id="shoot" class="lay up">
+      <button id="galQuick" class="side" aria-label="Open the gallery" title="Gallery"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.6" cy="9.4" r="1.6"/><path d="M4 17l4.8-4.3 3.2 2.8 3.6-3.9 4.6 4.6"/></svg><img alt="" hidden></button>
+      <button id="snapBtn" class="side" aria-label="Take a picture" title="Take a picture" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button id="shutter" aria-label="Take a picture" title="Take a picture"></button>
+      <button id="flipQuick" class="side" aria-label="Switch front and back camera" title="Front/back camera"><svg class="i" viewBox="0 0 24 24"><path d="M19.5 11A7.6 7.6 0 0 0 6 7.2L4.5 9M4.5 13A7.6 7.6 0 0 0 18 16.8l1.5-1.8"/><path d="M4.5 4.8V9h4.2M19.5 19.2V15h-4.2"/></svg></button>
+    </div>
+    <div class="lay" id="strip"><div id="tiles" class="hs"></div></div>
+    <div class="lay" id="dial">
+      <div class="dh"><button id="dBack" class="ib" aria-label="Back to the controls" title="Back"><svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><div id="dName"><span id="dLabel"></span><b id="dVal"></b></div><button id="dLock" class="ib"></button></div>
+      <div id="ruler" role="slider" tabindex="0" aria-labelledby="dLabel"><div id="ticks"></div></div>
+      <div id="opts" class="hs" role="radiogroup" aria-labelledby="dLabel"></div>
+    </div>
+  </div>
+  <div id="modes" class="hs" role="toolbar" aria-label="Modes"></div>
 </div>
 <div id="viewer" hidden role="dialog" aria-label="Capture">
   <div id="vMedia"></div>
@@ -414,15 +453,15 @@ const WIDE=matchMedia('(min-width:541px) and (min-aspect-ratio:1/1)');
 const P=[
  ['zoom','Zoom per pass',.5,1.15,.001,1.03,'m'],
  ['rot','Rotate per pass',-.6,.6,.001,.02,'m'],
- ['sx','Drift x',-.3,.3,.001,0,'m'],
- ['sy','Drift y',-.3,.3,.001,0,'m'],
+ ['sx','Shift X',-.3,.3,.001,0,'m'],
+ ['sy','Shift Y',-.3,.3,.001,0,'m'],
  ['views','Number of copies',1,3,1,1,'c'],
  ['border','Copy frame lines',0,1,.01,0,'c'],
  ...[1,2,3].flatMap(i=>[
-  ['c'+i+'s','Scale',.1,1.2,.005,i>1?.5:1,'c'+i],
-  ['c'+i+'r','Angle',-3.1416,3.1416,.005,0,'c'+i],
-  ['c'+i+'x','Position x',-1.2,1.2,.005,[0,-.5,.5][i-1],'c'+i],
-  ['c'+i+'y','Position y',-1,1,.005,0,'c'+i]]),
+  ['c'+i+'s','Size',.1,1.2,.005,i>1?.5:1,'c'+i],
+  ['c'+i+'r','Rotate',-3.1416,3.1416,.005,0,'c'+i],
+  ['c'+i+'x','Shift X',-1.2,1.2,.005,[0,-.5,.5][i-1],'c'+i],
+  ['c'+i+'y','Shift Y',-1,1,.005,0,'c'+i]]),
  ['hue','Hue shift per pass',0,.3,.001,.03,'l'],
  ['decay','Persistence',.8,1,.001,.965,'l'],
  ['con','Contrast (CRT curve)',.8,1.7,.01,1.15,'l'],
@@ -448,7 +487,7 @@ const P=[
  ['res','Render quality',.3,1,.05,.75,'t'],
  ['autot','Seconds between randoms',2,120,1,15,'a']
 ];
-const GROUPS=[['m','Motion'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
+const GROUPS=[['m','Transform'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
 const NOAU=['res','look','views','autot','lev','lowhz','hihz'];
 const NOLOCK=['res','look','autot','lev','lowhz','hihz'];
@@ -477,8 +516,39 @@ const PRESETS={
 try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);S.auto=0;if(!o.hudOff){S.hud=0;S.hudOff=1}}catch(e){}
 // A slider's motion settings before the user has touched them. The ghost pulse starts on a steady
 // speed; everything else starts on a slow glide.
-const newAu=k=>Object.assign({on:0,t:'glide',sp:12,y:wrapDef(k),s:1,g:1.2,m:1,in:.3,atk:.03,pk:1,lo:S[k],hi:S[k],f:0},k==='ghost'?{t:'speed',at:'speed',sp:60,f:1}:null);
+//
+// Whatever follows the sound moves by one envelope. trig sets it off: 0 loudness, 1 beats, 2 hard
+// cuts, in the band f (all, bass, treble). It climbs in atk seconds, drops in dec to the share sus of
+// its peak, stays while the sound lasts, and falls back in g (Release). stk is how much of what's
+// left a new hit builds on. full: every beat goes all the way, else louder ones go further. vel: the
+// envelope sets the slider's speed instead of its place, and flip turns it around on beats.
+// The old styles are starting points that fill all of that in. m is the one it came from, which is
+// also what versions before 87 go by if they get a new look.
+const SHAPES=[
+ {trig:0,atk:.03,dec:3,sus:1,g:3,stk:1,full:0,vel:0,flip:0},
+ {trig:1,atk:.03,dec:1.2,sus:0,g:1.2,stk:1,full:1,vel:0,flip:0},
+ {trig:0,atk:.1,dec:2,sus:.4,g:.6,stk:1,full:0,vel:1,flip:1,sp:33},
+ {trig:1,atk:.5,dec:0,sus:0,g:0,stk:0,full:1,vel:0,flip:0},
+ {trig:2,atk:0,dec:1.2,sus:0,g:1.2,stk:0,full:1,vel:0,flip:0}];
+// Which starting point a slider still has the make-up of, whatever its times. -1: one of its own.
+const shapeOf=a=>a.vel?(a.trig===0&&a.flip?2:-1):a.trig===0?(a.sus===1&&a.stk===1?0:-1):a.sus>0?-1:a.trig===2?4:!a.full?-1:a.dec>0&&a.stk===1?1:!a.dec&&!a.g&&!a.stk?3:-1;
+const newAu=k=>Object.assign({on:0,t:'glide',sp:12,y:wrapDef(k),s:1,m:1,pk:1,lo:S[k],hi:S[k],f:0},SHAPES[1],k==='ghost'?{t:'speed',at:'speed',sp:60,f:1}:null);
 // Settings saved by an older version: fill in what was added since, drop what no longer exists.
+// A style from before the envelope, as the envelope that moves the same way.
+function toEnv(a,k){
+ const {g,atk,sp}=a,most=v=>Math.min(15,v),up=Math.min(atk,Math.max(.05,g)*.95);
+ Object.assign(a,SHAPES[a.m]||SHAPES[1],[
+  {atk,dec:g,g},
+  // Attack and fall used to share one pulse time.
+  {atk:up,dec:g-up,g:g-up},
+  // The sound set a speed that beats kicked to 2.5 times as much, and it coasted to a stop.
+  {sp:Math.min(240,sp*2.75),dec:most(3.3*g),g:most(2*(a.in??.3))},
+  {atk:g},
+  {dec:g,g}][a.m]);
+ if(k==='ghost'&&a.f===3){a.trig=2;a.f=0}
+ if(k==='ghost'&&a.trig===0)a.trig=1;
+ delete a.in;
+}
 function tidy(){
  if(!S.au||typeof S.au!=='object')S.au={};
  if(!S.lock||typeof S.lock!=='object')S.lock={};
@@ -492,10 +562,11 @@ function tidy(){
  for(const k of ['techo','tgap']){delete S[k];delete S.lock[k]}
  for(const k in S.au){
   if(!RANGE[k]){delete S.au[k];continue}
-  const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.in==null)a.in=.3;if(a.atk==null)a.atk=.03;
+  const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.atk==null)a.atk=.03;
   // Glide used to ease back with a long tail; now it falls at a steady speed. The same setting
   // would drop much sooner, so older ones are stretched to take about as long as they did.
   if(!a.pk){if(a.t==='audio'&&a.m===0)a.g=Math.min(15,a.g*2.5);a.pk=1}
+  if(a.trig==null)toEnv(a,k);
  }
 }
 tidy();
@@ -513,17 +584,25 @@ const show=(k,v)=>{
  return fmt(v,RANGE[k][2]);
 };
 // Motion menu settings. Audio-only: s, g. Auto motion only: sp. Every mode: lo, hi.
-const AUX={sp:'Speed',s:'Sensitivity',atk:'Attack (seconds)',g:'Fall time (seconds)',in:'Inertia (seconds)',lo:'Min',hi:'Max'};
-// The time slider reaches further where slow makes sense: Glide's fall and a hard cut's decay.
-const gMax=m=>m===0?15:m===4?8:AUXR.g[1];
-const AUXR={s:[0,4,.01],atk:[0,1,.01],g:[.05,4,.01],in:[0,6,.05],sp:[.5,120,.5]};
-// Defaults for settings added later, so older presets and links fill them in.
-const AUXD={in:.3,atk:.03};
-const AUXM={sp:'auto',s:'audio',atk:'audio',g:'audio',in:'audio'};
-const auxFmt=(j,v,k)=>j==='sp'?(+v).toFixed(v<10?1:0)+' / min':AUXR[j]?(+v).toFixed(2):show(k,v);
+const AUX={s:'Sensitivity',atk:'Attack',dec:'Decay',sus:'Sustain',g:'Release',stk:'Stack',sp:'Speed',lo:'Min',hi:'Max'};
+const AUXR={s:[0,4,.01],atk:[0,1,.002],dec:[0,1,.002],sus:[0,1,.01],g:[0,1,.002],stk:[0,1,.01],sp:[0,1,.002]};
+// Times and speeds run from tiny to huge, so their sliders are curved: [value at the far end, power].
+const CURVE={atk:[15,3],dec:[15,3],g:[15,3],sp:[240,2]};
+const auxPos=(j,v)=>CURVE[j]?Math.pow(v/CURVE[j][0],1/CURVE[j][1]):v;
+const auxVal=(j,x)=>{if(!CURVE[j])return x;const v=CURVE[j][0]*Math.pow(x,CURVE[j][1]),r=n=>Math.round(v*n)/n;return j==='sp'?Math.max(.5,r(v<10?10:1)):r(v<.1?1000:v<1?100:20)};
+const auxFmt=(j,v,k)=>{
+ v=+v;if(j==='sp')return v.toFixed(v<10?1:0)+' / min';if(j==='sus'||j==='stk')return Math.round(v*100)+'%';
+ return CURVE[j]?v<1?Math.round(v*1000)+' ms':v.toFixed(v<10?2:1)+' s':AUXR[j]?v.toFixed(2):show(k,v);
+};
 // Two kinds of motion: Auto (moves on its own: Glide or Speed) and Audio (follows the sound).
 const MT=[['auto','Auto'],['audio','Audio']],MTA=[['glide','Glide'],['speed','Speed']];
-const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.',audio:'Works like the peak marker on a level meter. Each sound pushes it up from min toward max, the louder the further, and sounds that come close together add up and push it higher. Then it slowly falls back at a steady speed. Fall time is how long it takes to drop from max to min. Sensitivity sets how far each sound pushes it. Attack is how fast it jumps up (short = right on the beat).'};
+const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.'};
+const TRHINT=['Every sound sets it off, and louder sounds go further. Sensitivity sets how far.','Every beat sets it off. Turn Sensitivity up to catch softer beats too, down for only the loudest; at 0 there are none.','Hard cuts set it off: the music suddenly stops, drops to something much quieter, or slams back in. Ordinary beats do nothing. Turn Sensitivity up to catch smaller cuts, down for only the big ones.'];
+const envHint=(a,spin)=>`${a.trig===1&&!a.full?'Every beat sets it off, and louder beats go further. Sensitivity sets how far.':TRHINT[a.trig]} Then it climbs in the Attack time, comes down to the Sustain level in the Decay time, stays there while the sound lasts, and falls back in the Release time. Each time is for the whole way between min and max. Stack is what a new hit does with what's left of the last one: at 0% it starts over from min, at 100% it adds on top.`
+ +(a.trig===1?a.full?' Full hits is on: every beat goes all the way. Turn it off and louder beats go further than soft ones.':' Turn Full hits on to send every beat all the way.':'')
+ +(a.vel?` All of that sets how fast it ${spin?'turns':'moves'}, not where it is: Speed is its pace at the very top.`+(a.flip?` Every beat ${spin?'flips which way it turns':'turns it around'}.`:''):'');
+// On and off, for a slider that follows the sound: [id, name, setting].
+const TOG=[['fu','Full hits','full'],['fl','Flip on beats','flip'],['iv','Invert','inv']];
 const slHTML=([k,l,mn,mx,st])=>{
  const au=!NOAU.includes(k);
  return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Motion for ${l}">Motion</button><button class="au exp" id="e_${k}" aria-expanded="false" aria-controls="x_${k}" aria-label="${l} motion settings" hidden><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`:''}</div>
@@ -532,9 +611,11 @@ const slHTML=([k,l,mn,mx,st])=>{
  <div class="seg" id="mt_${k}" role="radiogroup" aria-label="${l} motion">${MT.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <details class="info"><summary>How this works</summary><p class="keys" id="h_${k}"></p><p class="keys" id="ivt_${k}"></p></details>
- <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option><option value="2">Follows treble</option>${k==='ghost'?'<option value="3">Follows hard cuts</option>':''}</select>
- <select id="m_${k}" aria-label="How it moves"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="3">Wrap: each beat sweeps it one way, then it jumps back to the start</option><option value="0">Glide: sounds push it up and add together, then it slowly falls</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option><option value="4">Hard cut: flicks when the music suddenly stops, drops or slams back in</option></select>
- <div class="row inv"><button type="button" class="au" id="iv_${k}" aria-pressed="false">Invert</button></div></div>
+ <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows all sound</option><option value="1">Follows bass</option><option value="2">Follows treble</option></select>
+ <select id="m_${k}" aria-label="Start from"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="3">Wrap: each beat sweeps it one way, then it jumps back to the start</option><option value="0">Glide: sounds push it up and add together, then it slowly falls</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option><option value="4">Hard cut: flicks when the music suddenly stops, drops or slams back in</option><option value="-1" hidden>Custom</option></select>
+ <select id="tr_${k}" aria-label="What sets it off"><option value="1">Set off by beats</option>${k==='ghost'?'':'<option value="0">Set off by loudness</option>'}<option value="2">Set off by hard cuts</option></select>
+ <select id="vl_${k}" aria-label="What it moves"><option value="0">Moves its place</option><option value="1">Moves its speed</option></select>
+ <div class="row inv">${TOG.map(([j,t])=>`<button type="button" class="au" id="${j}_${k}" aria-pressed="false">${t}</button>`).join('')}</div></div>
  <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="1">Spin clockwise forever</option><option value="2">Spin counter-clockwise forever</option><option value="0">Bounce between min and max</option></select></div>
  ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div>`:''}</div>`;
 };
@@ -553,7 +634,7 @@ $('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1
 $('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button data-p="${n}">${n}</button>`).join('');
 
 // ---------- tabs ----------
-const TABS=[['presets','Presets'],['input','Input'],['motion','Motion'],['copies','Copies'],['look','Look'],['timing','Timing'],['gallery','Gallery']];
+const TABS=[['presets','Presets'],['input','Input'],['motion','Transform'],['copies','Copies'],['look','Look'],['timing','Timing'],['gallery','Gallery']];
 let tab='presets',ctab=1;
 try{tab=localStorage.getItem('fbviz-tab')||tab}catch(e){}
 if(!TABS.some(t=>t[0]===tab))tab='presets';
@@ -595,28 +676,22 @@ function sync(){
   if(a){
    const t=a.t||'audio',au=t==='audio';
    const sel=(id,v)=>$(id).querySelectorAll('button').forEach(x=>{x.setAttribute('aria-checked',x.dataset.t===v);x.setAttribute('aria-selected',x.dataset.t===v)});
-   sel('mt_'+k,au?'audio':'auto');sel('ms_'+k,t);$('ms_'+k).hidden=au;
-   $('h_'+k).textContent=MTHINT[t];$('xa_'+k).hidden=!au;const bb=au&&a.m===2,steady=t==='speed'||bb;$('xs_'+k).hidden=!steady||!isAng(k);const spin=steady&&!!a.y&&isAng(k);
-   $('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);$('y_'+k).value=String(a.y??wrapDef(k));
+   sel('mt_'+k,au?'audio':'auto');sel('ms_'+k,t);$('ms_'+k).hidden=au;$('xa_'+k).hidden=!au;
+   const vel=au&&!!a.vel,steady=t==='speed'||vel,spin=steady&&!!a.y&&isAng(k),gh=k==='ghost',env=au&&!gh;
+   $('xs_'+k).hidden=!steady||!isAng(k);
+   $('f_'+k).value=String(a.f||0);$('m_'+k).value=String(shapeOf(a));$('tr_'+k).value=String(a.trig);$('vl_'+k).value=String(a.vel|0);$('y_'+k).value=String(a.y??wrapDef(k));
+   $('m_'+k).hidden=$('vl_'+k).hidden=gh;
    b.textContent=on?(au?'Audio':'Auto'):'Motion';
-   {const iv=$('iv_'+k),inv=!!a.inv;iv.classList.toggle('on',inv);iv.setAttribute('aria-pressed',inv);iv.parentNode.hidden=spin;
-    $('ivt_'+k).textContent=!au||spin?'':inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.'}
-   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):j==='in'?!bb:j==='atk'?(!au||bb||a.m===3||a.m===4):(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));if(a[j]==null&&j in AUXD)a[j]=AUXD[j];$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],k)});
-   $(`z_sp_${k}`).querySelector('span').textContent=spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
-   if(spin&&!bb)$('h_'+k).textContent=`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`;
-   if(bb){$('h_'+k).textContent=(spin?'Turns':'Sweeps between min and max')+' only while there is sound: the louder, the faster, and it stands still in silence. Every beat flips '+(spin?'which way it turns':'its direction')+' and adds a speed kick that dies away over the Kick fade time. Sensitivity scales how much the sound moves it and how strong a beat must be. Speed is its pace at full volume. Inertia is how long it takes to coast to a stop when the sound stops (0 stops at once).';$(`z_g_${k}`).querySelector('span').textContent='Kick fade (seconds)'}
-   else if(au&&a.m===1){$('h_'+k).textContent='Each beat sends it from min up to max, then back down at a steady speed. Attack is how long the trip up takes: keep it short and the peak lands right on the beat; set it to half the pulse time for an even up-and-down. Pulse time is the whole trip. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Pulse time (seconds)'}
-   else if(au&&a.m===3){$('h_'+k).textContent='Each beat starts a sweep from min toward max at a steady speed. When it reaches max it jumps straight back to min and waits for the next beat; a beat that comes sooner starts the sweep over. Sweep time is how long the trip takes: about the time between beats gives a steady saw-tooth beat. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Sweep time (seconds)'}
-   else if(au&&a.m===4){$('h_'+k).textContent='Waits for a hard cut: the music suddenly stops, drops to something much quieter, or slams back in. Then it flicks to max at once and dies away to min. Ordinary beats do nothing. Decay time is how long the flick takes to die away. Sensitivity sets how big a cut must be: turn it up to catch smaller ones, down for only the big ones. Follow bass to catch the bass dropping out or coming in while the rest plays on.';$(`z_g_${k}`).querySelector('span').textContent='Decay time (seconds)'}
-   else $(`z_g_${k}`).querySelector('span').textContent=AUX.g;
-   $(`q_g_${k}`).max=au?gMax(a.m):AUXR.g[1];$(`q_g_${k}`).value=a.g;
+   const tog={fu:env&&a.trig===1,fl:env&&vel,iv:env&&!spin};
+   TOG.forEach(([j,,p])=>{const x=$(j+'_'+k);x.hidden=!tog[j];x.classList.toggle('on',!!a[p]);x.setAttribute('aria-pressed',!!a[p])});
+   $('ivt_'+k).textContent=!tog.iv?'':a.inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.';
+   const has={s:au,atk:env,dec:env,sus:env,g:env,stk:env,sp:!au||vel,lo:!gh&&!spin,hi:!gh&&!spin};
+   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=!has[j];$(`q_${j}_${k}`).value=auxPos(j,a[j]);$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],k)});
+   $(`z_sp_${k}`).querySelector('span').textContent=gh?'Speed (pulses per minute)':spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
    // The ghost pulse is its own movement, so its menu only asks what sets it off.
-   if(k==='ghost'){
-    $('ms_ghost').hidden=$('m_ghost').hidden=$('iv_ghost').parentNode.hidden=true;$('ivt_ghost').textContent='';
-    Object.keys(AUX).forEach(j=>$(`z_${j}_ghost`).hidden=j!==(au?'s':'sp'));
-    $('z_sp_ghost').querySelector('span').textContent='Speed (pulses per minute)';
-    $('h_ghost').textContent=au?a.f===3?'Pulses when the music suddenly stops, drops to something much quieter, or slams back in. Ordinary beats do nothing. Sensitivity sets how big a cut must be.':'Each beat in the sound it follows sends out a pulse: the louder the beat, the more solid the pulse. Turn Sensitivity up to catch softer beats too, down for only the loudest; at 0 there are none.':'Pulses at a steady speed, with no sound needed.';
-   }
+   $('h_'+k).textContent=gh?au?TRHINT[a.trig]+(a.trig===1?' The louder the beat, the more solid its pulse.':''):'Pulses at a steady speed, with no sound needed.'
+    :au?envHint(a,spin):spin?`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`:MTHINT[t];
+   if(gh)$('ms_ghost').hidden=true;
   }else b.textContent='Motion';
  });
  $('mirror').classList.toggle('on',!!S.mirror);$('trailMode').value=String(S.trailMode|0);$('g_h').hidden=!ghostOn();$('autoBtn').classList.toggle('on',!!S.auto);$('shufBtn').classList.toggle('on',!!S.auto);$('statBtn').setAttribute('aria-pressed',!!S.hud);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
@@ -636,7 +711,7 @@ P.forEach(([k,,mn,mx,st])=>{
  const lb=$('l_'+k);if(lb)lb.onclick=()=>{S.lock[k]=S.lock[k]?0:1;if(!S.lock[k])delete S.lock[k];sync();save()};
  const b=$('a_'+k);if(!b)return;
  $('e_'+k).onclick=()=>{OPEN[k]=!OPEN[k];sync()};
- $('iv_'+k).onclick=()=>{const a=S.au[k];if(!a)return;a.inv=a.inv?0:1;sync();save()};
+ TOG.forEach(([j,,p])=>$(j+'_'+k).onclick=()=>{const a=S.au[k];if(!a)return;a[p]=a[p]?0:1;sync();save()});
  b.onclick=()=>{
   let a=S.au[k]||(S.au[k]=newAu(k));
   a.on=a.on?0:1;
@@ -646,13 +721,19 @@ P.forEach(([k,,mn,mx,st])=>{
   sync();save();
  };
  $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;if(PH[k])PH[k].cut=null;GH0.cut=null;sync();save()};
- $('m_'+k).onchange=e=>{const a=S.au[k];a.m=+e.target.value;a.g=Math.min(a.g,gMax(a.m));if(!a.m&&a.g===1.2)a.g=3;delete PH[k];sync();save()};
+ $('m_'+k).onchange=e=>{const a=S.au[k],m=+e.target.value;if(!SHAPES[m])return;Object.assign(a,SHAPES[m]);a.m=m;delete PH[k];sync();save()};
+ $('tr_'+k).onchange=e=>{S.au[k].trig=+e.target.value;delete PH[k];GH0.cut=null;sync();save()};
+ $('vl_'+k).onchange=e=>{S.au[k].vel=+e.target.value;delete PH[k];sync();save()};
  $('y_'+k).onchange=e=>{S.au[k].y=+e.target.value;delete PH[k];sync();save()};
  // Switching type carries on from where the slider is now, so nothing jumps.
  const setT=t=>{const a=S.au[k],old=PH[k];if(a.t!=='audio')a.at=a.t;a.t=t;if(t!=='audio')a.at=t;PH[k]={x:old?old.x:0,v:0};sync();save()};
  $('mt_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t==='audio'?'audio':(S.au[k].at||'glide'))});
  $('ms_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t)});
- Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{const v=+e.target.value;S.au[k][j]=v;$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);save()}));
+ Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{
+  const a=S.au[k],was=shapeOf(a),v=a[j]=auxVal(j,+e.target.value);$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);
+  // Turning Sustain or Stack can make it something other than the style it started from.
+  if(shapeOf(a)!==was)sync();save();
+ }));
 });
 // Touch guard: a slider only moves on a deliberate sideways swipe, and moves relative to where
 // it was (a tap never jumps it). A vertical swipe scrolls the panel as normal.
@@ -738,7 +819,7 @@ function randomMotion(keys,before){
   if(!(Math.random()<.18)){if(old&&old.on){old.on=0;before[k]=shown;delete PH[k]}continue}
   const t=Math.random()<.6?'glide':'speed';
   // Keep the slider's own audio settings for when the user switches it to Audio.
-  const a=S.au[k]=Object.assign({s:1,g:1.2,m:1,f:0,in:.3,atk:.03,pk:1},old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k)?(Math.random()<.5?1:2):0,lo:0,hi:0});
+  const a=S.au[k]=Object.assign(newAu(k),old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k)?(Math.random()<.5?1:2):0,lo:0,hi:0});
   // The loop's core sliders are touchy, so they get narrower ranges.
   const w=(mx-mn)*(['zoom','rot','sx','sy','decay','con'].includes(k)?r(.03,.12):r(.08,.35));
   a.lo=cl(S[k]-w*Math.random(),mn,mx);a.hi=cl(a.lo+w,mn,mx);
@@ -788,10 +869,10 @@ function histStep(){
  const was=HIST.now,now=HIST.now=histNow(),d={};if(!was)return;
  for(const k of new Set([...Object.keys(was),...Object.keys(now)]))if(was[k]!==now[k])d[k]=[was[k],now[k]];
  if(!Object.keys(d).some(k=>k!=='lock'&&k!=='@look'))return;
- HIST.steps.length=HIST.at;HIST.steps.push(d);if(HIST.steps.length>HIST.max){HIST.steps.shift();if(dial)dial.at--}
+ HIST.steps.length=HIST.at;HIST.steps.push(d);if(HIST.steps.length>HIST.max){HIST.steps.shift()}
  HIST.at=HIST.steps.length;histDraw();
 }
-function histDraw(){$('undoBtn').disabled=!HIST.at;$('redoBtn').disabled=HIST.at===HIST.steps.length;dialUndo()}
+function histDraw(){$('undoBtn').disabled=!HIST.at;$('redoBtn').disabled=HIST.at===HIST.steps.length}
 function histGo(by){
  // Settle whatever is still moving first: a flicked dial, a glide to a new random look.
  stopFling();dragging=false;
@@ -1197,12 +1278,12 @@ function loopBuf(w,h,fine=half){
 let W=0,H=0,ping=[],cur=0,rec=null;
 let TR=[],trC=0,trOn=0,trailK=0,GH=[],ghWait=0;
 // The frame sits in the space the controls (or the settings sheet) leave free, at the chosen shape,
-// centred with black around it. "Snap" picks whichever common shape is closest to that free space.
+// centred with black around it. Full takes the whole screen, with the controls on top of it. "Snap" picks whichever common shape is closest to that free space.
 const ASPECTS={'1:1':1,'4:3':4/3,'3:4':3/4,'3:2':1.5,'2:3':2/3,'16:9':16/9,'9:16':9/16};
 function frameRect(){
  const open=!$('panel').classList.contains('hide'),clean=document.body.classList.contains('clean');
  let w=innerWidth,h=innerHeight,top=0;
- if(open||!clean){
+ if(open||!(clean||S.aspect==='fill')){
   // The strip above the picture stands on the right with everything else on wide screens.
   top=WIDE.matches?Math.max(8,$('safe').offsetHeight):$('topbar').offsetHeight;h-=top;
   if(WIDE.matches){w-=320;h-=8}else h-=(open?$('panel'):$('deck')).offsetHeight;
@@ -1219,6 +1300,7 @@ function frameRect(){
 }
 function resize(){
  const fr=frameRect();
+ document.body.classList.toggle('full',S.aspect==='fill'&&$('panel').classList.contains('hide'));
  Object.assign(cv.style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
  Object.assign($('flash').style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
  const dpr=Math.min(devicePixelRatio||1,2)*S.res;
@@ -1376,7 +1458,7 @@ function beat(d,e,v,dt,now,all){if(!all)d.e=e;
  // a kick does, a clap or a shout (loud everywhere, little real bass) doesn't.
  // The band must also carry a fair share of the sound: for bass at least ~35% of the level.
  const ok=!all||(r>=.9*((all.e+.004)/(all.avg+.008))&&e/d.k>d.sh*(all.e/all.k));d.e=e;
- d.top=Math.max(v,(d.top||0)*Math.pow(.5,dt/4));d.w=v/Math.max(1e-4,d.top);d.r=r;d.ok=ok&&e>.02;d.now=now;
+ d.top=Math.max(v,(d.top||0)*Math.pow(.5,dt/4));d.w=v/Math.max(1e-4,d.top);d.r=r;d.v=v;d.ok=ok&&e>.02;d.now=now;
  if(d.armed&&ok&&r>1.4&&e>.02&&now-d.last>90){d.hit=r;d.last=now;d.armed=0}
  else if(r<1.15)d.armed=1;
  d.avg+=(e-d.avg)*(e>d.avg?.03:.08);
@@ -1384,6 +1466,8 @@ function beat(d,e,v,dt,now,all){if(!all)d.e=e;
 // True on the frame a beat in band d lands for something with Sensitivity s; st is what it keeps
 // between frames. At 1 it's the ordinary beats. Higher takes smaller jumps in the sound too. Lower
 // asks for a bigger jump that is also nearly as loud as the loudest lately; at 0 nothing gets through.
+// How far a beat pushes when louder ones go further, from 0 to 1.
+const beatLoud=(d,s)=>Math.min(1,d.w*s);
 function beatHit(st,d,s){
  if(d.r<1+.15/Math.max(.01,s))st.wait=0;
  if(!(s>0)||st.wait||!d.ok||d.r<=1+.4/s||d.w<1-s||d.now-(st.beat||0)<=90)return false;
@@ -1492,6 +1576,7 @@ if(APP){
  window.appBack=()=>{
   if(!$('viewer').hidden){closeView();return true}
   if(document.body.classList.contains('clean')){setClean(false);return true}
+  if(dial&&deckMode&&!sheetOpen()){closeDial();return true} // one step, like the arrow beside the dial
   return putAway();
  };
  // The app says how far down the camera hole reaches once the page is up, so fit the picture again.
@@ -1674,15 +1759,65 @@ function watchFrames(){
 // The phone's own light. It belongs to the running camera, so it goes out whenever that stops.
 let lightOn=false,noLight=false;
 function lightDraw(){$('lightBtn').setAttribute('aria-pressed',lightOn);$('lightBtn').classList.toggle('none',noLight||!vid.srcObject||S.facing==='user')}
+// A phone lists each of its back lenses as a camera of its own, and browsers tend to open the last
+// one: the ultra-wide or the zoom, which have no light. Only the main one does. So the first time the
+// light is wanted and isn't there, look for the lens that has it, and open that one from then on.
+let lens=null,lensBusy=false;
+try{lens=JSON.parse(localStorage['fbviz-lens']||'null')}catch(e){}
+const camTrack=()=>vid.srcObject&&vid.srcObject.getVideoTracks()[0]||null;
+async function hasLight(tr){
+ // What a camera can do is known a moment after its picture starts.
+ for(let i=0;i<15&&tr.readyState==='live';i++){
+  const c=tr.getCapabilities?tr.getCapabilities():{};
+  if(c.torch)return true;
+  if(c.exposureMode||c.whiteBalanceMode||c.focusMode)return false;
+  await sleep(100);
+ }
+ return false;
+}
+// The browser's pick, swapped for the lens with the light. An id can change from one visit to the
+// next (in the app it always does), but the name of the lens stays.
+async function toLens(s,v){
+ const tr=s.getVideoTracks()[0];
+ if(S.facing!=='environment'||!lens||tr.label===lens.label)return s;
+ const d=(await navigator.mediaDevices.enumerateDevices()).find(d=>d.kind==='videoinput'&&d.deviceId&&d.label===lens.label);
+ if(!d)return s;
+ const {facingMode,deviceId,...size}=v,open=x=>navigator.mediaDevices.getUserMedia({video:{...size,...x}});
+ tr.stop();let n;
+ try{n=await open({deviceId:{exact:d.deviceId}});lens.id=d.deviceId}
+ catch(e){console.warn(e);try{n=await open({facingMode})}catch(e2){s.getTracks().forEach(t=>t.stop());throw e2}}
+ return new MediaStream([...n.getVideoTracks(),...s.getAudioTracks()]);
+}
+// Tries the other back lenses, the main one (the lowest number) first. Returns how many it looked at,
+// or 0 when it found the light and that lens is running.
+async function findLight(){
+ const now=camTrack().label,was=lens,no=d=>+(d.label.match(/\d+(?=, facing)/)||[99])[0];
+ const all=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId&&/back|rear/i.test(d.label)&&!/infrared/i.test(d.label));
+ for(const d of all.filter(d=>d.label!==now).sort((a,b)=>no(a)-no(b))){
+  lens={id:d.deviceId,label:d.label};
+  // A lens that won't open gets three tries, then the next one its turn.
+  try{for(let i=0;;i++)try{await startCam(true,'');break}catch(e){if(i===2)throw e;await sleep(300)}}catch(e){console.warn(e);continue}
+  const tr=camTrack();
+  if(tr&&tr.label===d.label&&await hasLight(tr)){localStorage['fbviz-lens']=JSON.stringify(lens);return 0}
+ }
+ lens=was;
+ if(all.length>1||!camTrack())await busyRetry(()=>startCam(true,''));
+ return Math.max(1,all.length);
+}
 async function setLight(on){
- const tr=vid.srcObject&&vid.srcObject.getVideoTracks()[0];
- if(!tr){say('Turn the camera on to use its light');return}
- let ok=false;
- // A camera without a light takes the request and does nothing, so check what came of it.
- try{await tr.applyConstraints({advanced:[{torch:on}]});ok=!!(tr.getCapabilities&&tr.getCapabilities().torch)||tr.getSettings().torch===on}catch(e){console.warn(e)}
- if(!vid.srcObject||vid.srcObject.getVideoTracks()[0]!==tr)return;
+ if(lensBusy)return;
+ if(!camTrack()){say('Turn the camera on to use its light');return}
+ lensBusy=true;let ok=false,seen=1,moved=false;
+ try{
+  ok=await hasLight(camTrack());
+  if(!ok&&on&&S.facing!=='user'){say('Looking for the camera with the light…');seen=await findLight();ok=moved=!seen}
+  // A camera without a light takes the request and does nothing, so ask only one that has it.
+  if(ok)await camTrack().applyConstraints({advanced:[{torch:on}]});
+ }catch(e){ok=false;console.warn(e)}
+ lensBusy=false;
  noLight=!ok;lightOn=ok&&on;lightDraw();
- if(!ok)say(S.facing==='user'?'No light on the front camera. Flip to the back one to use it.':`This ${APP?'app':'browser'} can't reach a light on this camera`);
+ if(moved&&ok)say('Light on. This is the main camera, the one with the light.');
+ else if(!ok)say(S.facing==='user'?'No light on the front camera. Flip to the back one to use it.':seen>1?`No light found on any of the ${seen} back cameras`:`This ${APP?'app':'browser'} can't reach a light on this camera`);
 }
 async function startVideo(){LAT.cap=0;LAT.capReal=false;await vid.play();camAspect=(vid.videoWidth||4)/(vid.videoHeight||3);srcAsp=camAspect;hasCam=1;watchFrames();if(S.aspect==='source')resize()}
 function stopCam(){if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null}hasCam=0;$('camBtn').classList.remove('on');lightOn=noLight=false;lightDraw()}
@@ -1692,6 +1827,7 @@ function stopCam(){if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop
 async function startCam(keepSound,msg){
  if(mode==='phone')keepSound=true;else ctx();
  const v={facingMode:S.facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:120}};
+ if(S.facing==='environment'&&lens)v.deviceId={ideal:lens.id};
  let s;
  stopCam();if(!keepSound)stopAudio();$('srcVid').hidden=true;vidChan=null;vid.removeAttribute('src');
  // Camera and mic in one request, so a phone asks once; fall back to picture only.
@@ -1703,6 +1839,7 @@ async function startCam(keepSound,msg){
   if(e&&e.name==='NotReadableError'){if(keepSound)throw e;s=await navigator.mediaDevices.getUserMedia({video:v});micBusy=true}
   else s=await getMedia('video',{video:v});
  }
+ s=await toLens(s,v);
  // The picture element gets the picture only. With the mic's track on it, some phones treat it as
  // a playing video with sound and pause music from other apps.
  vid.srcObject=new MediaStream(s.getVideoTracks());vid.muted=true;
@@ -1715,11 +1852,13 @@ async function startCam(keepSound,msg){
  else say('Camera live, but no microphone');
 }
 $('camBtn').onclick=async()=>{
+ if(lensBusy)return;
  if(hasCam&&vid.srcObject){stopCam();if(mode==='mic'){stopAudio();setMode('demo')}return}
  away=null;bc&&bc.postMessage({t:'claim'});
  try{await busyRetry(()=>startCam())}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
 };
 $('flipBtn').onclick=async()=>{
+ if(lensBusy)return;
  S.facing=S.facing==='user'?'environment':'user';save();
  try{await startCam(true,S.facing==='user'?'Front camera':'Back camera')}catch(err){say(blockedMsg('Camera',err));console.warn(err)}
 };
@@ -1760,30 +1899,61 @@ $('vidIn').onchange=async e=>{
 // A reactive slider sweeps between its own min and max as the sound rises, and the
 // slider itself moves so you can see it.
 // Each reactive slider has its own little physics state, so it never snaps:
-//  Momentum: beats add velocity; the slider coasts, friction slows it, and it drifts home.
-//  Glide: a level meter's peak marker (see peakStep).
-//  Hard cut: a flick when the music suddenly stops, drops or slams back in (see cutStep).
+//  x is where it is from min (0) to max (1), n its envelope (see envStep). The two differ only for
+//  one whose speed follows the sound.
 const PH={};
-// Glide works like the peak marker on a level meter. Each new sound pushes the peak up by its own
-// height, as a share of the room left above it: from rest a sound takes it to that sound's level,
-// and more sounds stack on top, ever closer to max without slamming into it. Between sounds it
-// falls at a steady speed (max to min in the fall time), but never below the level right now.
-// st.ref follows the level up at once and down over a quarter second: only a rise clearly above
-// it counts as a new sound, so a steady tone or hiss holds its level instead of pumping it up.
-function peakStep(st,l,dt,atk,fall){
- const ref=(st.ref||0)*Math.exp(-dt/.25);
- let pk=Math.max(0,(st.pk??st.x)-dt/fall);
- if(l>ref*1.15+.02)pk=1-(1-pk)*(1-l)/Math.max(1e-3,1-ref);
- st.ref=Math.max(ref,l);st.pk=pk=Math.min(1,Math.max(pk,l));
- // The slider climbs to the peak within the attack time, then rides down with it.
- st.x=pk>st.x?st.x+(pk-st.x)*(1-Math.exp(-dt/Math.max(.002,atk/3))):pk;
+// One frame of the envelope a in st: st.n goes from 0 to 1. st.up is 1 while it climbs to its peak
+// st.pk (Attack), 2 on the way down to Sustain (Decay), and 0 after that: held at floor while the
+// sound lasts, then falling (Release).
+function envStep(st,a,dt){
+ const f=a.f|0,d=BAND[f];let floor=0,left=st.n||(st.n=0);
+ // A new hit h high, on top of the share of what's left that Stack keeps.
+ const hit=()=>{st.from=st.n=left*=a.stk;st.up=1};
+ const peak=h=>1-(1-st.from)*(1-h);
+ if(a.trig===0){
+  // Loudness. st.ref follows the level up at once and down over a quarter second: only a rise clearly
+  // above it is a new sound, so a steady tone holds its level instead of pumping it up. Each sound
+  // fills its own height of the room left above, so sounds stack without slamming into max.
+  const l=Math.min(1,[level,bass,treb][f]*a.s),ref=st.ref||0;
+  st.age=(st.age??1)+dt;
+  if(l>ref*1.15+.02){
+   // Still climbing: what's left is where it was heading.
+   st.pk=st.up===1?st.pk:left;
+   if(!st.rise&&st.age>.09){st.pk*=a.stk;hit();st.age=0}
+   st.pk=Math.max(l,1-(1-st.pk)*(1-l)/Math.max(1e-3,1-ref));st.rise=1;if(st.pk>st.n)st.up=1;
+  }else st.rise=0;
+  st.ref=Math.max(ref*Math.exp(-dt/.25),l);
+  // Here Sustain is a share of the sound as it is now, so it follows quieter and louder.
+  floor=l*a.sus;
+ }else if(a.trig===2){
+  // A stop lasts until the music is back (or about 3 seconds, by when quiet is the new normal).
+  const c=CUT[f];if(cutHit(st,c,a.s)){hit();st.pk=1;st.gap=c.now===c.gid}
+  if(st.gap&&c.g[0].on)floor=a.sus*st.pk;else st.gap=0;
+ }else{
+  // Without full hits Sensitivity sets how far each beat goes, so low doesn't also mean fewer.
+  if(beatHit(st,d,a.full?a.s:Math.max(1,a.s))){hit();st.h=st.v=0;st.pk=st.n;st.open=1}
+  // A beat is loudest a moment after it starts, so its height keeps growing for the first 80 ms.
+  if(d.now-st.beat<80){
+   st.v=Math.max(st.v,d.v);const h=a.full?1:Math.max(st.h,beatLoud(d,a.s));
+   if(h>st.h){st.h=h;st.pk=peak(h);if(st.pk>st.n)st.up=1}
+  }
+  // It lasts until its band has dropped well below its own loudest.
+  if(d.v<st.v*.4)st.open=0;
+  if(st.open)floor=a.sus*st.pk;
+ }
+ const by=t=>dt/Math.max(1e-4,t);
+ // A hard cut drops fast at first and then eases in. The rest fall at a steady speed.
+ const down=(to,t)=>st.n=Math.max(to,a.trig===2?Math.pow(Math.max(0,Math.sqrt(st.n)-by(t)),2):st.n-by(t));
+ if(st.up===1){if((st.n=Math.min(st.pk,st.n+by(a.atk)))>=st.pk)st.up=2}
+ else if(st.up===2&&st.n>Math.max(floor,a.sus*st.pk)){if(down(a.sus*st.pk,a.dec)<=a.sus*st.pk)st.up=0}
+ else{st.up=0;if(st.n>floor)down(floor,a.g);else st.n=Math.min(floor,st.n+by(a.atk))}
 }
 function effective(dt){
  const E=Object.assign({},S);
  const ui=(frame.n|0)%3===0&&!dragging;
  for(const k in S.au){
   const a=S.au[k];if(!a.on||!RANGE[k]||k==='ghost')continue;
-  const st=PH[k]||(PH[k]={x:0,v:0}),T=Math.max(.05,a.g),t=a.t||'audio';
+  const st=PH[k]||(PH[k]={x:0,n:0}),t=a.t||'audio';
   if(t==='speed'){
    // Steady sweep: one sweep is min to max; it bounces back or wraps round to min.
    const d=(a.sp||12)/60*dt;
@@ -1797,47 +1967,20 @@ function effective(dt){
    st.p+=(a.sp||12)/60*dt;
    if(st.p>=1){st.a=st.b;st.b=Math.random();st.p=0}
    const e=st.p*st.p*(3-2*st.p);st.x=st.a+(st.b-st.a)*e;
-  }else if(a.m===2){
-   // Beat bounce: the sound drives it. How loud it is sets the speed (silence = standing still),
-   // each beat (strong enough for this slider) flips the direction and adds a kick that fades.
-   const hit=beatHit(st,BAND[a.f|0],a.s);
-   if(!st.dir)st.dir=a.y===2&&isAng(k)?-1:1;
-   if(hit){st.dir=-st.dir;st.boost=1.5}
-   st.boost=(st.boost||0)*Math.exp(-dt/T);
-   const drive=Math.min(1.5,[level,bass,treb][a.f|0]*a.s*2);
-   // Inertia: speeding up follows the sound at once; when the sound drops it slows over this time.
-   const dr0=st.dr||0;st.dr=dr0+(drive-dr0)*(1-Math.exp(-dt/(drive>dr0?.05:Math.max(.02,a.in??.3))));
-   if(st.dr<.005)st.dr=0;
-   // The beat kick rides on the sound level, so once the sound is gone only Inertia keeps it moving.
-   const d=(a.sp||12)/60*dt*st.dr*(1+st.boost)*st.dir;
-   if(a.y&&isAng(k)){if(st.ang==null)st.ang=+S[k];st.ang+=d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
-   else{st.x+=d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
-  }else if(a.m===3){
-   // Wrap: a beat starts a one-way sweep from min to max over the sweep time. At max it jumps
-   // straight back to min and waits; a beat on the way starts the sweep over from min.
-   const hit=beatHit(st,BAND[a.f|0],a.s);
-   if(hit){st.x=0;st.up=1}
-   if(st.up){st.x+=dt/T;if(st.x>=1){st.x=0;st.up=0}}
-  }else if(a.m===4){
-   // Hard cut: a sudden stop, drop or comeback flicks it to max at once; it falls away fast at
-   // first, then eases into min over the decay time.
-   if(cutHit(st,CUT[a.f|0],a.s))st.age=0;
-   st.x=st.age<T?Math.pow(1-st.age/T,2):0;st.age=(st.age??1e9)+dt;
-  }else if(a.m){
-   // Pulse: a beat sends it from where it rests (min) up to max in the attack time, then back
-   // down at a steady speed; the whole trip takes the pulse time. A new beat turns it back up.
-   // A short attack puts the peak right on the beat instead of halfway through the trip.
-   const hit=beatHit(st,BAND[a.f|0],a.s),at=Math.min(a.atk??.03,T*.95);
-   const ru=1/Math.max(.004,at),rd=1/Math.max(.05,T-at);
-   if(hit)st.up=1;
-   if(st.up){st.x+=ru*dt;if(st.x>=1){st.x=1;st.up=0}}
-   else st.x=Math.max(0,st.x-rd*dt);
   }else{
-   peakStep(st,Math.min(1,[level,bass,treb][a.f|0]*a.s),dt,a.atk??.03,T);
+   envStep(st,a,dt);
+   if(a.vel){
+    // The envelope is how fast it goes: Speed at the top, standing still at 0.
+    if(!st.dir)st.dir=a.y===2&&isAng(k)?-1:1;
+    if(a.flip&&beatHit(st.turn||(st.turn={}),BAND[a.f|0],a.s))st.dir=-st.dir;
+    const d=a.sp/60*dt*st.n*st.dir;
+    if(a.y&&isAng(k)){if(st.ang==null)st.ang=+S[k];st.ang+=d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
+    else{st.x+=d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
+   }else st.x=st.n;
   }
   // Invert (audio only): the sound pushes it from max toward min instead.
   const xx=t==='audio'&&a.inv?1-st.x:st.x;
-  const spin=st.spin&&a.y&&(t==='speed'||(t==='audio'&&a.m===2));
+  const spin=st.spin&&a.y&&(t==='speed'||(t==='audio'&&a.vel));
   let v=spin?st.ang:a.lo+(a.hi-a.lo)*xx;if(RANGE[k][2]>=1)v=Math.round(v);
   // How far along it is from min to max. An angle that keeps turning: how far round.
   st.at=spin?(st.ang+Math.PI)/(2*Math.PI):xx;
@@ -1922,12 +2065,12 @@ function stepGhost(dt,E){
  GH.forEach(g=>g.x+=dt/T);GH=GH.filter(g=>g.x<1);
  const a=S.au.ghost;
  if(!ghostOn()){GH=[];ghQ=null;ghWait=0;ghN=0;return}
- let go;const cut=a.f===3,b=a.t==='audio'&&!cut?BAND[a.f|0]:null;
+ let go;const cut=a.trig===2,b=a.t==='audio'&&!cut?BAND[a.f|0]:null;
  if(a.t!=='audio'){const every=60/Math.max(.5,a.sp);ghWait=Math.min(ghWait,every)-dt;go=ghWait<=0;if(go)ghWait+=every}
- else{ghWait=0;go=cut?cutHit(GH0,CUT[0],a.s):beatHit(GH0,b,a.s)}
+ else{ghWait=0;go=cut?cutHit(GH0,CUT[a.f|0],a.s):beatHit(GH0,b,a.s)}
  if(go){ghSet={loud:b?0:1};ghQ={i:0,w:0}}else if(ghQ)ghQ.w-=dt;
  // A beat is loudest a moment after it starts, so its pulses keep firming up for the first 80 ms.
- if(b&&b.now-GH0.beat<80)ghSet.loud=Math.max(ghSet.loud,Math.min(1,b.w*a.s));
+ if(b&&b.now-GH0.beat<80)ghSet.loud=Math.max(ghSet.loud,beatLoud(b,a.s));
  while(ghQ&&ghQ.w<=0){
   GH.push({x:0,a:Math.pow(.85,ghQ.i),set:ghSet});ghQ.w+=gap;
   if(++ghQ.i>=num)ghQ=null;
@@ -2010,13 +2153,13 @@ function wandSee(t){
 }
 // The settings with the moves mv made. x says where the moving sliders are, from 0 (at rest) to 1.
 // Loud sound seldom pushes one all the way, so those stop at 70%.
-const wandSpin=(k,a)=>a.y&&isAng(k)&&(a.t==='speed'||(a.t==='audio'&&a.m===2));
+const wandSpin=(k,a)=>a.y&&isAng(k)&&(a.t==='speed'||(a.t==='audio'&&a.vel));
 function wandLook(mv,x){
  const E=Object.assign({},S);
  for(const k in mv)E[k]=mv[k].v;
  for(const k in S.au){
   const a=S.au[k],r=(mv[k]&&mv[k].au)||a;if(!a.on||!RANGE[k]||k==='ghost')continue;
-  let p=x;if(a.t==='audio'&&a.m!==2){p=x*.7;if(a.inv)p=1-p}
+  let p=x;if(a.t==='audio'&&!a.vel){p=x*.7;if(a.inv)p=1-p}
   E[k]=wandSpin(k,a)?(p*2-1)*Math.PI:r.lo+(r.hi-r.lo)*p;if(RANGE[k][2]>=1)E[k]=Math.round(E[k]);
  }
  return E;
@@ -2322,8 +2465,8 @@ function startRec(){
  // A clip keeps its size, so the quality has to wait until it ends.
  if(dial&&dial.key==='res')closeDial();$('resBtn').disabled=true;
  shutterName();
- const tt=$('recTime'),ns=at?'':' · no sound';tt.hidden=false;tt.textContent='● 0:00'+ns;
- recTick=setInterval(()=>tt.textContent='● '+mmss((performance.now()-recT0)/1000)+ns,250);
+ const tt=$('recTime'),ns=at?'':' · no sound';tt.hidden=false;tt.textContent='■ 0:00'+ns;
+ recTick=setInterval(()=>tt.textContent='■ '+mmss((performance.now()-recT0)/1000)+ns,250);
  say(at?'Recording with '+(mode==='mic'?'the microphone':mode==='file'?'the audio file':"the video's sound"):mode==='phone'?"Recording the picture only. Phone audio can't be recorded.":'Recording without sound: tap Sound to turn one on');
 }
 function endRecUI(){clearInterval(recTick);document.body.classList.remove('recording');$('snapBtn').hidden=true;$('resBtn').disabled=false;shutterName();$('recTime').hidden=true}
@@ -2353,7 +2496,6 @@ const ICON={
  views:'<rect x="4" y="8" width="12" height="12" rx="2.5"/><path d="M8.5 4.5H17A3 3 0 0 1 20 7.5V16"/>',
  layers:'<path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 13l8 4.5L20 13"/>',
  size:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
- angle:'<path d="M5 4v15h15"/><path d="M5 9.5a9.5 9.5 0 0 1 9.5 9.5"/>',
  border:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/>',
  kal:'<path d="M12 3.5l7.4 4.25v8.5L12 20.5l-7.4-4.25v-8.5z"/><path d="M12 3.5v17M4.6 7.75l14.8 8.5M19.4 7.75L4.6 16.25"/>',
  mirror:'<path d="M12 3.5v17" stroke-dasharray="2 3"/><path d="M8.5 7L3.5 17h5zM15.5 7l5 10h-5z"/>',
@@ -2389,10 +2531,10 @@ const ICON={
 const icon=n=>`<svg class="i" viewBox="0 0 24 24">${ICON[n]}</svg>`;
 // Each control: [kind, id, name, icon]. Kinds: r slider, s menu of choices, b button.
 const copyCtl=()=>[...(Math.round(S.views)>1?[['c','copy','Copy '+ctab,'layers']]:[]),
- ['r','c'+ctab+'s','Size','size'],['r','c'+ctab+'r','Angle','angle'],['r','c'+ctab+'x','Left/right','sx'],['r','c'+ctab+'y','Up/down','sy']];
+ ['r','c'+ctab+'s','Size','size'],['r','c'+ctab+'r','Rotate','rot'],['r','c'+ctab+'x','Shift X','sx'],['r','c'+ctab+'y','Shift Y','sy']];
 const MODES=[
- ['looks','Looks'],
- ['motion','Motion',()=>[['r','zoom','Zoom','zoom'],['r','rot','Rotate','rot'],['r','sx','Drift X','sx'],['r','sy','Drift Y','sy']]],
+ ['looks','Presets'],
+ ['motion','Transform',()=>[['r','zoom','Zoom','zoom'],['r','rot','Rotate','rot'],['r','sx','Shift X','sx'],['r','sy','Shift Y','sy']]],
  ['copies','Copies',()=>[['s','blend','Blend','blend'],['r','views','Copies','views'],...copyCtl(),['r','border','Outline','border']]],
  ['shape','Shape',()=>[['r','kal','Kaleido','kal'],['b','mirror','Mirror','mirror'],['s','aspect','Frame','aspect'],['r','fade','Edge fade','fade'],['r','fcirc','Fade shape','fcirc']]],
  ['color','Color',()=>[['r','hue','Hue shift','hue'],['r','con','Contrast','con'],['r','decay','Persist','decay'],['r','chroma','Fringe','chroma'],['r','blur','Blur','blur']]],
@@ -2407,12 +2549,19 @@ let deckMode=null,dial=null,lastLook=null;
 $('modes').innerHTML=MODES.map(([k,n])=>`<button type="button" data-m="${k}" aria-expanded="false" aria-controls="tiles">${n}</button>`).join('');
 const roll=(id,up)=>$(id).classList.toggle('up',up);
 const centre=(box,el)=>{if(el)box.scrollTo({left:el.offsetLeft-box.offsetLeft-(box.clientWidth-el.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
-// Open a mode's strip, or roll everything back down (null, or the mode that's already open).
+// The spot over the menu holds one thing at a time: the shutter, the open mode's controls, or a dial.
+// Above it, in place of photo or video: how the dial's control moves, or what follows the sound.
+function deckUp(){
+ const tune=!!dial&&dial.kind==='r'&&!NOAU.includes(dial.key),snd=deckMode==='sound',rows=tune||snd;
+ roll('shoot',!deckMode&&!dial);roll('strip',!!deckMode&&!dial);roll('dial',!!dial);
+ roll('tune',tune);roll('over',snd);$('ctl').classList.toggle('open',rows);$('deck').classList.toggle('rows',rows);
+}
+// Open a mode, or put everything away (null). The open mode's own name goes back a step: from a dial
+// to the mode's controls, then to the shutter.
 function openMode(m){
- if(m===deckMode)m=null;
- deckMode=m;closeDial();
+ if(m&&m===deckMode){if(dial){closeDial();return}m=null}
+ deckMode=m;closeDial();deckUp();
  [...$('modes').children].forEach(b=>{const on=b.dataset.m===m;b.setAttribute('aria-expanded',on);if(on)centre($('modes'),b)});
- roll('strip',!!m);$('ctl').classList.toggle('open',!!m);
  if(m){tiles.sig='';tiles();$('tiles').scrollLeft=$('live').scrollLeft=0}
 }
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)openMode(b.dataset.m)};
@@ -2430,7 +2579,7 @@ function tiles(){
  }else html=MODES.find(m=>m[0]===deckMode)[2]().map(([t,k,n,ic])=>{
   const mv=t==='r'?moving(k):'',on=t==='b'&&$(k).classList.contains('on');
   return `<button type="button" class="tile${on?' on':''}" data-t="${t}" data-k="${k}" ${t==='b'?`aria-pressed="${on}"`:`aria-expanded="${dialFor(k)}"`}><span class="ic">${icon(ic)}${mv?`<i class="mv ${mv}"></i>`:''}</span><span class="nm">${n}</span></button>`}).join('');
- $('lvl').hidden=deckMode!=='sound';drawLive();
+ drawLive();
  if(html===tiles.sig)return;
  // Keep the scroll position and the keyboard focus across a redraw.
  const f=box.contains(document.activeElement)?[...box.children].indexOf(document.activeElement):-1,x=box.scrollLeft;
@@ -2440,31 +2589,31 @@ function tiles(){
 // The Sound menu's row of controls that follow the sound right now: a tap opens one on the dial.
 const LNAME={csize:'Source size',cam:'Source strength',gtime:'Ghost fade',steps:'Loop passes'};
 const LCTL=Object.fromEntries(MODES.flatMap(m=>m[2]&&m[0]!=='copies'?m[2]().filter(c=>c[0]==='r').map(c=>[c[1],c]):[]));
-const LCOPY={s:'size',r:'angle',x:'sx',y:'sy'};
+const LCOPY={s:'size',r:'rot',x:'sx',y:'sy'};
 const lname=k=>LNAME[k]||(LCTL[k]?LCTL[k][2]:nestOf(k)?NEST[nestOf(k)].find(c=>c[0]===k)[1]:dialName(k));
 const licon=k=>icon(LCTL[k]?LCTL[k][3]:{gsize:'size',gtime:'gtime'}[k]||nestOf(k)||(/^c\d.$/.test(k)?LCOPY[k[2]]:ICON[k]?k:'views'));
 // Leaves out what has nothing to move: a copy that isn't there, the shape of a ghost that's off.
 const following=()=>P.map(p=>p[0]).filter(k=>moving(k)==='au'&&!(/^c\d.$/.test(k)&&+k[1]>Math.round(S.views))&&(k==='ghost'||nestOf(k)!=='ghost'||ghostOn()));
 function drawLive(){
- const box=$('live');box.hidden=deckMode!=='sound';if(box.hidden)return;
- const ks=following(),html=ks.map(k=>`<button type="button" class="live" data-k="${k}" aria-expanded="${!!dial&&dial.key===k}">${licon(k)}<span class="lv" aria-hidden="true"><i></i></span><span class="nm">${lname(k)}</span></button>`).join('')||'<p>Controls you set to Sound show up here</p>';
+ const box=$('live');box.hidden=deckMode!=='sound'||!!dial;if(box.hidden)return;
+ const ks=following(),html=ks.map(k=>`<button type="button" class="live" data-k="${k}">${licon(k)}<span class="lv" aria-hidden="true"><i></i></span><span class="nm">${lname(k)}</span></button>`).join('')||'<p>Controls you set to Sound show up here</p>';
  if(html===drawLive.sig)return;
  const f=box.contains(document.activeElement)?document.activeElement.dataset.k:'',x=box.scrollLeft;
  drawLive.sig=html;box.innerHTML=html;box.scrollLeft=x;drawLive.els=[...box.querySelectorAll('.live')].map(b=>[b.dataset.k,b.querySelector('.lv i')]);
  const b=f&&box.querySelector(`[data-k="${f}"]`);if(b)b.focus({preventScroll:true});
  liveTick();
 }
+const ghostLevel=()=>GH.reduce((m,g)=>Math.max(m,ghSolid(g)),0);
 function liveTick(){
  for(const [k,el] of drawLive.els||[]){
   // The ghost has no slider that moves: its level is the strongest pulse on screen.
-  const v=k==='ghost'?GH.reduce((m,g)=>Math.max(m,ghSolid(g)),0):PH[k]?PH[k].at||0:0;
+  const v=k==='ghost'?ghostLevel():PH[k]?PH[k].at||0:0;
   el.style.transform=`scaleY(${Math.min(1,Math.max(0,v)).toFixed(3)})`;
  }
 }
 $('live').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
- if(dial&&dial.key===k)closeDial();else openDial(k,'r');
- centre($('live'),$('live').querySelector(`[data-k="${k}"]`));
+ openDial(k,'r');if(!e.detail)$('ruler').focus({preventScroll:true});
 };
 $('tiles').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -2473,23 +2622,24 @@ $('tiles').onclick=e=>{
  if(d.p){applyPreset(d.p);return}
  if(d.mine!=null){applySaved(renderMine.names[+d.mine]);return}
  if(d.t==='b'){$(d.k).click();setTimeout(tiles,50);return}
- if(dialFor(d.k))closeDial();else openDial(d.k,d.t||'r');
- centre($('tiles'),$('tiles').querySelector(`[data-k="${d.k}"]`));
+ openDial(d.k,d.t||'r');
+ // From the keyboard, the focus goes along to the dial.
+ if(!e.detail)$(dial.kind==='r'?'ruler':'dBack').focus({preventScroll:true});
 };
 
 // ---- the dial ----
 const NAME={zoom:'Zoom per pass',rot:'Rotate per pass',hue:'Hue shift per pass',decay:'Persistence',kal:'Kaleidoscope slices',ckey:'Drop dark parts of the source',layer:'Source layer: behind to on top',fcirc:'Fade shape: circle to edges only',cam:'Source strength',csize:'Source size',border:'Copy outline',con:'Contrast',chroma:'Color fringe',autot:'New look every'};
-const dialName=k=>{const m=k.match(/^c([123])([srxy])$/);return m?`Copy ${m[1]} ${{s:'size',r:'angle',x:'left/right',y:'up/down'}[m[2]]}`:NAME[k]||P.find(p=>p[0]===k)[1]};
+const dialName=k=>{const m=k.match(/^c([123])([srxy])$/);return m?`Copy ${m[1]} ${{s:'size',r:'rotate',x:'shift X',y:'shift Y'}[m[2]]}`:NAME[k]||P.find(p=>p[0]===k)[1]};
 // The part of a control the dial turns: the slider itself, or one of its motion settings.
 const dialInput=()=>$(dial.part?`q_${dial.part}_${dial.key}`:'r_'+dial.key);
 function openDial(key,kind){
- dial={key,kind,part:'',sig:'',nest:nestOf(key),at:HIST.at};
+ dial={key,kind,part:'',sig:'',psig:'',nest:nestOf(key)};
  $('nest').hidden=!dial.nest;$('nest').innerHTML='';
- $('ruler').hidden=kind!=='r';$('mot').hidden=kind!=='r'||NOAU.includes(key);$('opts').hidden=kind==='r';
+ $('ruler').hidden=kind!=='r';$('mot').hidden=kind!=='r'||NOAU.includes(key);$('parts').hidden=true;$('opts').hidden=kind==='r';
  if(kind==='r')dialPart('');
- dialSync();roll('dial',true);$('ctl').classList.add('open');$('resBtn').setAttribute('aria-expanded',key==='res');tiles();
+ dialSync();deckUp();$('resBtn').setAttribute('aria-expanded',key==='res');tiles();
 }
-function closeDial(){if(!dial)return;stopFling();dial=null;roll('dial',false);$('ctl').classList.toggle('open',!!deckMode);$('resBtn').setAttribute('aria-expanded',false);tiles()}
+function closeDial(){if(!dial)return;stopFling();adjOff();dial=null;deckUp();$('resBtn').setAttribute('aria-expanded',false);tiles()}
 function dialPart(j){
  stopFling();dial.part=j;const el=dialInput(),mn=+el.min,mx=+el.max,n=Math.round((mx-mn)/+el.step),few=n<=14;
  // A few steps get a mark each; a fine slider gets a long ruler, so small moves are easy.
@@ -2504,18 +2654,56 @@ function dialDraw(){
  const el=dialInput(),v=+el.value;if(v===dial.drawn)return;dial.drawn=v;
  $('ticks').style.transform=`translateX(${-(v-dial.mn)/(dial.mx-dial.mn)*dial.len}px)`;
  const t=$(dial.part?`w_${dial.part}_${dial.key}`:'v_'+dial.key).textContent;
+ envDraw();
  $('dVal').textContent=t;const r=$('ruler');r.setAttribute('aria-valuemin',dial.mn);r.setAttribute('aria-valuemax',dial.mx);r.setAttribute('aria-valuenow',v);r.setAttribute('aria-valuetext',t);
- dialUndo();
 }
-// The dial's own undo is the same as the one at the top, there once something changed since it opened.
-const dialUndo=()=>$('dUndo').style.visibility=dial&&HIST.at>dial.at?'visible':'hidden';
+// The envelope's picture: a quarter each for Attack, Decay, Sustain and Release, 400 by 100. Every
+// time is as wide as its place on the dial. The part the dial turns is drawn in yellow.
+let envEl=null;
+function envEls(){const e=$('env');envEl=e&&{box:e,line:e.querySelectorAll('path'),dot:e.querySelector('circle')};envDraw()}
+const envW=(a,j)=>4+92*Math.min(1,auxPos(j,a[j]));
+const ENVY=n=>57-46*n;
+function envDraw(){
+ const a=envEl&&dial&&S.au[dial.key];if(!a)return;
+ const y0=ENVY(0),yp=ENVY(1),ys=ENVY(a.sus),A=[100-envW(a,'atk'),y0,100,yp],D=[100,yp,100+envW(a,'dec'),ys],U=[D[2],ys,300,ys],R=[300,ys,300+envW(a,'g'),y0],at=(...p)=>p.reduce((s,[x,y],i)=>s+(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1),'');
+ const all=at([0,y0],[A[0],y0],[100,yp],[D[2],ys],[300,ys],[R[2],y0],[400,y0]),q={atk:A,dec:D,sus:U,g:R}[dial.part];
+ envEl.line[0].setAttribute('d',all);envEl.line[1].setAttribute('d',q?at([q[0],q[1]],[q[2],q[3]]):'');
+}
+// The dot rides the line: up in Attack, down in Decay, then along Sustain or down Release.
+function envDot(){
+ const a=envEl&&dial&&S.au[dial.key],st=a&&PH[dial.key];if(!a)return;
+ const n=st?Math.min(1,st.n||0):0,sus=a.sus,top=Math.max(.01,st&&st.pk||1);let x;
+ if(st&&st.up===1)x=100-envW(a,'atk')*(1-Math.min(1,n/top));
+ else if(st&&st.up===2)x=100+envW(a,'dec')*Math.min(1,Math.max(0,(1-n/top)/Math.max(.01,1-sus)));
+ else if(n<.01)x=400;
+ else x=n>=sus*top*.98?200:300+envW(a,'g')*(1-Math.min(1,n/Math.max(.01,sus*top)));
+ const w=envEl.box.clientWidth/400,h=envEl.box.clientHeight/100;
+ envEl.dot.setAttribute('cx',(x*w).toFixed(1));envEl.dot.setAttribute('cy',(ENVY(n)*h).toFixed(1));envEl.dot.style.opacity=n<.01?0:1;
+}
+// The level beside the dial while it turns: how far the control is from min to max right now, or how
+// loud the sound is for the Sound menu's own dials. Nothing for a control that stands still.
+const METER={pk:0,at:0};
+function meterTick(){
+ if(!adjusting()||!dial)return;
+ const k=dial.key,m=$('dMeter'),[lo,bar,hi]=m.children,snd={lev:level,lowhz:bass,hihz:treb}[k];
+ // Pulse size and the like have no level of their own while they stand still: the ghost's says it.
+ const g=nestOf(k)&&!moving(k)?'ghost':k,a=S.au[g],st=PH[g],now=performance.now();
+ const on=snd!=null||!!moving(g)&&(g!=='ghost'||ghostOn());m.classList.toggle('on',on);if(!on)return;
+ const v=Math.min(1,Math.max(0,snd!=null?Math.sqrt(snd):g==='ghost'?ghostLevel():st&&st.at||0)),ends=snd==null&&g!=='ghost'&&!(st&&st.spin&&a.y);
+ lo.textContent=ends?show(g,a.lo):'';hi.textContent=ends?show(g,a.hi):'';
+ // The mark holds the last peak for a moment. Inverted, the sound pushes down, so it marks the lowest.
+ const inv=snd==null&&a.t==='audio'&&a.inv,n=inv?1-v:v;
+ if(n>=METER.pk||now-METER.at>1200){METER.pk=n;METER.at=now}
+ bar.firstElementChild.style.transform=`scaleX(${v.toFixed(3)})`;
+ const b=bar.lastElementChild;b.hidden=snd==null&&(a.t!=='audio'||!!a.vel)||METER.pk<.02;b.style.left=(inv?1-METER.pk:METER.pk)*100+'%';
+}
 function dialSet(v){
  const el=dialInput(),old=el.value;el.value=Math.min(dial.mx,Math.max(dial.mn,v));
  if(el.value!==old)el.dispatchEvent(new Event('input'));
  dialDraw();
 }
 // Choices as they read in the sheet, without the explanation after them.
-const short=o=>o.textContent.replace(/^Follows /,'').split(/:\s| \(/)[0].replace(/^./,c=>c.toUpperCase());
+const short=o=>o.textContent.replace(/^(Follows|Set off by) /,'').split(/:\s| \(/)[0].replace(/^./,c=>c.toUpperCase());
 // Bring the dial's name, lock and motion row in line with the settings.
 function dialSync(){
  if(!dial)return;
@@ -2530,7 +2718,7 @@ function dialSync(){
   $('dVal').textContent=(os.find(o=>o[2])||os[0])[1];
   html=os.map(([v,t,on])=>`<button type="button" class="chip" role="radio" data-v="${v}" aria-checked="${!!on}">${t}</button>`).join('');
   if(html!==dial.sig){const first=!dial.sig;dial.sig=html;$('opts').innerHTML=html;if(first)$('opts').scrollLeft=0;centre($('opts'),$('opts').querySelector('[aria-checked=true]'))}
-  dialUndo();return;
+  return;
  }
  $('dLabel').textContent=dialName(k);
  if(dial.nest){
@@ -2543,18 +2731,25 @@ function dialSync(){
   // A part that no longer applies (motion switched off, another style) hands the dial back.
   if(dial.part&&(!on||$(`z_${dial.part}_${k}`).hidden))dialPart('');
   const seg=(v,t,c)=>`<button type="button" class="chip" role="radio" data-m="${v}" aria-checked="${c}">${t}</button>`;
-  const pick=id=>$(id).hidden?'':`<select class="chip" data-s="${id}" aria-label="${$(id).getAttribute('aria-label')}">${[...$(id).options].map(o=>`<option value="${o.value}"${o.selected?' selected':''}>${short(o)}</option>`).join('')}</select>`;
+  const pick=id=>$(id).hidden?'':`<select class="chip" data-s="${id}" aria-label="${$(id).getAttribute('aria-label')}">${[...$(id).options].filter(o=>!o.hidden||o.selected).map(o=>`<option value="${o.value}"${o.selected?' selected':''}>${short(o)}</option>`).join('')}</select>`;
+  const env=au&&k!=='ghost';let p2='';
   html=`<div class="sg" role="radiogroup" aria-label="Motion">${seg('off','Still',!on)}${seg('auto','Auto',on&&!au)}${seg('audio','Sound',au)}</div>`;
   if(on){
-   if(au&&!$('iv_'+k).parentNode.hidden)html+=`<button type="button" class="chip${a.inv?' on':''}" data-i="1" aria-pressed="${!!a.inv}" title="Sound moves it from max down toward min">Invert</button>`;
-   if(au)html+=pick('f_'+k)+pick('m_'+k);
+   const tog=js=>TOG.filter(([j])=>js.includes(j)&&!$(j+'_'+k).hidden).map(([j,t,p])=>`<button type="button" class="chip${a[p]?' on':''}" data-i="${j}" aria-pressed="${!!a[p]}">${t}</button>`).join('');
+   if(au)html+=tog(['iv'])+pick('m_'+k)+pick('tr_'+k)+pick('f_'+k)+pick('vl_'+k);
    else if(k!=='ghost')html+=`<select class="chip" data-t="1" aria-label="How it moves"><option value="glide"${a.t==='glide'?' selected':''}>Glide</option><option value="speed"${a.t==='speed'?' selected':''}>Sweep</option></select>`;
    if(!$('xs_'+k).hidden)html+=pick('y_'+k);
-   const parts=Object.keys(AUX).filter(j=>!$(`z_${j}_${k}`).hidden).map(j=>[j,$(`z_${j}_${k}`).querySelector('span').textContent.replace(/ \(.*/,'')]);
-   html+=[['','Live'],...parts].map(([j,t])=>`<button type="button" class="chip tg" role="radio" data-j="${j}" aria-checked="${dial.part===j}">${t}</button>`).join('');
+   if(au)html+=tog(['fu','fl']);
+   const part=j=>{const z=j&&$(`z_${j}_${k}`);return z&&z.hidden?'':`<button type="button" class="chip tg" role="radio" data-j="${j}" aria-checked="${dial.part===j}">${j?z.querySelector('span').textContent.replace(/ \(.*/,''):'Live'}</button>`};
+   const row=js=>js.map(part).join('');
+   if(!env)html+=row(['','s','sp','lo','hi']);
+   else p2=row(['','s'])+`<div id="env"><svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path/><path/></svg><svg aria-hidden="true"><circle r="4"/></svg>${row(['atk','dec','sus','g'])}</div>`+row(['stk','sp','lo','hi']);
   }
+  $('parts').hidden=!p2;
+  if(p2!==dial.psig){const x=$('parts').scrollLeft;dial.psig=p2;$('parts').innerHTML=p2;$('parts').scrollLeft=x;envEls()}
   if(html!==dial.sig){const x=$('mot').scrollLeft;dial.sig=html;$('mot').innerHTML=html;$('mot').scrollLeft=x}
  }
+ if(dial.part)$('dLabel').textContent+=' · '+AUX[dial.part];
  dial.drawn=null;dialDraw();
 }
 $('nest').onclick=e=>{
@@ -2566,10 +2761,11 @@ $('opts').onclick=e=>{
  if(dial.kind==='c'){ctab=+b.dataset.v;copyTabs();closeDial();return}
  const s=$(dial.key);s.value=b.dataset.v;s.dispatchEvent(new Event('change'));dialSync();tiles();
 };
+$('parts').onclick=e=>{const b=e.target.closest('button');if(b&&dial){dialPart(b.dataset.j);dialSync()}};
 $('mot').onclick=e=>{
  const b=e.target.closest('button');if(!b||!dial)return;const k=dial.key,a=S.au[k],on=!!(a&&a.on),d=b.dataset;
  if(d.j!=null){dialPart(d.j);dialSync();return}
- if(d.i){$('iv_'+k).click();return}
+ if(d.i){$(d.i+'_'+k).click();return}
  if(d.m==='off'){if(on)$('a_'+k).click();return}
  if(!on)$('a_'+k).click();
  $('mt_'+k).querySelector(`[data-t="${d.m}"]`).click();
@@ -2579,36 +2775,49 @@ $('mot').onchange=e=>{
  if(s.dataset.t)$('ms_'+k).querySelector(`[data-t="${s.value}"]`).click();
  else{$(s.dataset.s).value=s.value;$(s.dataset.s).dispatchEvent(new Event('change'))}
 };
-$('dUndo').onclick=()=>histGo(-1);
+$('dBack').onclick=e=>{const k=dial.nest||dial.key;closeDial();if(!e.detail){const b=$('tiles').querySelector(`[data-k="${k}"]`);if(b&&deckMode)b.focus({preventScroll:true})}};
 $('dLock').onclick=()=>{const l=$('l_'+dial.key);if(l){l.click();say(S.lock[dial.key]?'Locked. Randomize leaves it alone.':'Unlocked')}};
 // Turning the dial: the ruler follows the finger, and a flick keeps it rolling for a moment.
 let turn=null,fling=0;
-function stopFling(){cancelAnimationFrame(fling);fling=0}
+function stopFling(){if(!fling)return;cancelAnimationFrame(fling);fling=0;dialRest()}
+// While it turns, or is held, everything else fades out (body.adj) and comes back a moment after.
+let adjT=0;
+const adjusting=()=>document.body.classList.contains('adj');
+function adjOn(){
+ clearTimeout(adjT);if(adjusting()||!dial)return;
+ METER.pk=0;document.body.classList.add('adj');meterTick();
+}
+function adjOff(ms){clearTimeout(adjT);if(ms)adjT=setTimeout(adjOff,ms);else document.body.classList.remove('adj')}
+function dialRest(){dragging=false;adjOff(700)}
+// A tap on anything that has faded brings it all back. A second finger can't press what it can't see.
+addEventListener('pointerdown',e=>{if(adjusting()&&!turn&&!$('ruler').contains(e.target))adjOff()},true);
+addEventListener('click',e=>{if(turn&&adjusting()&&e.isTrusted){e.stopPropagation();e.preventDefault()}},true);
 $('ruler').addEventListener('pointerdown',e=>{
  stopFling();try{$('ruler').setPointerCapture(e.pointerId)}catch(_){}
  turn={id:e.pointerId,x:e.clientX,v:+dialInput().value,px:e.clientX,t:e.timeStamp,s:0};dragging=true;
+ clearTimeout(adjT);if(!adjusting())adjT=setTimeout(adjOn,250);
 });
 $('ruler').addEventListener('pointermove',e=>{
  if(!turn||e.pointerId!==turn.id)return;
  const now=e.timeStamp,dt=Math.max(1,now-turn.t);
  turn.s=turn.s*.6+(e.clientX-turn.px)/dt*.4;turn.px=e.clientX;turn.t=now;
+ if(Math.abs(e.clientX-turn.x)>3)adjOn();
  dialSet(turn.v-(e.clientX-turn.x)/dial.len*(dial.mx-dial.mn));
 });
 const letGo=e=>{
  if(!turn||e.pointerId!==turn.id)return;
  let s=e.timeStamp-turn.t<90?turn.s:0,x=+dialInput().value,t=performance.now();turn=null;
- if(e.type==='pointercancel'||Math.abs(s)<.25||$('ticks').classList.contains('steps')){dragging=false;return}
+ if(e.type==='pointercancel'||Math.abs(s)<.25||$('ticks').classList.contains('steps')){dialRest();return}
  const go=()=>{
-  if(!dial){dragging=false;return}
   const n=performance.now(),dt=Math.min(50,n-t);t=n;s*=Math.exp(-dt/140);x-=s*dt/dial.len*(dial.mx-dial.mn);dialSet(x);
-  if(Math.abs(s)>.03&&x>dial.mn&&x<dial.mx)fling=requestAnimationFrame(go);else{fling=0;dragging=false}
+  if(Math.abs(s)>.03&&x>dial.mn&&x<dial.mx)fling=requestAnimationFrame(go);else{fling=0;dialRest()}
  };go();
 };
 $('ruler').addEventListener('pointerup',letGo);$('ruler').addEventListener('pointercancel',letGo);
-$('ruler').addEventListener('wheel',e=>{e.preventDefault();dialSet(+dialInput().value+Math.sign(-e.deltaY||e.deltaX)*(dial.mx-dial.mn)/dial.len*8)},{passive:false});
+$('ruler').addEventListener('wheel',e=>{e.preventDefault();adjOn();adjOff(900);dialSet(+dialInput().value+Math.sign(-e.deltaY||e.deltaX)*(dial.mx-dial.mn)/dial.len*8)},{passive:false});
 $('ruler').addEventListener('keydown',e=>{
  const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];if(!d)return;
- e.preventDefault();const st=+dialInput().step,few=$('ticks').classList.contains('steps');dialSet(+dialInput().value+d*(few?st:Math.max(st,(dial.mx-dial.mn)/100)));
+ e.preventDefault();adjOn();adjOff(900);const st=+dialInput().step,few=$('ticks').classList.contains('steps');dialSet(+dialInput().value+d*(few?st:Math.max(st,(dial.mx-dial.mn)/100)));
 });
 // A mouse wheel scrolls the strips sideways.
 document.querySelectorAll('.hs').forEach(b=>b.addEventListener('wheel',e=>{if(b.scrollWidth>b.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();b.scrollLeft+=e.deltaY}},{passive:false}));
@@ -2622,7 +2831,7 @@ $('sheetX').onclick=closeSheet;
 // bottom of the screen that is the phone's own gesture for leaving the app.
 function onSwipeDown(el,then){
  let p=null;
- el.addEventListener('touchstart',e=>{p=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+ el.addEventListener('touchstart',e=>{p=e.touches.length===1&&!e.target.closest('#ruler')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
  el.addEventListener('touchend',e=>{if(!p)return;const t=e.changedTouches[0],dx=t.clientX-p[0],dy=t.clientY-p[1];p=null;if(dy>45&&dy>1.5*Math.abs(dx))then()},{passive:true});
 }
 onSwipeDown($('deck'),()=>openMode(null));
@@ -2642,12 +2851,12 @@ function setCap(m){
 function shutterName(){const t=rec?'Stop recording':capMode==='video'?'Record a video clip':'Take a picture';$('shutter').setAttribute('aria-label',t);$('shutter').title=t}
 $('capPhoto').onclick=()=>setCap('photo');$('capVideo').onclick=()=>setCap('video');
 $('shutter').onclick=()=>{if(capMode==='photo'){takePicture();return}if(mode!=='phone')ctx();rec?stopRec():startRec()};
-$('snapBtn').onclick=()=>takePicture();
+$('snapBtn').onclick=()=>takePicture();$('recTime').onclick=stopRec;
 
 // Called by sync() whenever a setting changes, and a few times a second for what moves by itself.
 deckSync=()=>{tiles();dialSync()};
 deckTick=()=>{
- dialDraw();
+ dialDraw();envDot();meterTick();
  if(deckMode==='sound'){
   $('lvl').firstElementChild.style.transform=`scaleX(${Math.sqrt(level)})`;liveTick();
   const t=performance.now(),hit=(k,at)=>{const b=$('tiles').querySelector(`[data-k=${k}] .ic`);if(b)b.classList.toggle('hit',t-(at||-999)<120)};
