@@ -368,7 +368,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 95</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 96</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -508,7 +508,7 @@ try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);
 //
 // Whatever follows the sound moves by one envelope. trig sets it off: 0 loudness, 1 beats, 2 hard
 // cuts, in the band f (all, bass, treble). It climbs in atk seconds, drops in dec to the share sus of
-// its peak, stays while the sound lasts, and falls back in g (Release). stk is how much of what's
+// its peak, stays there (see STAY), and falls back in g (Release). stk is how much of what's
 // left a new hit builds on. full: every beat goes all the way, else louder ones go further. vel: the
 // envelope sets the slider's speed instead of its place, and flip turns it around on beats.
 // The old styles are starting points that fill all of that in. m is the one it came from, which is
@@ -587,7 +587,9 @@ const auxFmt=(j,v,k)=>{
 const MT=[['auto','Auto'],['audio','Audio']],MTA=[['glide','Glide'],['speed','Speed']];
 const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.'};
 const TRHINT=['Every sound sets it off, and louder sounds go further. Sensitivity sets how far.','Every beat sets it off. Turn Sensitivity up to catch softer beats too, down for only the loudest; at 0 there are none.','Hard cuts set it off: the music suddenly stops, drops to something much quieter, or slams back in. Ordinary beats do nothing. Turn Sensitivity up to catch smaller cuts, down for only the big ones.'];
-const envHint=(a,spin)=>`${a.trig===1&&!a.full?'Every beat sets it off, and louder beats go further. Sensitivity sets how far.':TRHINT[a.trig]} Then it climbs in the Attack time, comes down to the Sustain level in the Decay time, stays there while the sound lasts, and falls back in the Release time. Each time is for the whole way between min and max. Stack is what a new hit does with what's left of the last one: at 0% it starts over from min, at 100% it adds on top.`
+// How long Sustain lasts, by what sets it off.
+const STAY=['while the sound lasts, following how loud it is','as long as beats keep coming','for as long as the music is gone (10 seconds at most)'];
+const envHint=(a,spin)=>`${a.trig===1&&!a.full?'Every beat sets it off, and louder beats go further. Sensitivity sets how far.':TRHINT[a.trig]} Then it climbs in the Attack time, comes down to the Sustain level in the Decay time, stays there ${STAY[a.trig]}, and falls back in the Release time.${a.trig===1?' At 100% Sustain it stays at the top between beats; turn it down to see each beat again.':''} Each time is for the whole way between min and max. Stack is what a new hit does with what's left of the last one: at 0% it starts over from min, at 100% it adds on top.`
  +(a.trig===1?a.full?' Full hits is on: every beat goes all the way. Turn it off and louder beats go further than soft ones.':' Turn Full hits on to send every beat all the way.':'')
  +(a.vel?` All of that sets how fast it ${spin?'turns':'moves'}, not where it is: Speed is its pace at the very top.`+(a.flip?` Every beat ${spin?'flips which way it turns':'turns it around'}.`:''):'');
 // On and off, for a slider that follows the sound: [id, name, setting].
@@ -1420,14 +1422,17 @@ function setBands(hp){
 let level=0,bass=0,treb=0,lp=0,lvAvg=0,bsAvg=0,onL=0,onB=0;
 // Beat events: the energy envelope jumps well above its recent average. One beat fires per
 // jump; it re-arms only once the envelope has dropped back, so a ringing kick can't fire twice.
+// The envelope is v, falling off by k a frame. It has no ceiling, unlike the levels: in loud sound
+// those stay at the top, which would hide the beats.
 // hit is how many times louder than usual the beat was, only on the frame it lands, else 0.
 // Treble scale and share (calibrated on test mixes so music's treble moves sliders about as much as its loudness).
 const TK=12,TSH=.1;
-const BT={L:{avg:0,last:0,hit:0,armed:1,k:3},B:{avg:0,last:0,hit:0,armed:1,k:5,sh:.35},T:{avg:0,last:0,hit:0,armed:1,k:TK,sh:TSH}};
+const BT={L:{s:0,avg:0,last:0,hit:0,armed:1,k:3},B:{s:0,avg:0,last:0,hit:0,armed:1,k:5,sh:.35},T:{s:0,avg:0,last:0,hit:0,armed:1,k:TK,sh:TSH}};
 const BAND=[BT.L,BT.B,BT.T];
 // Beside that, for beatHit: r is how far above usual it is right now, w how loud next to the loudest
 // of the last few seconds (0 to 1, from the raw level v, which has no ceiling).
-function beat(d,e,v,dt,now,all){if(!all)d.e=e;
+function beat(d,v,k,dt,now,all){
+ const e=d.s=v>d.s?v:d.s*k+v*(1-k);if(!all)d.e=e;
  d.hit=0;const r=(e+.004)/(d.avg+.008);
  // Bass (or treble) beats also need their band to jump at least as much as the sound as a whole:
  // a kick does, a clap or a shout (loud everywhere, little real bass) doesn't.
@@ -1463,7 +1468,7 @@ const newCut=(rel,k)=>({rel,k,env:0,ring:new Float32Array(32).fill(-99),b:0,bt:0
 const CUT=[newCut(.035,1),newCut(.06,.65),newCut(.035,.65)];
 function cutStep(c,e,dt){
  c.t+=dt;c.env=Math.max(e,c.env*Math.exp(-dt/c.rel));let q=0;
- const L=20*Math.log10(c.env+1e-5),r=c.ring;
+ const L=c.L=20*Math.log10(c.env+1e-5),r=c.ring;
  // The loudest moment of each tenth of a second, for the last 3 seconds. R, the usual loud level,
  // is the third highest, so one stray bang doesn't count.
  if((c.bt+=dt)>=.1){c.bt%=.1;c.b=(c.b+1)%32;r[c.b]=-99}
@@ -1717,7 +1722,7 @@ function readWave(now){
  // Onsets: how far the sound jumps above its recent average. These are the beat kicks.
  lvAvg+=(level-lvAvg)*.06;bsAvg+=(bass-bsAvg)*.06;
  onL=Math.max(0,level-lvAvg-.03);onB=Math.max(0,bass-bsAvg-.03);
- beat(BT.L,level,rs*3,wdt,now);beat(BT.B,bass,rb*5,wdt,now,BT.L);beat(BT.T,treb,rh*TK,wdt,now,BT.L);
+ beat(BT.L,rs*3,kl,wdt,now);beat(BT.B,rb*5,kb,wdt,now,BT.L);beat(BT.T,rh*TK,kb,wdt,now,BT.L);
  if(BT.L.hit||BT.B.hit||BT.T.hit)readWave.flash=now;if(BT.B.hit)readWave.fB=now;if(BT.T.hit)readWave.fT=now;
 }
 
@@ -1921,20 +1926,28 @@ function envStep(st,a,dt){
   // Here Sustain is a share of the sound as it is now, so it follows quieter and louder.
   floor=l*a.sus;
  }else if(a.trig===2){
-  // A stop lasts until the music is back (or about 3 seconds, by when quiet is the new normal).
-  const c=CUT[f];if(cutHit(st,c,a.s)){hit();st.pk=1;st.gap=c.now===c.gid}
-  if(st.gap&&c.g[0].on)floor=a.sus*st.pk;else st.gap=0;
+  // A stop lasts until the music is back to about where it was, or 10 seconds, so that a quieter
+  // song after it can't leave this up for good. A new stop during a quiet part doesn't end it.
+  const c=CUT[f];
+  if(cutHit(st,c,a.s)){hit();st.pk=1;if(c.now===c.gid){st.full=Math.max(st.gap?st.full:-99,c.g[0].ref);st.gap=10}}
+  if(st.gap&&(c.L>st.full-CUTD[0][0]||(st.gap-=dt)<=0))st.gap=0;
+  if(st.gap)floor=a.sus*st.pk;
  }else{
   // Without full hits Sensitivity sets how far each beat goes, so low doesn't also mean fewer.
-  if(beatHit(st,d,a.full?a.s:Math.max(1,a.s))){hit();st.h=st.v=0;st.pk=st.n;st.open=1}
+  const was=st.beat;
+  if(beatHit(st,d,a.full?a.s:Math.max(1,a.s))){
+   hit();st.h=0;st.pk=st.n;
+   // A kick is over in a tenth of a second, so Sustain bridges the gap to the next beat instead. It
+   // waits half as long again as the longest of the last few gaps, then takes it that the beat has stopped.
+   const g=(d.now-was)/1000,v=st.gaps=g<4?[g,...st.gaps||[]].slice(0,4):[];
+   st.stay=v.length?Math.max(1,1.5*Math.max(...v)):2;
+  }
   // A beat is loudest a moment after it starts, so its height keeps growing for the first 80 ms.
   if(d.now-st.beat<80){
-   st.v=Math.max(st.v,d.v);const h=a.full?1:Math.max(st.h,beatLoud(d,a.s));
+   const h=a.full?1:Math.max(st.h,beatLoud(d,a.s));
    if(h>st.h){st.h=h;st.pk=peak(h);if(st.pk>st.n)st.up=1}
   }
-  // It lasts until its band has dropped well below its own loudest.
-  if(d.v<st.v*.4)st.open=0;
-  if(st.open)floor=a.sus*st.pk;
+  if(d.now-st.beat<st.stay*1000)floor=a.sus*st.pk;
  }
  const by=t=>dt/Math.max(1e-4,t);
  // A hard cut drops fast at first and then eases in. The rest fall at a steady speed.
