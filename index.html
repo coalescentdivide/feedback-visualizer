@@ -88,13 +88,14 @@ select.chip option{background:#1b1a1d;color:#fff}
 .live .nm{grid-column:1/-1;text-align:center}
 .live[aria-expanded=true]{background:none;color:var(--acc)}
 #live p{margin:0 auto;padding:6px 0;font-size:13px;color:rgba(255,255,255,.86);text-shadow:var(--sh)}
-/* The dial: a ruler that slides under a fixed mark */
-#dial .dh{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:14px 12px 0;text-align:center}
+/* The dial: a ruler that slides under a fixed mark. It is the lowest row, so that turning it covers
+   as little of the picture as it can. How it moves (#tune) is above the mode's controls. */
+#dial .dh{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 12px;text-align:center}
 #dName{font-size:13px;color:#e2e2e6;text-shadow:var(--sh)}
 #dName b{display:block;font-size:20px;line-height:1.2;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
 .ib{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:none;display:grid;place-items:center}
 .ib svg.i{width:22px;height:22px}
-#ruler{position:relative;height:46px;margin-top:4px;overflow:hidden;touch-action:none;cursor:grab;-webkit-mask:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
+#ruler{position:relative;height:46px;margin:2px 0 4px;overflow:hidden;touch-action:none;cursor:grab;-webkit-mask:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
 #ruler:active{cursor:grabbing}
 /* Each mark has a dark edge, so it shows on a bright picture too */
 #ticks{position:absolute;left:50%;top:14px;height:18px;margin-left:-1px;will-change:transform;background:repeating-linear-gradient(to right,#fff 0 1.5px,rgba(0,0,0,.4) 1.5px 3px,transparent 3px var(--maj)) 0 0/100% 18px no-repeat,repeating-linear-gradient(to right,rgba(255,255,255,.55) 0 1.5px,rgba(0,0,0,.25) 1.5px 3px,transparent 3px var(--min)) 0 4px/100% 10px no-repeat}
@@ -102,7 +103,6 @@ select.chip option{background:#1b1a1d;color:#fff}
 #ticks i{position:absolute;top:24px;width:6px;height:6px;margin-left:-2px;border-radius:50%;background:var(--acc)}
 #ruler::after{content:'';position:absolute;left:50%;top:6px;width:2px;height:34px;margin-left:-1px;border-radius:1px;background:var(--acc)}
 #nest,#opts,#parts,#mot{gap:2px;padding:8px 10px 2px}
-#nest{padding-top:10px;padding-bottom:0}#nest:not([hidden])+.dh{padding-top:8px}
 /* The envelope: its shape, drawn behind the four settings that make it, and a dot where it is now */
 #env{position:relative;flex:none;width:252px;height:52px;margin:0 6px;border-radius:12px;background:rgba(255,255,255,.1)}
 #env svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
@@ -118,9 +118,9 @@ select.chip option{background:#1b1a1d;color:#fff}
 #mot .sg:not(:last-child)::after,#mot select+.tg::before{content:'';flex:none;align-self:center;width:1px;height:16px;background:rgba(255,255,255,.3)}
 #mot .sg:not(:last-child)::after{margin:0 6px}
 /* While the dial turns, only its name, its value and the ruler stay, so the whole picture shows */
-#deck>*,#nest,#parts,#mot,#dial .ib{transition:opacity .2s}
-body.adj #topbar .ib,body.adj #deck>*,body.adj #strip,body.adj #nest,body.adj #parts,body.adj #mot,body.adj #dial .ib,body.adj #ctl.open::before{opacity:0}
-/* and the level of what it changes: from min to max, with a mark at the last peak */
+#deck>*,#dial .ib{transition:opacity .2s}
+body.adj #topbar .ib,body.adj #deck>*,body.adj #tune,body.adj #strip,body.adj #dial .ib,body.adj #ctl.open::before{opacity:0}
+/* and, above it where no finger covers it, the level of what it changes: from min to max, with a mark at the last peak */
 #dMeter{position:absolute;left:0;right:0;height:26px;display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;text-shadow:var(--sh)}
 body.adj #dMeter.on{opacity:1;visibility:visible}
 #dMeter span{width:62px}#dMeter span:first-child{text-align:right}
@@ -245,15 +245,14 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
  #modes{height:auto;flex-wrap:wrap;justify-content:center;padding:0 10px 10px}#modes>*{margin:0!important}#modes button{padding:0 9px}
  :root{--head:env(safe-area-inset-top)}
  #topbar{left:auto;width:320px;height:calc(50px + env(safe-area-inset-top));padding-left:20px;padding-right:calc(20px + env(safe-area-inset-right))}
- #rise,#tags{right:320px}#rise{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+ #rise,#tags{right:320px}#rise{bottom:0;padding-bottom:max(8px,env(safe-area-inset-bottom))}
  #hud{max-width:calc(100vw - 364px)}
  #panel{left:auto;top:0;width:320px;height:auto;border-radius:28px 0 0 28px}
  #panel.hide{transform:translateX(102%)}
  #sheetTop::before{display:none}
  body.clean #recTime{margin-right:-320px}
 }
-@media(max-height:600px){#nest{padding-top:8px}#nest:not([hidden])+.dh{padding-top:2px}#nest~#ruler{margin-top:0}}
-@media(max-height:430px){.tile .ic{width:38px;height:38px}#tiles{padding:6px 12px 8px}#dial .dh{padding-top:4px}#dName b{font-size:17px}#ruler{margin-top:0}#opts,#parts,#mot{padding-top:4px}#parts+#mot{padding-top:0}#shoot{height:88px}}
+@media(max-height:430px){.tile .ic{width:38px;height:38px}#tiles{padding:6px 12px 8px}#dName b{font-size:17px}#ruler{margin-top:0}#opts,#parts,#mot,#nest{padding-top:4px}#parts+#mot{padding-top:0}#shoot{height:88px}}
 @media(max-width:330px){.side{width:46px;height:46px}#cap button{width:50px}#quick .tile{width:58px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 </style>
@@ -342,7 +341,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 88</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. While you turn it, or hold it, everything else fades so you can see the whole picture, and a control that moves by itself or follows the sound shows its level. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 89</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one and its dial rolls out underneath, with how it moves above. While you turn it, or hold it, everything else fades so you can see the whole picture, and a control that moves by itself or follows the sound shows its level. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -362,15 +361,17 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
 <div id="rise">
   <div id="ctl">
     <div id="dMeter" aria-hidden="true"><span></span><div><i></i><b></b></div><span></span></div>
-    <div class="roll" id="dial"><div>
+    <div class="roll" id="tune"><div>
+      <div id="parts" class="hs" role="radiogroup" aria-label="What the dial turns" hidden></div>
+      <div id="mot" class="hs"></div>
       <div id="nest" class="hs" role="tablist" aria-label="Ghost pulse" hidden></div>
+    </div></div>
+    <div class="roll" id="strip"><div><div id="live" class="hs" role="group" aria-label="Following the sound" hidden></div><div id="lvl" aria-hidden="true" hidden><i></i></div><div id="tiles" class="hs"></div></div></div>
+    <div class="roll" id="dial"><div>
       <div class="dh"><button id="dUndo" class="ib" aria-label="Undo"><svg class="i" viewBox="0 0 24 24"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><div id="dName"><span id="dLabel"></span><b id="dVal"></b></div><button id="dLock" class="ib"></button></div>
       <div id="ruler" role="slider" tabindex="0" aria-labelledby="dLabel"><div id="ticks"></div></div>
       <div id="opts" class="hs" role="radiogroup" aria-labelledby="dLabel"></div>
-      <div id="parts" class="hs" role="radiogroup" aria-label="What the dial turns" hidden></div>
-      <div id="mot" class="hs"></div>
     </div></div>
-    <div class="roll" id="strip"><div><div id="live" class="hs" role="group" aria-label="Following the sound" hidden></div><div id="lvl" aria-hidden="true" hidden><i></i></div><div id="tiles" class="hs"></div></div></div>
   </div>
 </div>
 <div id="deck">
@@ -2482,9 +2483,9 @@ function openDial(key,kind){
  $('nest').hidden=!dial.nest;$('nest').innerHTML='';
  $('ruler').hidden=kind!=='r';$('mot').hidden=kind!=='r'||NOAU.includes(key);$('parts').hidden=true;$('opts').hidden=kind==='r';
  if(kind==='r')dialPart('');
- dialSync();roll('dial',true);$('ctl').classList.add('open');$('resBtn').setAttribute('aria-expanded',key==='res');tiles();
+ dialSync();roll('tune',kind==='r');roll('dial',true);$('ctl').classList.add('open');$('resBtn').setAttribute('aria-expanded',key==='res');tiles();
 }
-function closeDial(){if(!dial)return;stopFling();adjOff();dial=null;roll('dial',false);$('ctl').classList.toggle('open',!!deckMode);$('resBtn').setAttribute('aria-expanded',false);tiles()}
+function closeDial(){if(!dial)return;stopFling();adjOff();dial=null;roll('tune',false);roll('dial',false);$('ctl').classList.toggle('open',!!deckMode);$('resBtn').setAttribute('aria-expanded',false);tiles()}
 function dialPart(j){
  stopFling();dial.part=j;const el=dialInput(),mn=+el.min,mx=+el.max,n=Math.round((mx-mn)/+el.step),few=n<=14;
  // A few steps get a mark each; a fine slider gets a long ruler, so small moves are easy.
@@ -2633,7 +2634,7 @@ let adjT=0;
 const adjusting=()=>document.body.classList.contains('adj');
 function adjOn(){
  clearTimeout(adjT);if(adjusting()||!dial)return;
- $('dMeter').style.top=$('ruler').getBoundingClientRect().bottom-$('ctl').getBoundingClientRect().top+'px';
+ $('dMeter').style.top=$('dName').getBoundingClientRect().top-$('ctl').getBoundingClientRect().top-28+'px';
  METER.pk=0;document.body.classList.add('adj');meterTick();
 }
 function adjOff(ms){clearTimeout(adjT);if(ms)adjT=setTimeout(adjOff,ms);else document.body.classList.remove('adj')}
