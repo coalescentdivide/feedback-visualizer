@@ -116,12 +116,12 @@ body.adj #spec{background:rgba(0,0,0,.42)}
 #ruler::after{content:'';position:absolute;left:50%;top:6px;width:2px;height:34px;margin-left:-1px;border-radius:1px;background:var(--acc)}
 #nest,#opts,#parts,#mot{gap:2px;padding:8px 10px 2px}
 /* The envelope: its shape, drawn behind the four settings that make it, and a dot where it is now */
-#env{position:relative;flex:none;width:252px;height:52px;margin:0 6px;border-radius:12px;background:rgba(255,255,255,.1)}
+#env{position:relative;flex:none;width:210px;height:52px;margin:0 6px;border-radius:12px;background:rgba(255,255,255,.1)}
 #env svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 #env path{fill:rgba(255,255,255,.14);stroke:rgba(255,255,255,.75);stroke-width:1.6;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #env path+path{fill:none;stroke:var(--acc);stroke-width:2.4}#env circle{fill:var(--acc)}
-#env .chip{position:absolute;top:0;width:25%;height:100%;padding:0 0 3px;justify-content:center;align-items:flex-end;font-size:11.5px}
-#env [data-j=dec]{left:25%}#env [data-j=sus]{left:50%}#env [data-j=g]{left:75%}
+#env .chip{position:absolute;top:0;width:33.33%;height:100%;padding:0 0 3px;justify-content:center;align-items:flex-end;font-size:11.5px}
+#env [data-j=hld]{left:33.33%}#env [data-j=g]{left:66.67%}
 .chip .mv{width:9px;height:9px;border-radius:50%;border:2px solid var(--acc)}.chip .mv.au{background:var(--acc)}
 #opts{padding:4px 10px}
 #nest .chip,#parts .chip,#mot .chip{min-height:38px;font-size:13.5px}
@@ -359,7 +359,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div id="g_t"></div>
     <div class="row" style="margin-top:8px"><button id="hudBtn">On-screen stats</button><button id="lowlat">Direct-to-screen drawing: off</button></div>
     <p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p>
-    <p class="keys">Each slider's Motion button moves it between its own min and max. Auto moves it on its own (Glide drifts to random spots, Speed sweeps steadily). Audio follows the sound with an envelope: Attack, Decay, Sustain and Release. Pick a style to start from, then change any part of it. Randomize only ever sets up Auto motion and leaves sliders on Audio alone. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
+    <p class="keys">Each slider's Motion button moves it between its own min and max. Auto moves it on its own (Glide drifts to random spots, Speed sweeps steadily). Audio follows the sound with an envelope: Attack (how long it takes to get to the top), Sustain (how long it stays there) and Release (how long it takes to fall back). Pick a style to start from, then change any part of it. Randomize only ever sets up Auto motion and leaves sliders on Audio alone. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
   </section>
   <section class="pane" id="t_gallery" role="tabpanel" hidden>
     <p class="keys" id="galInfo"></p>
@@ -368,7 +368,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 96</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 97</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -507,36 +507,48 @@ try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);
 // speed; everything else starts on a slow glide.
 //
 // Whatever follows the sound moves by one envelope. trig sets it off: 0 loudness, 1 beats, 2 hard
-// cuts, in the band f (all, bass, treble). It climbs in atk seconds, drops in dec to the share sus of
-// its peak, stays there (see STAY), and falls back in g (Release). stk is how much of what's
-// left a new hit builds on. full: every beat goes all the way, else louder ones go further. vel: the
-// envelope sets the slider's speed instead of its place, and flip turns it around on beats.
+// cuts, in the band f (all, bass, treble). It climbs to its peak in atk seconds (Attack), stays there
+// for hld seconds (Sustain) and falls back in g (Release). Set off by loudness, it doesn't fall below
+// the share sus of the sound as it is now. stk is how much of what's left a new hit builds on. full:
+// every beat goes all the way, else louder ones go further. vel: the envelope sets the slider's speed
+// instead of its place, and flip turns it around on beats.
 // The old styles are starting points that fill all of that in. m is the one it came from, which is
-// also what versions before 87 go by if they get a new look.
+// also what versions before 87 go by if they get a new look. Versions 87 to 96 fell in dec to the
+// level sus first, and then in g: dec is kept the same as g for them.
 const SHAPES=[
- {trig:0,atk:.03,dec:3,sus:1,g:3,stk:1,full:0,vel:0,flip:0},
- {trig:1,atk:.03,dec:1.2,sus:0,g:1.2,stk:1,full:1,vel:0,flip:0},
- {trig:0,atk:.1,dec:2,sus:.4,g:.6,stk:1,full:0,vel:1,flip:1,sp:33},
- {trig:1,atk:.5,dec:0,sus:0,g:0,stk:0,full:1,vel:0,flip:0},
- {trig:2,atk:0,dec:1.2,sus:0,g:1.2,stk:0,full:1,vel:0,flip:0}];
+ {trig:0,atk:.03,hld:0,dec:3,sus:1,g:3,stk:1,full:0,vel:0,flip:0},
+ {trig:1,atk:.03,hld:0,dec:1.2,sus:0,g:1.2,stk:1,full:1,vel:0,flip:0},
+ {trig:0,atk:.1,hld:0,dec:2,sus:.4,g:2,stk:1,full:0,vel:1,flip:1,sp:33},
+ {trig:1,atk:.5,hld:0,dec:0,sus:0,g:0,stk:0,full:1,vel:0,flip:0},
+ {trig:2,atk:0,hld:0,dec:1.2,sus:0,g:1.2,stk:0,full:1,vel:0,flip:0}];
 // Which starting point a slider still has the make-up of, whatever its times. -1: one of its own.
-const shapeOf=a=>a.vel?(a.trig===0&&a.flip?2:-1):a.trig===0?(a.sus===1&&a.stk===1?0:-1):a.sus>0?-1:a.trig===2?4:!a.full?-1:a.dec>0&&a.stk===1?1:!a.dec&&!a.g&&!a.stk?3:-1;
+const shapeOf=a=>a.vel?(a.trig===0&&a.flip?2:-1):a.trig===0?(a.sus===1&&a.stk===1?0:-1):a.trig===2?4:!a.full?-1:a.g>0&&a.stk===1?1:!a.g&&!a.stk?3:-1;
 const newAu=k=>Object.assign({on:0,t:'glide',sp:12,y:wrapDef(k),s:1,m:1,pk:1,lo:S[k],hi:S[k],f:0},SHAPES[1],k==='ghost'?{t:'speed',at:'speed',sp:60,f:1}:null);
 // Settings saved by an older version: fill in what was added since, drop what no longer exists.
 // A style from before the envelope, as the envelope that moves the same way.
 function toEnv(a,k){
  const {g,atk,sp}=a,most=v=>Math.min(15,v),up=Math.min(atk,Math.max(.05,g)*.95);
  Object.assign(a,SHAPES[a.m]||SHAPES[1],[
-  {atk,dec:g,g},
+  {atk,g},
   // Attack and fall used to share one pulse time.
-  {atk:up,dec:g-up,g:g-up},
+  {atk:up,g:g-up},
   // The sound set a speed that beats kicked to 2.5 times as much, and it coasted to a stop.
-  {sp:Math.min(240,sp*2.75),dec:most(3.3*g),g:most(2*(a.in??.3))},
+  {sp:Math.min(240,sp*2.75),g:most(3.3*g)},
   {atk:g},
-  {dec:g,g}][a.m]);
+  {g}][a.m]);
  if(k==='ghost'&&a.f===3){a.trig=2;a.f=0}
  if(k==='ghost'&&a.trig===0)a.trig=1;
- delete a.in;
+ delete a.in;a.dec=a.g;
+}
+// An envelope from Versions 87 to 96, where Sustain was a level that Decay fell to. With Sustain at 0
+// Decay was the whole fall. Above it, a beat held on for a tenth of a second and a hard cut for about a
+// second, and then Release took over.
+function toHold(a){
+ const {dec,sus,g}=a,beat=a.trig!==0;
+ a.hld=beat&&sus>0?Math.max(0,(a.trig===2?1:.1)-(1-sus)*dec):0;
+ a.g=beat?(1-sus)*dec+sus*g:sus<1?dec:g;
+ if(beat)a.sus=0;
+ a.dec=a.g;
 }
 function tidy(){
  if(!S.au||typeof S.au!=='object')S.au={};
@@ -556,6 +568,7 @@ function tidy(){
   // would drop much sooner, so older ones are stretched to take about as long as they did.
   if(!a.pk){if(a.t==='audio'&&a.m===0)a.g=Math.min(15,a.g*2.5);a.pk=1}
   if(a.trig==null)toEnv(a,k);
+  if(a.hld==null)toHold(a);
  }
 }
 tidy();
@@ -573,23 +586,21 @@ const show=(k,v)=>{
  return fmt(v,RANGE[k][2]);
 };
 // Motion menu settings. Audio-only: s, g. Auto motion only: sp. Every mode: lo, hi.
-const AUX={s:'Sensitivity',atk:'Attack',dec:'Decay',sus:'Sustain',g:'Release',stk:'Stack',sp:'Speed',lo:'Min',hi:'Max'};
-const AUXR={s:[0,4,.01],atk:[0,1,.002],dec:[0,1,.002],sus:[0,1,.01],g:[0,1,.002],stk:[0,1,.01],sp:[0,1,.002]};
+const AUX={s:'Sensitivity',atk:'Attack',hld:'Sustain',g:'Release',stk:'Stack',sp:'Speed',lo:'Min',hi:'Max'};
+const AUXR={s:[0,4,.01],atk:[0,1,.002],hld:[0,1,.002],g:[0,1,.002],stk:[0,1,.01],sp:[0,1,.002]};
 // Times and speeds run from tiny to huge, so their sliders are curved: [value at the far end, power].
-const CURVE={atk:[15,3],dec:[15,3],g:[15,3],sp:[240,2]};
+const CURVE={atk:[15,3],hld:[15,3],g:[15,3],sp:[240,2]};
 const auxPos=(j,v)=>CURVE[j]?Math.pow(v/CURVE[j][0],1/CURVE[j][1]):v;
 const auxVal=(j,x)=>{if(!CURVE[j])return x;const v=CURVE[j][0]*Math.pow(x,CURVE[j][1]),r=n=>Math.round(v*n)/n;return j==='sp'?Math.max(.5,r(v<10?10:1)):r(v<.1?1000:v<1?100:20)};
 const auxFmt=(j,v,k)=>{
- v=+v;if(j==='sp')return v.toFixed(v<10?1:0)+' / min';if(j==='sus'||j==='stk')return Math.round(v*100)+'%';
+ v=+v;if(j==='sp')return v.toFixed(v<10?1:0)+' / min';if(j==='stk')return Math.round(v*100)+'%';
  return CURVE[j]?v<1?Math.round(v*1000)+' ms':v.toFixed(v<10?2:1)+' s':AUXR[j]?v.toFixed(2):show(k,v);
 };
 // Two kinds of motion: Auto (moves on its own: Glide or Speed) and Audio (follows the sound).
 const MT=[['auto','Auto'],['audio','Audio']],MTA=[['glide','Glide'],['speed','Speed']];
 const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.'};
 const TRHINT=['Every sound sets it off, and louder sounds go further. Sensitivity sets how far.','Every beat sets it off. Turn Sensitivity up to catch softer beats too, down for only the loudest; at 0 there are none.','Hard cuts set it off: the music suddenly stops, drops to something much quieter, or slams back in. Ordinary beats do nothing. Turn Sensitivity up to catch smaller cuts, down for only the big ones.'];
-// How long Sustain lasts, by what sets it off.
-const STAY=['while the sound lasts, following how loud it is','as long as beats keep coming','for as long as the music is gone (10 seconds at most)'];
-const envHint=(a,spin)=>`${a.trig===1&&!a.full?'Every beat sets it off, and louder beats go further. Sensitivity sets how far.':TRHINT[a.trig]} Then it climbs in the Attack time, comes down to the Sustain level in the Decay time, stays there ${STAY[a.trig]}, and falls back in the Release time.${a.trig===1?' At 100% Sustain it stays at the top between beats; turn it down to see each beat again.':''} Each time is for the whole way between min and max. Stack is what a new hit does with what's left of the last one: at 0% it starts over from min, at 100% it adds on top.`
+const envHint=(a,spin)=>`${a.trig===1&&!a.full?'Every beat sets it off, and louder beats go further. Sensitivity sets how far.':TRHINT[a.trig]} Attack is how long it takes to get to the top, Sustain how long it stays there, and Release how long it takes to fall back.${a.trig===0?' While a sound stays loud it stays up too, so Sustain starts when the sound drops.':a.trig===1?' If Sustain is longer than the gap between beats, it stays at the top until the beat stops.':''} Attack and Release are for the whole way between min and max. Stack is what a new hit does with what's left of the last one: at 0% it starts over from min, at 100% it adds on top.`
  +(a.trig===1?a.full?' Full hits is on: every beat goes all the way. Turn it off and louder beats go further than soft ones.':' Turn Full hits on to send every beat all the way.':'')
  +(a.vel?` All of that sets how fast it ${spin?'turns':'moves'}, not where it is: Speed is its pace at the very top.`+(a.flip?` Every beat ${spin?'flips which way it turns':'turns it around'}.`:''):'');
 // On and off, for a slider that follows the sound: [id, name, setting].
@@ -676,7 +687,7 @@ function sync(){
    const tog={fu:env&&a.trig===1,fl:env&&vel,iv:env&&!spin};
    TOG.forEach(([j,,p])=>{const x=$(j+'_'+k);x.hidden=!tog[j];x.classList.toggle('on',!!a[p]);x.setAttribute('aria-pressed',!!a[p])});
    $('ivt_'+k).textContent=!tog.iv?'':a.inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.';
-   const has={s:au,atk:env,dec:env,sus:env,g:env,stk:env,sp:!au||vel,lo:!gh&&!spin,hi:!gh&&!spin};
+   const has={s:au,atk:env,hld:env,g:env,stk:env,sp:!au||vel,lo:!gh&&!spin,hi:!gh&&!spin};
    Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=!has[j];$(`q_${j}_${k}`).value=auxPos(j,a[j]);$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],k)});
    $(`z_sp_${k}`).querySelector('span').textContent=gh?'Speed (pulses per minute)':spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
    // The ghost pulse is its own movement, so its menu only asks what sets it off.
@@ -713,7 +724,7 @@ P.forEach(([k,,mn,mx,st])=>{
  };
  $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;if(PH[k])PH[k].cut=null;GH0.cut=null;sync();save()};
  $('m_'+k).onchange=e=>{const a=S.au[k],m=+e.target.value;if(!SHAPES[m])return;Object.assign(a,SHAPES[m]);a.m=m;delete PH[k];sync();save()};
- $('tr_'+k).onchange=e=>{S.au[k].trig=+e.target.value;delete PH[k];GH0.cut=null;sync();save()};
+ $('tr_'+k).onchange=e=>{const a=S.au[k];a.trig=+e.target.value;a.sus=a.trig?0:1;delete PH[k];GH0.cut=null;sync();save()};
  $('vl_'+k).onchange=e=>{S.au[k].vel=+e.target.value;delete PH[k];sync();save()};
  $('y_'+k).onchange=e=>{S.au[k].y=+e.target.value;delete PH[k];sync();save()};
  // Switching type carries on from where the slider is now, so nothing jumps.
@@ -721,8 +732,8 @@ P.forEach(([k,,mn,mx,st])=>{
  $('mt_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t==='audio'?'audio':(S.au[k].at||'glide'))});
  $('ms_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t)});
  Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{
-  const a=S.au[k],was=shapeOf(a),v=a[j]=auxVal(j,+e.target.value);$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);
-  // Turning Sustain or Stack can make it something other than the style it started from.
+  const a=S.au[k],was=shapeOf(a),v=a[j]=auxVal(j,+e.target.value);if(j==='g')a.dec=v;$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);
+  // Turning Release or Stack can make it something other than the style it started from.
   if(shapeOf(a)!==was)sync();save();
  }));
 });
@@ -1468,7 +1479,7 @@ const newCut=(rel,k)=>({rel,k,env:0,ring:new Float32Array(32).fill(-99),b:0,bt:0
 const CUT=[newCut(.035,1),newCut(.06,.65),newCut(.035,.65)];
 function cutStep(c,e,dt){
  c.t+=dt;c.env=Math.max(e,c.env*Math.exp(-dt/c.rel));let q=0;
- const L=c.L=20*Math.log10(c.env+1e-5),r=c.ring;
+ const L=20*Math.log10(c.env+1e-5),r=c.ring;
  // The loudest moment of each tenth of a second, for the last 3 seconds. R, the usual loud level,
  // is the third highest, so one stray bang doesn't count.
  if((c.bt+=dt)>=.1){c.bt%=.1;c.b=(c.b+1)%32;r[c.b]=-99}
@@ -1903,8 +1914,7 @@ $('vidIn').onchange=async e=>{
 //  one whose speed follows the sound.
 const PH={};
 // One frame of the envelope a in st: st.n goes from 0 to 1. st.up is 1 while it climbs to its peak
-// st.pk (Attack), 2 on the way down to Sustain (Decay), and 0 after that: held at floor while the
-// sound lasts, then falling (Release).
+// st.pk (Attack), 2 while it stays there (Sustain, st.held seconds so far) and 0 while it falls (Release).
 function envStep(st,a,dt){
  const f=a.f|0,d=BAND[f];let floor=0,left=st.n||(st.n=0);
  // A new hit h high, on top of the share of what's left that Stack keeps.
@@ -1923,38 +1933,26 @@ function envStep(st,a,dt){
    st.pk=Math.max(l,1-(1-st.pk)*(1-l)/Math.max(1e-3,1-ref));st.rise=1;if(st.pk>st.n)st.up=1;
   }else st.rise=0;
   st.ref=Math.max(ref*Math.exp(-dt/.25),l);
-  // Here Sustain is a share of the sound as it is now, so it follows quieter and louder.
+  // It follows the sound as it is now, quieter and louder.
   floor=l*a.sus;
  }else if(a.trig===2){
-  // A stop lasts until the music is back to about where it was, or 10 seconds, so that a quieter
-  // song after it can't leave this up for good. A new stop during a quiet part doesn't end it.
-  const c=CUT[f];
-  if(cutHit(st,c,a.s)){hit();st.pk=1;if(c.now===c.gid){st.full=Math.max(st.gap?st.full:-99,c.g[0].ref);st.gap=10}}
-  if(st.gap&&(c.L>st.full-CUTD[0][0]||(st.gap-=dt)<=0))st.gap=0;
-  if(st.gap)floor=a.sus*st.pk;
+  if(cutHit(st,CUT[f],a.s)){hit();st.pk=1}
  }else{
   // Without full hits Sensitivity sets how far each beat goes, so low doesn't also mean fewer.
-  const was=st.beat;
-  if(beatHit(st,d,a.full?a.s:Math.max(1,a.s))){
-   hit();st.h=0;st.pk=st.n;
-   // A kick is over in a tenth of a second, so Sustain bridges the gap to the next beat instead. It
-   // waits half as long again as the longest of the last few gaps, then takes it that the beat has stopped.
-   const g=(d.now-was)/1000,v=st.gaps=g<4?[g,...st.gaps||[]].slice(0,4):[];
-   st.stay=v.length?Math.max(1,1.5*Math.max(...v)):2;
-  }
+  if(beatHit(st,d,a.full?a.s:Math.max(1,a.s))){hit();st.h=0;st.pk=st.n}
   // A beat is loudest a moment after it starts, so its height keeps growing for the first 80 ms.
   if(d.now-st.beat<80){
    const h=a.full?1:Math.max(st.h,beatLoud(d,a.s));
    if(h>st.h){st.h=h;st.pk=peak(h);if(st.pk>st.n)st.up=1}
   }
-  if(d.now-st.beat<st.stay*1000)floor=a.sus*st.pk;
  }
  const by=t=>dt/Math.max(1e-4,t);
  // A hard cut drops fast at first and then eases in. The rest fall at a steady speed.
  const down=(to,t)=>st.n=Math.max(to,a.trig===2?Math.pow(Math.max(0,Math.sqrt(st.n)-by(t)),2):st.n-by(t));
- if(st.up===1){if((st.n=Math.min(st.pk,st.n+by(a.atk)))>=st.pk)st.up=2}
- else if(st.up===2&&st.n>Math.max(floor,a.sus*st.pk)){if(down(a.sus*st.pk,a.dec)<=a.sus*st.pk)st.up=0}
- else{st.up=0;if(st.n>floor)down(floor,a.g);else st.n=Math.min(floor,st.n+by(a.atk))}
+ if(st.up===1){st.n=Math.min(st.pk,st.n+by(a.atk));if(st.n>=st.pk){st.up=2;st.held=0}}
+ // Held up by the sound itself: Sustain starts once that lets go.
+ else if(st.n<=floor){st.n=Math.min(floor,st.n+by(a.atk));st.up=2;st.held=0}
+ else if(st.up!==2||(st.held+=dt)>a.hld){st.up=0;down(floor,a.g)}
 }
 function effective(dt){
  const E=Object.assign({},S);
@@ -2677,27 +2675,26 @@ function dialDraw(){
  envDraw();if(!$('spec').hidden)specDraw();
  $('dVal').textContent=t;const r=$('ruler');r.setAttribute('aria-valuemin',dial.mn);r.setAttribute('aria-valuemax',dial.mx);r.setAttribute('aria-valuenow',v);r.setAttribute('aria-valuetext',t);
 }
-// The envelope's picture: a quarter each for Attack, Decay, Sustain and Release, 400 by 100. Every
-// time is as wide as its place on the dial. The part the dial turns is drawn in yellow.
+// The envelope's picture: a third each for Attack, Sustain and Release, 300 by 100. Every time is as
+// wide as its place on the dial, with Sustain in the middle. The part the dial turns is drawn in yellow.
 let envEl=null;
 function envEls(){const e=$('env');envEl=e&&{box:e,line:e.querySelectorAll('path'),dot:e.querySelector('circle')};envDraw()}
 const envW=(a,j)=>4+92*Math.min(1,auxPos(j,a[j]));
 const ENVY=n=>57-46*n;
+// Where the line bends: the start, the top, the end of the stay, back at the bottom.
+const envX=a=>{const h=envW(a,'hld')/2;return [150-h-envW(a,'atk'),150-h,150+h,150+h+envW(a,'g')]};
 function envDraw(){
  const a=envEl&&dial&&S.au[dial.key];if(!a)return;
- const y0=ENVY(0),yp=ENVY(1),ys=ENVY(a.sus),A=[100-envW(a,'atk'),y0,100,yp],D=[100,yp,100+envW(a,'dec'),ys],U=[D[2],ys,300,ys],R=[300,ys,300+envW(a,'g'),y0],at=(...p)=>p.reduce((s,[x,y],i)=>s+(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1),'');
- const all=at([0,y0],[A[0],y0],[100,yp],[D[2],ys],[300,ys],[R[2],y0],[400,y0]),q={atk:A,dec:D,sus:U,g:R}[dial.part];
+ const y0=ENVY(0),yp=ENVY(1),[x0,x1,x2,x3]=envX(a),at=(...p)=>p.map(([x,y],i)=>(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)).join('');
+ const all=at([0,y0],[x0,y0],[x1,yp],[x2,yp],[x3,y0],[300,y0]),q={atk:[x0,y0,x1,yp],hld:[x1,yp,x2,yp],g:[x2,yp,x3,y0]}[dial.part];
  envEl.line[0].setAttribute('d',all);envEl.line[1].setAttribute('d',q?at([q[0],q[1]],[q[2],q[3]]):'');
 }
-// The dot rides the line: up in Attack, down in Decay, then along Sustain or down Release.
+// The dot rides the line: up in Attack, along the top in Sustain, down in Release.
 function envDot(){
  const a=envEl&&dial&&S.au[dial.key],st=a&&PH[dial.key];if(!a)return;
- const n=st?Math.min(1,st.n||0):0,sus=a.sus,top=Math.max(.01,st&&st.pk||1);let x;
- if(st&&st.up===1)x=100-envW(a,'atk')*(1-Math.min(1,n/top));
- else if(st&&st.up===2)x=100+envW(a,'dec')*Math.min(1,Math.max(0,(1-n/top)/Math.max(.01,1-sus)));
- else if(n<.01)x=400;
- else x=n>=sus*top*.98?200:300+envW(a,'g')*(1-Math.min(1,n/Math.max(.01,sus*top)));
- const w=envEl.box.clientWidth/400,h=envEl.box.clientHeight/100;
+ const n=st?Math.min(1,st.n||0):0,part=Math.min(1,n/Math.max(.01,st&&st.pk||1)),[x0,x1,x2,x3]=envX(a);
+ const x=st&&st.up===1?x0+(x1-x0)*part:st&&st.up===2?x1+(x2-x1)*Math.min(1,st.held/Math.max(.01,a.hld)):x3-(x3-x2)*part;
+ const w=envEl.box.clientWidth/300,h=envEl.box.clientHeight/100;
  envEl.dot.setAttribute('cx',(x*w).toFixed(1));envEl.dot.setAttribute('cy',(ENVY(n)*h).toFixed(1));envEl.dot.style.opacity=n<.01?0:1;
 }
 // The level beside the dial while it turns: how far the control is from min to max right now, or how
@@ -2766,7 +2763,7 @@ function dialSync(){
    const part=j=>{const z=j&&$(`z_${j}_${k}`);return z&&z.hidden?'':`<button type="button" class="chip tg" role="radio" data-j="${j}" aria-checked="${dial.part===j}">${j?z.querySelector('span').textContent.replace(/ \(.*/,''):'Live'}</button>`};
    const row=js=>js.map(part).join('');
    if(!env)html+=row(['','s','sp','lo','hi']);
-   else p2=row(['','s'])+`<div id="env"><svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path/><path/></svg><svg aria-hidden="true"><circle r="4"/></svg>${row(['atk','dec','sus','g'])}</div>`+row(['stk','sp','lo','hi']);
+   else p2=row(['','s'])+`<div id="env"><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path/><path/></svg><svg aria-hidden="true"><circle r="4"/></svg>${row(['atk','hld','g'])}</div>`+row(['stk','sp','lo','hi']);
   }
   $('parts').hidden=!p2;
   if(p2!==dial.psig){const x=$('parts').scrollLeft;dial.psig=p2;$('parts').innerHTML=p2;$('parts').scrollLeft=x;envEls()}
