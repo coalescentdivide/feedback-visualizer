@@ -100,11 +100,18 @@ select.chip option{background:#1b1a1d;color:#fff}
 #ticks.steps{transition:transform .14s var(--ease)}
 #ticks i{position:absolute;top:24px;width:6px;height:6px;margin-left:-2px;border-radius:50%;background:var(--acc)}
 #ruler::after{content:'';position:absolute;left:50%;top:6px;width:2px;height:34px;margin-left:-1px;border-radius:1px;background:var(--acc)}
-#nest,#opts,#mot{gap:2px;padding:8px 10px 2px}
+#nest,#opts,#parts,#mot{gap:2px;padding:8px 10px 2px}
 #nest{padding-top:10px;padding-bottom:0}#nest:not([hidden])+.dh{padding-top:8px}
+/* The envelope: its shape, drawn behind the four settings that make it, and a dot where it is now */
+#env{position:relative;flex:none;width:252px;height:52px;margin:0 6px;border-radius:12px;background:rgba(255,255,255,.1)}
+#env svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#env path{fill:rgba(255,255,255,.14);stroke:rgba(255,255,255,.75);stroke-width:1.6;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#env path+path{fill:none;stroke:var(--acc);stroke-width:2.4}#env circle{fill:var(--acc)}
+#env .chip{position:absolute;top:0;width:25%;height:100%;padding:0 0 3px;justify-content:center;align-items:flex-end;font-size:11.5px}
+#env [data-j=dec]{left:25%}#env [data-j=sus]{left:50%}#env [data-j=g]{left:75%}
 .chip .mv{width:9px;height:9px;border-radius:50%;border:2px solid var(--acc)}.chip .mv.au{background:var(--acc)}
 #opts{padding-bottom:8px}
-#nest .chip,#mot .chip{min-height:38px;font-size:13.5px}
+#nest .chip,#parts .chip,#mot .chip{min-height:38px;font-size:13.5px}
 /* A thin line between the groups: how it moves, what it follows, what the dial turns */
 #mot .sg{flex:none;display:flex}
 #mot .sg:not(:last-child)::after,#mot select+.tg::before{content:'';flex:none;align-self:center;width:1px;height:16px;background:rgba(255,255,255,.3)}
@@ -235,7 +242,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
  body.clean #recTime{margin-right:-320px}
 }
 @media(max-height:600px){#nest{padding-top:8px}#nest:not([hidden])+.dh{padding-top:2px}#nest~#ruler{margin-top:0}}
-@media(max-height:430px){.tile .ic{width:38px;height:38px}#tiles{padding:6px 12px 8px}#dial .dh{padding-top:4px}#dName b{font-size:17px}#ruler{margin-top:0}#opts,#mot{padding-top:4px}#shoot{height:88px}}
+@media(max-height:430px){.tile .ic{width:38px;height:38px}#tiles{padding:6px 12px 8px}#dial .dh{padding-top:4px}#dName b{font-size:17px}#ruler{margin-top:0}#opts,#parts,#mot{padding-top:4px}#parts+#mot{padding-top:0}#shoot{height:88px}}
 @media(max-width:330px){.side{width:46px;height:46px}#cap button{width:50px}#quick .tile{width:58px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 </style>
@@ -315,7 +322,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div id="g_t"></div>
     <div class="row" style="margin-top:8px"><button id="hudBtn">On-screen stats</button><button id="lowlat">Direct-to-screen drawing: off</button></div>
     <p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p>
-    <p class="keys">Each slider's Motion button moves it between its own min and max. Auto moves it on its own (Glide drifts to random spots, Speed sweeps steadily); Audio follows the sound. Randomize only ever sets up Auto motion and leaves sliders on Audio alone. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
+    <p class="keys">Each slider's Motion button moves it between its own min and max. Auto moves it on its own (Glide drifts to random spots, Speed sweeps steadily). Audio follows the sound with an envelope: Attack, Decay, Sustain and Release. Pick a style to start from, then change any part of it. Randomize only ever sets up Auto motion and leaves sliders on Audio alone. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
   </section>
   <section class="pane" id="t_gallery" role="tabpanel" hidden>
     <p class="keys" id="galInfo"></p>
@@ -324,7 +331,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 86</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 87</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. Pick a mode under the picture to roll up its controls, then tap one to turn it on the dial. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -348,6 +355,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
       <div class="dh"><button id="dUndo" class="ib" aria-label="Undo"><svg class="i" viewBox="0 0 24 24"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><div id="dName"><span id="dLabel"></span><b id="dVal"></b></div><button id="dLock" class="ib"></button></div>
       <div id="ruler" role="slider" tabindex="0" aria-labelledby="dLabel"><div id="ticks"></div></div>
       <div id="opts" class="hs" role="radiogroup" aria-labelledby="dLabel"></div>
+      <div id="parts" class="hs" role="radiogroup" aria-label="What the dial turns" hidden></div>
       <div id="mot" class="hs"></div>
     </div></div>
     <div class="roll" id="strip"><div><div id="live" class="hs" role="group" aria-label="Following the sound" hidden></div><div id="lvl" aria-hidden="true" hidden><i></i></div><div id="tiles" class="hs"></div></div></div>
@@ -456,8 +464,39 @@ const PRESETS={
 try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);S.auto=0;if(!o.hudOff){S.hud=0;S.hudOff=1}}catch(e){}
 // A slider's motion settings before the user has touched them. The ghost pulse starts on a steady
 // speed; everything else starts on a slow glide.
-const newAu=k=>Object.assign({on:0,t:'glide',sp:12,y:wrapDef(k),s:1,g:1.2,m:1,in:.3,atk:.03,pk:1,lo:S[k],hi:S[k],f:0},k==='ghost'?{t:'speed',at:'speed',sp:60,f:1}:null);
+//
+// Whatever follows the sound moves by one envelope. trig sets it off: 0 loudness, 1 beats, 2 hard
+// cuts, in the band f (all, bass, treble). It climbs in atk seconds, drops in dec to the share sus of
+// its peak, stays while the sound lasts, and falls back in g (Release). stk is how much of what's
+// left a new hit builds on. full: every beat goes all the way, else louder ones go further. vel: the
+// envelope sets the slider's speed instead of its place, and flip turns it around on beats.
+// The old styles are starting points that fill all of that in. m is the one it came from, which is
+// also what versions before 87 go by if they get a new look.
+const SHAPES=[
+ {trig:0,atk:.03,dec:3,sus:1,g:3,stk:1,full:0,vel:0,flip:0},
+ {trig:1,atk:.03,dec:1.2,sus:0,g:1.2,stk:1,full:1,vel:0,flip:0},
+ {trig:0,atk:.1,dec:2,sus:.4,g:.6,stk:1,full:0,vel:1,flip:1,sp:33},
+ {trig:1,atk:.5,dec:0,sus:0,g:0,stk:0,full:1,vel:0,flip:0},
+ {trig:2,atk:0,dec:1.2,sus:0,g:1.2,stk:0,full:1,vel:0,flip:0}];
+// Which starting point a slider still has the make-up of, whatever its times. -1: one of its own.
+const shapeOf=a=>a.vel?(a.trig===0&&a.flip?2:-1):a.trig===0?(a.sus===1&&a.stk===1?0:-1):a.sus>0?-1:a.trig===2?4:!a.full?-1:a.dec>0&&a.stk===1?1:!a.dec&&!a.g&&!a.stk?3:-1;
+const newAu=k=>Object.assign({on:0,t:'glide',sp:12,y:wrapDef(k),s:1,m:1,pk:1,lo:S[k],hi:S[k],f:0},SHAPES[1],k==='ghost'?{t:'speed',at:'speed',sp:60,f:1}:null);
 // Settings saved by an older version: fill in what was added since, drop what no longer exists.
+// A style from before the envelope, as the envelope that moves the same way.
+function toEnv(a,k){
+ const {g,atk,sp}=a,most=v=>Math.min(15,v),up=Math.min(atk,Math.max(.05,g)*.95);
+ Object.assign(a,SHAPES[a.m]||SHAPES[1],[
+  {atk,dec:g,g},
+  // Attack and fall used to share one pulse time.
+  {atk:up,dec:g-up,g:g-up},
+  // The sound set a speed that beats kicked to 2.5 times as much, and it coasted to a stop.
+  {sp:Math.min(240,sp*2.75),dec:most(3.3*g),g:most(2*(a.in??.3))},
+  {atk:g},
+  {dec:g,g}][a.m]);
+ if(k==='ghost'&&a.f===3){a.trig=2;a.f=0}
+ if(k==='ghost'&&a.trig===0)a.trig=1;
+ delete a.in;
+}
 function tidy(){
  if(!S.au||typeof S.au!=='object')S.au={};
  if(!S.lock||typeof S.lock!=='object')S.lock={};
@@ -471,10 +510,11 @@ function tidy(){
  for(const k of ['techo','tgap']){delete S[k];delete S.lock[k]}
  for(const k in S.au){
   if(!RANGE[k]){delete S.au[k];continue}
-  const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.in==null)a.in=.3;if(a.atk==null)a.atk=.03;
+  const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.atk==null)a.atk=.03;
   // Glide used to ease back with a long tail; now it falls at a steady speed. The same setting
   // would drop much sooner, so older ones are stretched to take about as long as they did.
   if(!a.pk){if(a.t==='audio'&&a.m===0)a.g=Math.min(15,a.g*2.5);a.pk=1}
+  if(a.trig==null)toEnv(a,k);
  }
 }
 tidy();
@@ -492,17 +532,25 @@ const show=(k,v)=>{
  return fmt(v,RANGE[k][2]);
 };
 // Motion menu settings. Audio-only: s, g. Auto motion only: sp. Every mode: lo, hi.
-const AUX={sp:'Speed',s:'Sensitivity',atk:'Attack (seconds)',g:'Fall time (seconds)',in:'Inertia (seconds)',lo:'Min',hi:'Max'};
-// The time slider reaches further where slow makes sense: Glide's fall and a hard cut's decay.
-const gMax=m=>m===0?15:m===4?8:AUXR.g[1];
-const AUXR={s:[0,4,.01],atk:[0,1,.01],g:[.05,4,.01],in:[0,6,.05],sp:[.5,120,.5]};
-// Defaults for settings added later, so older presets and links fill them in.
-const AUXD={in:.3,atk:.03};
-const AUXM={sp:'auto',s:'audio',atk:'audio',g:'audio',in:'audio'};
-const auxFmt=(j,v,k)=>j==='sp'?(+v).toFixed(v<10?1:0)+' / min':AUXR[j]?(+v).toFixed(2):show(k,v);
+const AUX={s:'Sensitivity',atk:'Attack',dec:'Decay',sus:'Sustain',g:'Release',stk:'Stack',sp:'Speed',lo:'Min',hi:'Max'};
+const AUXR={s:[0,4,.01],atk:[0,1,.002],dec:[0,1,.002],sus:[0,1,.01],g:[0,1,.002],stk:[0,1,.01],sp:[0,1,.002]};
+// Times and speeds run from tiny to huge, so their sliders are curved: [value at the far end, power].
+const CURVE={atk:[15,3],dec:[15,3],g:[15,3],sp:[240,2]};
+const auxPos=(j,v)=>CURVE[j]?Math.pow(v/CURVE[j][0],1/CURVE[j][1]):v;
+const auxVal=(j,x)=>{if(!CURVE[j])return x;const v=CURVE[j][0]*Math.pow(x,CURVE[j][1]),r=n=>Math.round(v*n)/n;return j==='sp'?Math.max(.5,r(v<10?10:1)):r(v<.1?1000:v<1?100:20)};
+const auxFmt=(j,v,k)=>{
+ v=+v;if(j==='sp')return v.toFixed(v<10?1:0)+' / min';if(j==='sus'||j==='stk')return Math.round(v*100)+'%';
+ return CURVE[j]?v<1?Math.round(v*1000)+' ms':v.toFixed(v<10?2:1)+' s':AUXR[j]?v.toFixed(2):show(k,v);
+};
 // Two kinds of motion: Auto (moves on its own: Glide or Speed) and Audio (follows the sound).
 const MT=[['auto','Auto'],['audio','Audio']],MTA=[['glide','Glide'],['speed','Speed']];
-const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.',audio:'Works like the peak marker on a level meter. Each sound pushes it up from min toward max, the louder the further, and sounds that come close together add up and push it higher. Then it slowly falls back at a steady speed. Fall time is how long it takes to drop from max to min. Sensitivity sets how far each sound pushes it. Attack is how fast it jumps up (short = right on the beat).'};
+const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.'};
+const TRHINT=['Every sound sets it off, and louder sounds go further. Sensitivity sets how far.','Every beat sets it off. Turn Sensitivity up to catch softer beats too, down for only the loudest; at 0 there are none.','Hard cuts set it off: the music suddenly stops, drops to something much quieter, or slams back in. Ordinary beats do nothing. Turn Sensitivity up to catch smaller cuts, down for only the big ones.'];
+const envHint=(a,spin)=>`${a.trig===1&&!a.full?'Every beat sets it off, and louder beats go further. Sensitivity sets how far.':TRHINT[a.trig]} Then it climbs in the Attack time, comes down to the Sustain level in the Decay time, stays there while the sound lasts, and falls back in the Release time. Each time is for the whole way between min and max. Stack is what a new hit does with what's left of the last one: at 0% it starts over from min, at 100% it adds on top.`
+ +(a.trig===1?a.full?' Full hits is on: every beat goes all the way. Turn it off and louder beats go further than soft ones.':' Turn Full hits on to send every beat all the way.':'')
+ +(a.vel?` All of that sets how fast it ${spin?'turns':'moves'}, not where it is: Speed is its pace at the very top.`+(a.flip?` Every beat ${spin?'flips which way it turns':'turns it around'}.`:''):'');
+// On and off, for a slider that follows the sound: [id, name, setting].
+const TOG=[['fu','Full hits','full'],['fl','Flip on beats','flip'],['iv','Invert','inv']];
 const slHTML=([k,l,mn,mx,st])=>{
  const au=!NOAU.includes(k);
  return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Motion for ${l}">Motion</button><button class="au exp" id="e_${k}" aria-expanded="false" aria-controls="x_${k}" aria-label="${l} motion settings" hidden><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`:''}</div>
@@ -511,9 +559,11 @@ const slHTML=([k,l,mn,mx,st])=>{
  <div class="seg" id="mt_${k}" role="radiogroup" aria-label="${l} motion">${MT.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <details class="info"><summary>How this works</summary><p class="keys" id="h_${k}"></p><p class="keys" id="ivt_${k}"></p></details>
- <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows loudness</option><option value="1">Follows bass</option><option value="2">Follows treble</option>${k==='ghost'?'<option value="3">Follows hard cuts</option>':''}</select>
- <select id="m_${k}" aria-label="How it moves"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="3">Wrap: each beat sweeps it one way, then it jumps back to the start</option><option value="0">Glide: sounds push it up and add together, then it slowly falls</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option><option value="4">Hard cut: flicks when the music suddenly stops, drops or slams back in</option></select>
- <div class="row inv"><button type="button" class="au" id="iv_${k}" aria-pressed="false">Invert</button></div></div>
+ <div id="xa_${k}"><select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows all sound</option><option value="1">Follows bass</option><option value="2">Follows treble</option></select>
+ <select id="m_${k}" aria-label="Start from"><option value="1">Pulse: each beat sends it to max and straight back</option><option value="3">Wrap: each beat sweeps it one way, then it jumps back to the start</option><option value="0">Glide: sounds push it up and add together, then it slowly falls</option><option value="2">Beat bounce: sound sets the speed, each beat flips direction</option><option value="4">Hard cut: flicks when the music suddenly stops, drops or slams back in</option><option value="-1" hidden>Custom</option></select>
+ <select id="tr_${k}" aria-label="What sets it off"><option value="1">Set off by beats</option>${k==='ghost'?'':'<option value="0">Set off by loudness</option>'}<option value="2">Set off by hard cuts</option></select>
+ <select id="vl_${k}" aria-label="What it moves"><option value="0">Moves its place</option><option value="1">Moves its speed</option></select>
+ <div class="row inv">${TOG.map(([j,t])=>`<button type="button" class="au" id="${j}_${k}" aria-pressed="false">${t}</button>`).join('')}</div></div>
  <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="1">Spin clockwise forever</option><option value="2">Spin counter-clockwise forever</option><option value="0">Bounce between min and max</option></select></div>
  ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div>`:''}</div>`;
 };
@@ -574,28 +624,22 @@ function sync(){
   if(a){
    const t=a.t||'audio',au=t==='audio';
    const sel=(id,v)=>$(id).querySelectorAll('button').forEach(x=>{x.setAttribute('aria-checked',x.dataset.t===v);x.setAttribute('aria-selected',x.dataset.t===v)});
-   sel('mt_'+k,au?'audio':'auto');sel('ms_'+k,t);$('ms_'+k).hidden=au;
-   $('h_'+k).textContent=MTHINT[t];$('xa_'+k).hidden=!au;const bb=au&&a.m===2,steady=t==='speed'||bb;$('xs_'+k).hidden=!steady||!isAng(k);const spin=steady&&!!a.y&&isAng(k);
-   $('f_'+k).value=String(a.f||0);$('m_'+k).value=String(a.m);$('y_'+k).value=String(a.y??wrapDef(k));
+   sel('mt_'+k,au?'audio':'auto');sel('ms_'+k,t);$('ms_'+k).hidden=au;$('xa_'+k).hidden=!au;
+   const vel=au&&!!a.vel,steady=t==='speed'||vel,spin=steady&&!!a.y&&isAng(k),gh=k==='ghost',env=au&&!gh;
+   $('xs_'+k).hidden=!steady||!isAng(k);
+   $('f_'+k).value=String(a.f||0);$('m_'+k).value=String(shapeOf(a));$('tr_'+k).value=String(a.trig);$('vl_'+k).value=String(a.vel|0);$('y_'+k).value=String(a.y??wrapDef(k));
+   $('m_'+k).hidden=$('vl_'+k).hidden=gh;
    b.textContent=on?(au?'Audio':'Auto'):'Motion';
-   {const iv=$('iv_'+k),inv=!!a.inv;iv.classList.toggle('on',inv);iv.setAttribute('aria-pressed',inv);iv.parentNode.hidden=spin;
-    $('ivt_'+k).textContent=!au||spin?'':inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.'}
-   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=(j==='sp'?!(t!=='audio'||bb):j==='in'?!bb:j==='atk'?(!au||bb||a.m===3||a.m===4):(AUXM[j]&&(AUXM[j]==='audio')!==au))||(spin&&(j==='lo'||j==='hi'));if(a[j]==null&&j in AUXD)a[j]=AUXD[j];$(`q_${j}_${k}`).value=a[j];$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],k)});
-   $(`z_sp_${k}`).querySelector('span').textContent=spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
-   if(spin&&!bb)$('h_'+k).textContent=`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`;
-   if(bb){$('h_'+k).textContent=(spin?'Turns':'Sweeps between min and max')+' only while there is sound: the louder, the faster, and it stands still in silence. Every beat flips '+(spin?'which way it turns':'its direction')+' and adds a speed kick that dies away over the Kick fade time. Sensitivity scales how much the sound moves it and how strong a beat must be. Speed is its pace at full volume. Inertia is how long it takes to coast to a stop when the sound stops (0 stops at once).';$(`z_g_${k}`).querySelector('span').textContent='Kick fade (seconds)'}
-   else if(au&&a.m===1){$('h_'+k).textContent='Each beat sends it from min up to max, then back down at a steady speed. Attack is how long the trip up takes: keep it short and the peak lands right on the beat; set it to half the pulse time for an even up-and-down. Pulse time is the whole trip. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Pulse time (seconds)'}
-   else if(au&&a.m===3){$('h_'+k).textContent='Each beat starts a sweep from min toward max at a steady speed. When it reaches max it jumps straight back to min and waits for the next beat; a beat that comes sooner starts the sweep over. Sweep time is how long the trip takes: about the time between beats gives a steady saw-tooth beat. Sensitivity sets how strong a beat must be.';$(`z_g_${k}`).querySelector('span').textContent='Sweep time (seconds)'}
-   else if(au&&a.m===4){$('h_'+k).textContent='Waits for a hard cut: the music suddenly stops, drops to something much quieter, or slams back in. Then it flicks to max at once and dies away to min. Ordinary beats do nothing. Decay time is how long the flick takes to die away. Sensitivity sets how big a cut must be: turn it up to catch smaller ones, down for only the big ones. Follow bass to catch the bass dropping out or coming in while the rest plays on.';$(`z_g_${k}`).querySelector('span').textContent='Decay time (seconds)'}
-   else $(`z_g_${k}`).querySelector('span').textContent=AUX.g;
-   $(`q_g_${k}`).max=au?gMax(a.m):AUXR.g[1];$(`q_g_${k}`).value=a.g;
+   const tog={fu:env&&a.trig===1,fl:env&&vel,iv:env&&!spin};
+   TOG.forEach(([j,,p])=>{const x=$(j+'_'+k);x.hidden=!tog[j];x.classList.toggle('on',!!a[p]);x.setAttribute('aria-pressed',!!a[p])});
+   $('ivt_'+k).textContent=!tog.iv?'':a.inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.';
+   const has={s:au,atk:env,dec:env,sus:env,g:env,stk:env,sp:!au||vel,lo:!gh&&!spin,hi:!gh&&!spin};
+   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=!has[j];$(`q_${j}_${k}`).value=auxPos(j,a[j]);$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],k)});
+   $(`z_sp_${k}`).querySelector('span').textContent=gh?'Speed (pulses per minute)':spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
    // The ghost pulse is its own movement, so its menu only asks what sets it off.
-   if(k==='ghost'){
-    $('ms_ghost').hidden=$('m_ghost').hidden=$('iv_ghost').parentNode.hidden=true;$('ivt_ghost').textContent='';
-    Object.keys(AUX).forEach(j=>$(`z_${j}_ghost`).hidden=j!==(au?'s':'sp'));
-    $('z_sp_ghost').querySelector('span').textContent='Speed (pulses per minute)';
-    $('h_ghost').textContent=au?a.f===3?'Pulses when the music suddenly stops, drops to something much quieter, or slams back in. Ordinary beats do nothing. Sensitivity sets how big a cut must be.':'Each beat in the sound it follows sends out a pulse: the louder the beat, the more solid the pulse. Turn Sensitivity up to catch softer beats too, down for only the loudest; at 0 there are none.':'Pulses at a steady speed, with no sound needed.';
-   }
+   $('h_'+k).textContent=gh?au?TRHINT[a.trig]+(a.trig===1?' The louder the beat, the more solid its pulse.':''):'Pulses at a steady speed, with no sound needed.'
+    :au?envHint(a,spin):spin?`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`:MTHINT[t];
+   if(gh)$('ms_ghost').hidden=true;
   }else b.textContent='Motion';
  });
  $('mirror').classList.toggle('on',!!S.mirror);$('trailMode').value=String(S.trailMode|0);$('g_h').hidden=!ghostOn();$('autoBtn').classList.toggle('on',!!S.auto);$('shufBtn').classList.toggle('on',!!S.auto);$('statBtn').setAttribute('aria-pressed',!!S.hud);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
@@ -615,7 +659,7 @@ P.forEach(([k,,mn,mx,st])=>{
  const lb=$('l_'+k);if(lb)lb.onclick=()=>{S.lock[k]=S.lock[k]?0:1;if(!S.lock[k])delete S.lock[k];sync();save()};
  const b=$('a_'+k);if(!b)return;
  $('e_'+k).onclick=()=>{OPEN[k]=!OPEN[k];sync()};
- $('iv_'+k).onclick=()=>{const a=S.au[k];if(!a)return;a.inv=a.inv?0:1;sync();save()};
+ TOG.forEach(([j,,p])=>$(j+'_'+k).onclick=()=>{const a=S.au[k];if(!a)return;a[p]=a[p]?0:1;sync();save()});
  b.onclick=()=>{
   let a=S.au[k]||(S.au[k]=newAu(k));
   a.on=a.on?0:1;
@@ -625,13 +669,19 @@ P.forEach(([k,,mn,mx,st])=>{
   sync();save();
  };
  $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;if(PH[k])PH[k].cut=null;GH0.cut=null;sync();save()};
- $('m_'+k).onchange=e=>{const a=S.au[k];a.m=+e.target.value;a.g=Math.min(a.g,gMax(a.m));if(!a.m&&a.g===1.2)a.g=3;delete PH[k];sync();save()};
+ $('m_'+k).onchange=e=>{const a=S.au[k],m=+e.target.value;if(!SHAPES[m])return;Object.assign(a,SHAPES[m]);a.m=m;delete PH[k];sync();save()};
+ $('tr_'+k).onchange=e=>{S.au[k].trig=+e.target.value;delete PH[k];GH0.cut=null;sync();save()};
+ $('vl_'+k).onchange=e=>{S.au[k].vel=+e.target.value;delete PH[k];sync();save()};
  $('y_'+k).onchange=e=>{S.au[k].y=+e.target.value;delete PH[k];sync();save()};
  // Switching type carries on from where the slider is now, so nothing jumps.
  const setT=t=>{const a=S.au[k],old=PH[k];if(a.t!=='audio')a.at=a.t;a.t=t;if(t!=='audio')a.at=t;PH[k]={x:old?old.x:0,v:0};sync();save()};
  $('mt_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t==='audio'?'audio':(S.au[k].at||'glide'))});
  $('ms_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t)});
- Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{const v=+e.target.value;S.au[k][j]=v;$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);save()}));
+ Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{
+  const a=S.au[k],was=shapeOf(a),v=a[j]=auxVal(j,+e.target.value);$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);
+  // Turning Sustain or Stack can make it something other than the style it started from.
+  if(shapeOf(a)!==was)sync();save();
+ }));
 });
 // Touch guard: a slider only moves on a deliberate sideways swipe, and moves relative to where
 // it was (a tap never jumps it). A vertical swipe scrolls the panel as normal.
@@ -717,7 +767,7 @@ function randomMotion(keys,before){
   if(!(Math.random()<.18)){if(old&&old.on){old.on=0;before[k]=shown;delete PH[k]}continue}
   const t=Math.random()<.6?'glide':'speed';
   // Keep the slider's own audio settings for when the user switches it to Audio.
-  const a=S.au[k]=Object.assign({s:1,g:1.2,m:1,f:0,in:.3,atk:.03,pk:1},old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k)?(Math.random()<.5?1:2):0,lo:0,hi:0});
+  const a=S.au[k]=Object.assign(newAu(k),old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k)?(Math.random()<.5?1:2):0,lo:0,hi:0});
   // The loop's core sliders are touchy, so they get narrower ranges.
   const w=(mx-mn)*(['zoom','rot','sx','sy','decay','con'].includes(k)?r(.03,.12):r(.08,.35));
   a.lo=cl(S[k]-w*Math.random(),mn,mx);a.hi=cl(a.lo+w,mn,mx);
@@ -1352,7 +1402,7 @@ function beat(d,e,v,dt,now,all){if(!all)d.e=e;
  // a kick does, a clap or a shout (loud everywhere, little real bass) doesn't.
  // The band must also carry a fair share of the sound: for bass at least ~35% of the level.
  const ok=!all||(r>=.9*((all.e+.004)/(all.avg+.008))&&e/d.k>d.sh*(all.e/all.k));d.e=e;
- d.top=Math.max(v,(d.top||0)*Math.pow(.5,dt/4));d.w=v/Math.max(1e-4,d.top);d.r=r;d.ok=ok&&e>.02;d.now=now;
+ d.top=Math.max(v,(d.top||0)*Math.pow(.5,dt/4));d.w=v/Math.max(1e-4,d.top);d.r=r;d.v=v;d.ok=ok&&e>.02;d.now=now;
  if(d.armed&&ok&&r>1.4&&e>.02&&now-d.last>90){d.hit=r;d.last=now;d.armed=0}
  else if(r<1.15)d.armed=1;
  d.avg+=(e-d.avg)*(e>d.avg?.03:.08);
@@ -1360,6 +1410,8 @@ function beat(d,e,v,dt,now,all){if(!all)d.e=e;
 // True on the frame a beat in band d lands for something with Sensitivity s; st is what it keeps
 // between frames. At 1 it's the ordinary beats. Higher takes smaller jumps in the sound too. Lower
 // asks for a bigger jump that is also nearly as loud as the loudest lately; at 0 nothing gets through.
+// How far a beat pushes when louder ones go further, from 0 to 1.
+const beatLoud=(d,s)=>Math.min(1,d.w*s);
 function beatHit(st,d,s){
  if(d.r<1+.15/Math.max(.01,s))st.wait=0;
  if(!(s>0)||st.wait||!d.ok||d.r<=1+.4/s||d.w<1-s||d.now-(st.beat||0)<=90)return false;
@@ -1688,30 +1740,61 @@ $('vidIn').onchange=async e=>{
 // A reactive slider sweeps between its own min and max as the sound rises, and the
 // slider itself moves so you can see it.
 // Each reactive slider has its own little physics state, so it never snaps:
-//  Momentum: beats add velocity; the slider coasts, friction slows it, and it drifts home.
-//  Glide: a level meter's peak marker (see peakStep).
-//  Hard cut: a flick when the music suddenly stops, drops or slams back in (see cutStep).
+//  x is where it is from min (0) to max (1), n its envelope (see envStep). The two differ only for
+//  one whose speed follows the sound.
 const PH={};
-// Glide works like the peak marker on a level meter. Each new sound pushes the peak up by its own
-// height, as a share of the room left above it: from rest a sound takes it to that sound's level,
-// and more sounds stack on top, ever closer to max without slamming into it. Between sounds it
-// falls at a steady speed (max to min in the fall time), but never below the level right now.
-// st.ref follows the level up at once and down over a quarter second: only a rise clearly above
-// it counts as a new sound, so a steady tone or hiss holds its level instead of pumping it up.
-function peakStep(st,l,dt,atk,fall){
- const ref=(st.ref||0)*Math.exp(-dt/.25);
- let pk=Math.max(0,(st.pk??st.x)-dt/fall);
- if(l>ref*1.15+.02)pk=1-(1-pk)*(1-l)/Math.max(1e-3,1-ref);
- st.ref=Math.max(ref,l);st.pk=pk=Math.min(1,Math.max(pk,l));
- // The slider climbs to the peak within the attack time, then rides down with it.
- st.x=pk>st.x?st.x+(pk-st.x)*(1-Math.exp(-dt/Math.max(.002,atk/3))):pk;
+// One frame of the envelope a in st: st.n goes from 0 to 1. st.up is 1 while it climbs to its peak
+// st.pk (Attack), 2 on the way down to Sustain (Decay), and 0 after that: held at floor while the
+// sound lasts, then falling (Release).
+function envStep(st,a,dt){
+ const f=a.f|0,d=BAND[f];let floor=0,left=st.n||(st.n=0);
+ // A new hit h high, on top of the share of what's left that Stack keeps.
+ const hit=()=>{st.from=st.n=left*=a.stk;st.up=1};
+ const peak=h=>1-(1-st.from)*(1-h);
+ if(a.trig===0){
+  // Loudness. st.ref follows the level up at once and down over a quarter second: only a rise clearly
+  // above it is a new sound, so a steady tone holds its level instead of pumping it up. Each sound
+  // fills its own height of the room left above, so sounds stack without slamming into max.
+  const l=Math.min(1,[level,bass,treb][f]*a.s),ref=st.ref||0;
+  st.age=(st.age??1)+dt;
+  if(l>ref*1.15+.02){
+   // Still climbing: what's left is where it was heading.
+   st.pk=st.up===1?st.pk:left;
+   if(!st.rise&&st.age>.09){st.pk*=a.stk;hit();st.age=0}
+   st.pk=Math.max(l,1-(1-st.pk)*(1-l)/Math.max(1e-3,1-ref));st.rise=1;if(st.pk>st.n)st.up=1;
+  }else st.rise=0;
+  st.ref=Math.max(ref*Math.exp(-dt/.25),l);
+  // Here Sustain is a share of the sound as it is now, so it follows quieter and louder.
+  floor=l*a.sus;
+ }else if(a.trig===2){
+  // A stop lasts until the music is back (or about 3 seconds, by when quiet is the new normal).
+  const c=CUT[f];if(cutHit(st,c,a.s)){hit();st.pk=1;st.gap=c.now===c.gid}
+  if(st.gap&&c.g[0].on)floor=a.sus*st.pk;else st.gap=0;
+ }else{
+  // Without full hits Sensitivity sets how far each beat goes, so low doesn't also mean fewer.
+  if(beatHit(st,d,a.full?a.s:Math.max(1,a.s))){hit();st.h=st.v=0;st.pk=st.n;st.open=1}
+  // A beat is loudest a moment after it starts, so its height keeps growing for the first 80 ms.
+  if(d.now-st.beat<80){
+   st.v=Math.max(st.v,d.v);const h=a.full?1:Math.max(st.h,beatLoud(d,a.s));
+   if(h>st.h){st.h=h;st.pk=peak(h);if(st.pk>st.n)st.up=1}
+  }
+  // It lasts until its band has dropped well below its own loudest.
+  if(d.v<st.v*.4)st.open=0;
+  if(st.open)floor=a.sus*st.pk;
+ }
+ const by=t=>dt/Math.max(1e-4,t);
+ // A hard cut drops fast at first and then eases in. The rest fall at a steady speed.
+ const down=(to,t)=>st.n=Math.max(to,a.trig===2?Math.pow(Math.max(0,Math.sqrt(st.n)-by(t)),2):st.n-by(t));
+ if(st.up===1){if((st.n=Math.min(st.pk,st.n+by(a.atk)))>=st.pk)st.up=2}
+ else if(st.up===2&&st.n>Math.max(floor,a.sus*st.pk)){if(down(a.sus*st.pk,a.dec)<=a.sus*st.pk)st.up=0}
+ else{st.up=0;if(st.n>floor)down(floor,a.g);else st.n=Math.min(floor,st.n+by(a.atk))}
 }
 function effective(dt){
  const E=Object.assign({},S);
  const ui=(frame.n|0)%3===0&&!dragging;
  for(const k in S.au){
   const a=S.au[k];if(!a.on||!RANGE[k]||k==='ghost')continue;
-  const st=PH[k]||(PH[k]={x:0,v:0}),T=Math.max(.05,a.g),t=a.t||'audio';
+  const st=PH[k]||(PH[k]={x:0,n:0}),t=a.t||'audio';
   if(t==='speed'){
    // Steady sweep: one sweep is min to max; it bounces back or wraps round to min.
    const d=(a.sp||12)/60*dt;
@@ -1725,47 +1808,20 @@ function effective(dt){
    st.p+=(a.sp||12)/60*dt;
    if(st.p>=1){st.a=st.b;st.b=Math.random();st.p=0}
    const e=st.p*st.p*(3-2*st.p);st.x=st.a+(st.b-st.a)*e;
-  }else if(a.m===2){
-   // Beat bounce: the sound drives it. How loud it is sets the speed (silence = standing still),
-   // each beat (strong enough for this slider) flips the direction and adds a kick that fades.
-   const hit=beatHit(st,BAND[a.f|0],a.s);
-   if(!st.dir)st.dir=a.y===2&&isAng(k)?-1:1;
-   if(hit){st.dir=-st.dir;st.boost=1.5}
-   st.boost=(st.boost||0)*Math.exp(-dt/T);
-   const drive=Math.min(1.5,[level,bass,treb][a.f|0]*a.s*2);
-   // Inertia: speeding up follows the sound at once; when the sound drops it slows over this time.
-   const dr0=st.dr||0;st.dr=dr0+(drive-dr0)*(1-Math.exp(-dt/(drive>dr0?.05:Math.max(.02,a.in??.3))));
-   if(st.dr<.005)st.dr=0;
-   // The beat kick rides on the sound level, so once the sound is gone only Inertia keeps it moving.
-   const d=(a.sp||12)/60*dt*st.dr*(1+st.boost)*st.dir;
-   if(a.y&&isAng(k)){if(st.ang==null)st.ang=+S[k];st.ang+=d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
-   else{st.x+=d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
-  }else if(a.m===3){
-   // Wrap: a beat starts a one-way sweep from min to max over the sweep time. At max it jumps
-   // straight back to min and waits; a beat on the way starts the sweep over from min.
-   const hit=beatHit(st,BAND[a.f|0],a.s);
-   if(hit){st.x=0;st.up=1}
-   if(st.up){st.x+=dt/T;if(st.x>=1){st.x=0;st.up=0}}
-  }else if(a.m===4){
-   // Hard cut: a sudden stop, drop or comeback flicks it to max at once; it falls away fast at
-   // first, then eases into min over the decay time.
-   if(cutHit(st,CUT[a.f|0],a.s))st.age=0;
-   st.x=st.age<T?Math.pow(1-st.age/T,2):0;st.age=(st.age??1e9)+dt;
-  }else if(a.m){
-   // Pulse: a beat sends it from where it rests (min) up to max in the attack time, then back
-   // down at a steady speed; the whole trip takes the pulse time. A new beat turns it back up.
-   // A short attack puts the peak right on the beat instead of halfway through the trip.
-   const hit=beatHit(st,BAND[a.f|0],a.s),at=Math.min(a.atk??.03,T*.95);
-   const ru=1/Math.max(.004,at),rd=1/Math.max(.05,T-at);
-   if(hit)st.up=1;
-   if(st.up){st.x+=ru*dt;if(st.x>=1){st.x=1;st.up=0}}
-   else st.x=Math.max(0,st.x-rd*dt);
   }else{
-   peakStep(st,Math.min(1,[level,bass,treb][a.f|0]*a.s),dt,a.atk??.03,T);
+   envStep(st,a,dt);
+   if(a.vel){
+    // The envelope is how fast it goes: Speed at the top, standing still at 0.
+    if(!st.dir)st.dir=a.y===2&&isAng(k)?-1:1;
+    if(a.flip&&beatHit(st.turn||(st.turn={}),BAND[a.f|0],a.s))st.dir=-st.dir;
+    const d=a.sp/60*dt*st.n*st.dir;
+    if(a.y&&isAng(k)){if(st.ang==null)st.ang=+S[k];st.ang+=d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
+    else{st.x+=d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
+   }else st.x=st.n;
   }
   // Invert (audio only): the sound pushes it from max toward min instead.
   const xx=t==='audio'&&a.inv?1-st.x:st.x;
-  const spin=st.spin&&a.y&&(t==='speed'||(t==='audio'&&a.m===2));
+  const spin=st.spin&&a.y&&(t==='speed'||(t==='audio'&&a.vel));
   let v=spin?st.ang:a.lo+(a.hi-a.lo)*xx;if(RANGE[k][2]>=1)v=Math.round(v);
   // How far along it is from min to max. An angle that keeps turning: how far round.
   st.at=spin?(st.ang+Math.PI)/(2*Math.PI):xx;
@@ -1850,12 +1906,12 @@ function stepGhost(dt,E){
  GH.forEach(g=>g.x+=dt/T);GH=GH.filter(g=>g.x<1);
  const a=S.au.ghost;
  if(!ghostOn()){GH=[];ghQ=null;ghWait=0;ghN=0;return}
- let go;const cut=a.f===3,b=a.t==='audio'&&!cut?BAND[a.f|0]:null;
+ let go;const cut=a.trig===2,b=a.t==='audio'&&!cut?BAND[a.f|0]:null;
  if(a.t!=='audio'){const every=60/Math.max(.5,a.sp);ghWait=Math.min(ghWait,every)-dt;go=ghWait<=0;if(go)ghWait+=every}
- else{ghWait=0;go=cut?cutHit(GH0,CUT[0],a.s):beatHit(GH0,b,a.s)}
+ else{ghWait=0;go=cut?cutHit(GH0,CUT[a.f|0],a.s):beatHit(GH0,b,a.s)}
  if(go){ghSet={loud:b?0:1};ghQ={i:0,w:0}}else if(ghQ)ghQ.w-=dt;
  // A beat is loudest a moment after it starts, so its pulses keep firming up for the first 80 ms.
- if(b&&b.now-GH0.beat<80)ghSet.loud=Math.max(ghSet.loud,Math.min(1,b.w*a.s));
+ if(b&&b.now-GH0.beat<80)ghSet.loud=Math.max(ghSet.loud,beatLoud(b,a.s));
  while(ghQ&&ghQ.w<=0){
   GH.push({x:0,a:Math.pow(.85,ghQ.i),set:ghSet});ghQ.w+=gap;
   if(++ghQ.i>=num)ghQ=null;
@@ -1938,13 +1994,13 @@ function wandSee(t){
 }
 // The settings with the moves mv made. x says where the moving sliders are, from 0 (at rest) to 1.
 // Loud sound seldom pushes one all the way, so those stop at 70%.
-const wandSpin=(k,a)=>a.y&&isAng(k)&&(a.t==='speed'||(a.t==='audio'&&a.m===2));
+const wandSpin=(k,a)=>a.y&&isAng(k)&&(a.t==='speed'||(a.t==='audio'&&a.vel));
 function wandLook(mv,x){
  const E=Object.assign({},S);
  for(const k in mv)E[k]=mv[k].v;
  for(const k in S.au){
   const a=S.au[k],r=(mv[k]&&mv[k].au)||a;if(!a.on||!RANGE[k]||k==='ghost')continue;
-  let p=x;if(a.t==='audio'&&a.m!==2){p=x*.7;if(a.inv)p=1-p}
+  let p=x;if(a.t==='audio'&&!a.vel){p=x*.7;if(a.inv)p=1-p}
   E[k]=wandSpin(k,a)?(p*2-1)*Math.PI:r.lo+(r.hi-r.lo)*p;if(RANGE[k][2]>=1)E[k]=Math.round(E[k]);
  }
  return E;
@@ -2410,9 +2466,9 @@ const dialName=k=>{const m=k.match(/^c([123])([srxy])$/);return m?`Copy ${m[1]} 
 // The part of a control the dial turns: the slider itself, or one of its motion settings.
 const dialInput=()=>$(dial.part?`q_${dial.part}_${dial.key}`:'r_'+dial.key);
 function openDial(key,kind){
- dial={key,kind,part:'',sig:'',nest:nestOf(key),at:HIST.at};
+ dial={key,kind,part:'',sig:'',psig:'',nest:nestOf(key),at:HIST.at};
  $('nest').hidden=!dial.nest;$('nest').innerHTML='';
- $('ruler').hidden=kind!=='r';$('mot').hidden=kind!=='r'||NOAU.includes(key);$('opts').hidden=kind==='r';
+ $('ruler').hidden=kind!=='r';$('mot').hidden=kind!=='r'||NOAU.includes(key);$('parts').hidden=true;$('opts').hidden=kind==='r';
  if(kind==='r')dialPart('');
  dialSync();roll('dial',true);$('ctl').classList.add('open');$('resBtn').setAttribute('aria-expanded',key==='res');tiles();
 }
@@ -2431,8 +2487,32 @@ function dialDraw(){
  const el=dialInput(),v=+el.value;if(v===dial.drawn)return;dial.drawn=v;
  $('ticks').style.transform=`translateX(${-(v-dial.mn)/(dial.mx-dial.mn)*dial.len}px)`;
  const t=$(dial.part?`w_${dial.part}_${dial.key}`:'v_'+dial.key).textContent;
+ envDraw();
  $('dVal').textContent=t;const r=$('ruler');r.setAttribute('aria-valuemin',dial.mn);r.setAttribute('aria-valuemax',dial.mx);r.setAttribute('aria-valuenow',v);r.setAttribute('aria-valuetext',t);
  dialUndo();
+}
+// The envelope's picture: a quarter each for Attack, Decay, Sustain and Release, 400 by 100. Every
+// time is as wide as its place on the dial. The part the dial turns is drawn in yellow.
+let envEl=null;
+function envEls(){const e=$('env');envEl=e&&{box:e,line:e.querySelectorAll('path'),dot:e.querySelector('circle')};envDraw()}
+const envW=(a,j)=>4+92*Math.min(1,auxPos(j,a[j]));
+const ENVY=n=>57-46*n;
+function envDraw(){
+ const a=envEl&&dial&&S.au[dial.key];if(!a)return;
+ const y0=ENVY(0),yp=ENVY(1),ys=ENVY(a.sus),A=[100-envW(a,'atk'),y0,100,yp],D=[100,yp,100+envW(a,'dec'),ys],U=[D[2],ys,300,ys],R=[300,ys,300+envW(a,'g'),y0],at=(...p)=>p.reduce((s,[x,y],i)=>s+(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1),'');
+ const all=at([0,y0],[A[0],y0],[100,yp],[D[2],ys],[300,ys],[R[2],y0],[400,y0]),q={atk:A,dec:D,sus:U,g:R}[dial.part];
+ envEl.line[0].setAttribute('d',all);envEl.line[1].setAttribute('d',q?at([q[0],q[1]],[q[2],q[3]]):'');
+}
+// The dot rides the line: up in Attack, down in Decay, then along Sustain or down Release.
+function envDot(){
+ const a=envEl&&dial&&S.au[dial.key],st=a&&PH[dial.key];if(!a)return;
+ const n=st?Math.min(1,st.n||0):0,sus=a.sus,top=Math.max(.01,st&&st.pk||1);let x;
+ if(st&&st.up===1)x=100-envW(a,'atk')*(1-Math.min(1,n/top));
+ else if(st&&st.up===2)x=100+envW(a,'dec')*Math.min(1,Math.max(0,(1-n/top)/Math.max(.01,1-sus)));
+ else if(n<.01)x=400;
+ else x=n>=sus*top*.98?200:300+envW(a,'g')*(1-Math.min(1,n/Math.max(.01,sus*top)));
+ const w=envEl.box.clientWidth/400,h=envEl.box.clientHeight/100;
+ envEl.dot.setAttribute('cx',(x*w).toFixed(1));envEl.dot.setAttribute('cy',(ENVY(n)*h).toFixed(1));envEl.dot.style.opacity=n<.01?0:1;
 }
 // The dial's own undo is the same as the one at the top, there once something changed since it opened.
 const dialUndo=()=>$('dUndo').style.visibility=dial&&HIST.at>dial.at?'visible':'hidden';
@@ -2442,7 +2522,7 @@ function dialSet(v){
  dialDraw();
 }
 // Choices as they read in the sheet, without the explanation after them.
-const short=o=>o.textContent.replace(/^Follows /,'').split(/:\s| \(/)[0].replace(/^./,c=>c.toUpperCase());
+const short=o=>o.textContent.replace(/^(Follows|Set off by) /,'').split(/:\s| \(/)[0].replace(/^./,c=>c.toUpperCase());
 // Bring the dial's name, lock and motion row in line with the settings.
 function dialSync(){
  if(!dial)return;
@@ -2470,16 +2550,22 @@ function dialSync(){
   // A part that no longer applies (motion switched off, another style) hands the dial back.
   if(dial.part&&(!on||$(`z_${dial.part}_${k}`).hidden))dialPart('');
   const seg=(v,t,c)=>`<button type="button" class="chip" role="radio" data-m="${v}" aria-checked="${c}">${t}</button>`;
-  const pick=id=>$(id).hidden?'':`<select class="chip" data-s="${id}" aria-label="${$(id).getAttribute('aria-label')}">${[...$(id).options].map(o=>`<option value="${o.value}"${o.selected?' selected':''}>${short(o)}</option>`).join('')}</select>`;
+  const pick=id=>$(id).hidden?'':`<select class="chip" data-s="${id}" aria-label="${$(id).getAttribute('aria-label')}">${[...$(id).options].filter(o=>!o.hidden||o.selected).map(o=>`<option value="${o.value}"${o.selected?' selected':''}>${short(o)}</option>`).join('')}</select>`;
+  const env=au&&k!=='ghost';let p2='';
   html=`<div class="sg" role="radiogroup" aria-label="Motion">${seg('off','Still',!on)}${seg('auto','Auto',on&&!au)}${seg('audio','Sound',au)}</div>`;
   if(on){
-   if(au&&!$('iv_'+k).parentNode.hidden)html+=`<button type="button" class="chip${a.inv?' on':''}" data-i="1" aria-pressed="${!!a.inv}" title="Sound moves it from max down toward min">Invert</button>`;
-   if(au)html+=pick('f_'+k)+pick('m_'+k);
+   const tog=js=>TOG.filter(([j])=>js.includes(j)&&!$(j+'_'+k).hidden).map(([j,t,p])=>`<button type="button" class="chip${a[p]?' on':''}" data-i="${j}" aria-pressed="${!!a[p]}">${t}</button>`).join('');
+   if(au)html+=tog(['iv'])+pick('m_'+k)+pick('tr_'+k)+pick('f_'+k)+pick('vl_'+k);
    else if(k!=='ghost')html+=`<select class="chip" data-t="1" aria-label="How it moves"><option value="glide"${a.t==='glide'?' selected':''}>Glide</option><option value="speed"${a.t==='speed'?' selected':''}>Sweep</option></select>`;
    if(!$('xs_'+k).hidden)html+=pick('y_'+k);
-   const parts=Object.keys(AUX).filter(j=>!$(`z_${j}_${k}`).hidden).map(j=>[j,$(`z_${j}_${k}`).querySelector('span').textContent.replace(/ \(.*/,'')]);
-   html+=[['','Live'],...parts].map(([j,t])=>`<button type="button" class="chip tg" role="radio" data-j="${j}" aria-checked="${dial.part===j}">${t}</button>`).join('');
+   if(au)html+=tog(['fu','fl']);
+   const part=j=>{const z=j&&$(`z_${j}_${k}`);return z&&z.hidden?'':`<button type="button" class="chip tg" role="radio" data-j="${j}" aria-checked="${dial.part===j}">${j?z.querySelector('span').textContent.replace(/ \(.*/,''):'Live'}</button>`};
+   const row=js=>js.map(part).join('');
+   if(!env)html+=row(['','s','sp','lo','hi']);
+   else p2=row(['','s'])+`<div id="env"><svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path/><path/></svg><svg aria-hidden="true"><circle r="4"/></svg>${row(['atk','dec','sus','g'])}</div>`+row(['stk','sp','lo','hi']);
   }
+  $('parts').hidden=!p2;
+  if(p2!==dial.psig){const x=$('parts').scrollLeft;dial.psig=p2;$('parts').innerHTML=p2;$('parts').scrollLeft=x;envEls()}
   if(html!==dial.sig){const x=$('mot').scrollLeft;dial.sig=html;$('mot').innerHTML=html;$('mot').scrollLeft=x}
  }
  dial.drawn=null;dialDraw();
@@ -2493,10 +2579,11 @@ $('opts').onclick=e=>{
  if(dial.kind==='c'){ctab=+b.dataset.v;copyTabs();closeDial();return}
  const s=$(dial.key);s.value=b.dataset.v;s.dispatchEvent(new Event('change'));dialSync();tiles();
 };
+$('parts').onclick=e=>{const b=e.target.closest('button');if(b&&dial){dialPart(b.dataset.j);dialSync()}};
 $('mot').onclick=e=>{
  const b=e.target.closest('button');if(!b||!dial)return;const k=dial.key,a=S.au[k],on=!!(a&&a.on),d=b.dataset;
  if(d.j!=null){dialPart(d.j);dialSync();return}
- if(d.i){$('iv_'+k).click();return}
+ if(d.i){$(d.i+'_'+k).click();return}
  if(d.m==='off'){if(on)$('a_'+k).click();return}
  if(!on)$('a_'+k).click();
  $('mt_'+k).querySelector(`[data-t="${d.m}"]`).click();
@@ -2574,7 +2661,7 @@ $('snapBtn').onclick=()=>takePicture();
 // Called by sync() whenever a setting changes, and a few times a second for what moves by itself.
 deckSync=()=>{tiles();dialSync()};
 deckTick=()=>{
- dialDraw();
+ dialDraw();envDot();
  if(deckMode==='sound'){
   $('lvl').firstElementChild.style.transform=`scaleX(${Math.sqrt(level)})`;liveTick();
   const t=performance.now(),hit=(k,at)=>{const b=$('tiles').querySelector(`[data-k=${k}] .ic`);if(b)b.classList.toggle('hit',t-(at||-999)<120)};
