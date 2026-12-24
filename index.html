@@ -360,7 +360,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 91</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else fades so you can see the whole picture, and a control that moves by itself or follows the sound shows its level. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 92</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else fades so you can see the whole picture, and a control that moves by itself or follows the sound shows its level. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it; drag on it to paint light into the loop. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -2435,31 +2435,39 @@ function recAudio(){
  }catch(e){console.warn(e)}
  return recTaps.length?recDest.stream.getAudioTracks()[0]:null;
 }
+const recBad=new Set(); // formats this browser offered but made nothing with
 function recMime(){
  // H.264 in MP4 first: it plays and imports almost everywhere (AAC on Safari, Opus on Chrome).
  const c=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
- return c.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+ return c.find(t=>{try{return !recBad.has(t)&&MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
 }
 function startRec(){
  if(!window.MediaRecorder||!cv.captureStream){say("This browser can't record clips");return}
  let stream,r;
  try{stream=cv.captureStream(60)}catch(e){say("This page isn't allowed to film the picture");return}
- const at=recAudio();if(at)stream.addTrack(at);
- const mt=recMime(),opt={videoBitsPerSecond:8e6,audioBitsPerSecond:128e3};if(mt)opt.mimeType=mt;
+ const at=recAudio(),taps=recTaps,dest=recDest;if(at)stream.addTrack(at);
+ const mt=recMime(),opt={videoBitsPerSecond:8e6,audioBitsPerSecond:128e3,videoKeyFrameIntervalDuration:1000};if(mt)opt.mimeType=mt;
  try{r=new MediaRecorder(stream,opt)}catch(e){try{r=new MediaRecorder(stream)}catch(e2){say("Couldn't start recording");endRecUI();return}}
  present();const th=thumb(),parts=[];
+ // Some phones offer a format and then make nothing with it. Then start over with the next one.
+ const another=()=>{if(rec!==r||parts.length||!mt)return false;recBad.add(mt);if(!recMime())return false;stopRec();startRec();return true};
+ setTimeout(another,4000);
  r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
  r.onstop=async()=>{
   const dur=(performance.now()-recT0)/1000;
   stream.getTracks().forEach(t=>t.stop());
-  recTaps.forEach(n=>{try{n.disconnect(recDest)}catch(e){}});recTaps=[];
+  taps.forEach(n=>{try{n.disconnect(dest)}catch(e){}});
   const type=(r.mimeType||mt||'video/webm').split(';')[0];
-  if(!parts.length){say('Nothing was recorded');return}
+  if(!parts.length){
+   if(recBad.has(mt))return; // already started over
+   if(mt&&dur>1)recBad.add(mt);
+   say(recMime()?'Nothing was recorded. Try again: the next clip uses another format':'Nothing was recorded');return;
+  }
   const g={id:newId(),name:`kaleidolon-${stamp()}.${/mp4/.test(type)?'mp4':'webm'}`,type,blob:new Blob(parts,{type}),thumb:th,dur};
   await addCapture(g);
   galPop();say(`Clip (${mmss(dur)}) saved to Gallery`+(autoDl?APP?' and Photos':' and downloaded':''));
  };
- r.onerror=()=>{say('Recording stopped by the browser');stopRec()};
+ r.onerror=e=>{console.warn('recorder',mt,e.error&&e.error.message);if(another())return;say('Recording stopped by the browser');stopRec()};
  r.start(1000);rec=r;recT0=performance.now();
  document.body.classList.add('recording');$('snapBtn').hidden=false;
  // A clip keeps its size, so the quality has to wait until it ends.

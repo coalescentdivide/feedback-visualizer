@@ -267,10 +267,21 @@ check("falls quiet again", quiet and level < 2, f"{page.text('phoneNote')} meter
 
 page.run("shutter.click()")
 check("takes a picture", page.wait("/Picture saved/.test(document.getElementById('status').textContent)"), page.text("status"))
+# Some WebViews offer a format they make nothing with. The page notices within 4 s and starts over with the next.
 page.run("capVideo.click();shutter.click()")
-time.sleep(3)
+time.sleep(8)
 page.run("shutter.click()")
-check("records a clip", page.wait("/^Clip/.test(document.getElementById('status').textContent)"), page.text("status"))
+check("records a clip", page.wait("/^(Clip|Nothing)/.test(document.getElementById('status').textContent)")
+      and page.text("status").startswith("Clip"), page.text("status"))
+print("formats:", page.run("""(async()=>{const out=[];
+    for(const t of ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus']){
+        if(!MediaRecorder.isTypeSupported(t)){out.push(t+': not offered');continue}
+        const c=document.createElement('canvas');c.width=360;c.height=640;const x=c.getContext('2d');let size=0,err='',n=0;
+        const draw=setInterval(()=>{x.fillStyle='hsl('+(n+=9)+' 90% 50%)';x.fillRect(0,0,360,640)},40);
+        const r=new MediaRecorder(c.captureStream(30),{mimeType:t});r.ondataavailable=e=>size+=e.data.size;r.onerror=e=>err=' '+(e.error&&e.error.message);
+        const end=new Promise(f=>r.onstop=f);r.start(500);await new Promise(f=>setTimeout(f,1500));if(r.state!=='inactive')r.stop();
+        await Promise.race([end,new Promise(f=>setTimeout(f,3000))]);clearInterval(draw);out.push(t+': '+size+' bytes'+err)}
+    return out.join('\\n         ')})()"""), flush=True)
 page.run("pname.value='Test look';saveForm.requestSubmit()")
 page.run("exp.click()")
 check("backs up presets", page.wait("/Download folder/.test(document.getElementById('status').textContent)"), page.text("status"))
@@ -354,16 +365,28 @@ if front:
     page.run("delete localStorage['fbviz-lens']")
 
 # Every start after the first one has no prompts to wait for, so the page and the window race each other.
-for attempt in 1, 2:
-    page.ws.close()
-    adb("shell", "am", "force-stop", APP)
-    open_app()
-    began = time.time()
-    page = Page()
-    on = page.wait("camBtn.classList.contains('on')", 40)
-    check(f"the camera comes on at start {attempt + 1}", on, f"{time.time() - began:.0f} s, hidden "
-          f"{page.run('document.hidden')}, {page.text('status')}")
-    check(f"the look and settings are kept at start {attempt + 1}", page.run("document.querySelectorAll('#mine .pr').length") == 1)
+for start in 2, 3:
+    for attempt in 1, 2:
+        page.ws.close()
+        adb("shell", "am", "force-stop", APP)
+        adb("logcat", "-c")
+        open_app()
+        began = time.time()
+        try:
+            page = Page()
+            on = page.wait("camBtn.classList.contains('on')", 40)
+            how = f"{time.time() - began:.0f} s, hidden {page.run('document.hidden')}, {page.text('status')}"
+            kept = page.run("document.querySelectorAll('#mine .pr').length") == 1
+            break
+        except (websocket.WebSocketException, OSError) as e:
+            on, how, kept = False, f"the app closed: {e}", False
+            time.sleep(2)
+            if not closed_with_play_services():
+                why_it_stopped()
+                break
+            print("Play services restarted and took the app with it: once more", flush=True)
+    check(f"the camera comes on at start {start}", on, how)
+    check(f"the look and settings are kept at start {start}", kept)
 
 # The version people install: same code, no debugging port. It must keep what was saved and hear sound.
 subprocess.run(["adb", "install", "-r", release_apk], check=True, capture_output=True)
