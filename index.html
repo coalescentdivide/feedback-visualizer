@@ -320,7 +320,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     </div>
     <div class="mrow"><div class="meter" aria-hidden="true"><i id="mtrL"></i></div><span class="bd" id="beatDot" title="Lights up on each beat it hears">beat</span><span class="bd" id="bdB" title="Lights up on each bass beat">bass</span><span class="bd" id="bdT" title="Lights up on each treble hit">treble</span><span class="bd" id="bdC" title="Lights up on a hard cut: a sudden stop, drop or comeback">cut</span></div>
     <div id="g_v"></div>
-    <p class="keys" id="mtrTxt">The bar shows how strongly the picture hears the sound right now: a full bar takes a slider that follows it all the way to its max. Sound level makes the picture hear every source louder or softer, without changing what you hear. Set it so the loud parts nearly fill the bar.</p>
+    <p class="keys" id="mtrTxt">The bar shows how strongly the picture hears the sound right now: a full bar takes a slider that follows it all the way to its max. Sound level makes the picture hear every source louder or softer, without changing what you hear. Set it so the loud parts nearly fill the bar. The microphone, and in the app the phone's own audio, are brought to the same level by themselves, however loud the music is, so you only have to set it once.</p>
     <label class="sel" id="micRow" hidden>Mic <select id="micSel" aria-label="Which microphone"></select></label>
     <details class="info" id="micNote" hidden><summary>Using a car or Bluetooth?</summary><p class="keys">In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p></details>
     <h2>Bass and treble</h2>
@@ -369,7 +369,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 101</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 102</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -1542,6 +1542,38 @@ function cutHit(st,c,sens){
  if(c.now===st.cut||c.q<Math.pow(Math.max(.05,sens),-1.3))return false;
  st.cut=c.now;return true;
 }
+// The microphone and the phone's own audio (in the app) come in at very different levels, and how loud
+// the music is playing changes them again. So each is brought to the level a finished song has as a file.
+// What counts is its usual loudness, the loud moments of the last 12 seconds, so the quiet and the loud
+// parts of a song stay different. Anything under low is a quiet room or rounding hiss, not music. LIFT is
+// the most a source gets raised, and one too quiet for that is raised less, because it may well be noise.
+// The gain carries on from the last time a source was used.
+const EVEN=.36,LIFT=18,LIVE={mic:{low:.003},phone:{low:.006}};
+for(const k in LIVE)Object.assign(LIVE[k],{gain:1,want:1,ring:[],max:0,t:0,age:0,quiet:0});
+try{const o=JSON.parse(localStorage.getItem('fbviz-gain')||'{}');for(const k in LIVE)if(o[k]>0)LIVE[k].gain=Math.min(LIFT,Math.max(.1,o[k]))}catch(e){}
+// How much to raise sound that is r loud right now (its RMS) from the source g, dt seconds on.
+function evenOut(g,r,dt){
+ const R=g.ring,usual=()=>[...R].sort((a,b)=>b-a)[Math.ceil(R.length*.15)-1];
+ g.max=Math.max(g.max,r);
+ if((g.t+=dt)>=.25){
+  // A pause in the music doesn't count, unless it stays that quiet for 10 seconds.
+  g.quiet=R.length&&g.max<usual()/10?g.quiet+g.t:0;
+  if(g.max>g.low&&(!g.quiet||g.quiet>10)){R.push(g.max);if(R.length>48)R.shift();const u=usual()/EVEN;g.want=Math.max(.1,Math.min(1/u,LIFT*LIFT*u))}
+  g.max=g.t=0;
+  if(g.age>4&&Math.abs(Math.log(g.gain/(g.kept||1e-9)))>.12){g.kept=g.gain;try{localStorage.setItem('fbviz-gain',JSON.stringify({mic:LIVE.mic.gain,phone:LIVE.phone.gain}))}catch(e){}}
+ }
+ if(R.length>1){
+  // Straight there after the first half second, quickly for a few more, and then too slowly to see.
+  const db=20*Math.log10(g.want/g.gain),up=g.age<4?20:2,down=g.age<4?20:12,by=g.age?Math.min(up*dt,Math.max(-down*dt,db)):db;
+  g.age+=dt;if(by)regain(g,Math.pow(10,by/20),by);
+ }
+ return g.gain>1?1+(g.gain-1)*Math.min(1,(r/g.low)**4):g.gain;
+}
+// The beats and cuts compare the sound with what it was before, so that has to move along.
+function regain(g,q,db){
+ g.gain*=q;for(const d of BAND){d.s*=q;d.avg*=q;d.top=(d.top||0)*q}
+ for(const c of CUT){c.env*=q;c.ring.forEach((v,i)=>c.ring[i]=v+db);c.g.forEach(x=>x.ref+=db);if(c.back)c.back.ref+=db}
+}
 function ctx(){
  // Latency hack 2: ask for the smallest output buffer the hardware allows.
  if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});
@@ -1551,7 +1583,7 @@ function ctx(){
 // 'demo' is now simply no sound (kept as the name so older saved presets still load).
 const MODEB={video:'srcVid',file:'srcFile',mic:'srcMic'};
 function setMode(m){
- mode=m;Object.values(MODEB).forEach(id=>$(id).classList.remove('on'));if(MODEB[m])$(MODEB[m]).classList.add('on');
+ mode=m;if(LIVE[m])Object.assign(LIVE[m],{ring:[],max:0,t:0,age:0,quiet:0});Object.values(MODEB).forEach(id=>$(id).classList.remove('on'));if(MODEB[m])$(MODEB[m]).classList.add('on');
  // The loaded video is heard only while its own sound drives the picture.
  if(!vid.srcObject&&vid.src)vid.muted=m!=='video';
 }
@@ -1681,7 +1713,7 @@ function specBars(n,dt){
    // Each step of the spectrum reaches half a step to both sides; a bar takes the share it covers.
    const a=f0*len/SP.hz+.5,b=Math.min(len/2,f1*len/SP.hz+.5);let p=0;
    for(let k=Math.floor(a);k<b;k++)p+=SP.re[k]*(Math.min(b,k+1)-Math.max(a,k));
-   h=Math.min(1,Math.max(0,(10*Math.log10(p+1e-12)+20*Math.log10(S.lev)+75)/60));
+   h=Math.min(1,Math.max(0,(10*Math.log10(p+1e-12)+20*Math.log10(S.lev*(LIVE[mode]?LIVE[mode].gain:1))+75)/60));
   }
   // Up at once, down in about half a second, like the levels.
   v[i]=Math.max(h,v[i]-dt*1.8);
@@ -1745,10 +1777,11 @@ function readWave(now){
  let s=0,b=0,h=0;
  for(let i=0;i<N;i++){const v=wbuf[i];s+=v*v;h+=hbuf[i]*hbuf[i]}
  for(let i=0;i<LN;i++)b+=lbuf[i]*lbuf[i];
- // The sound level the user set scales everything the picture hears, for every source alike.
- const rs=Math.sqrt(s/N)*S.lev,rb=Math.sqrt(b/LN)*S.lev,rh=Math.sqrt(h/N)*S.lev;
- const rms=Math.min(1,rs*3),bb=Math.min(1,rb*5),tb=Math.min(1,rh*TK);
  const wn=performance.now(),wdt=Math.min(.1,Math.max(0,(wn-(readWave.t0||wn))/1000));readWave.t0=wn;
+ // The sound level the user set scales everything the picture hears, for every source alike.
+ const amp=S.lev*(LIVE[mode]?evenOut(LIVE[mode],Math.sqrt(s/N),wdt):1);
+ const rs=Math.sqrt(s/N)*amp,rb=Math.sqrt(b/LN)*amp,rh=Math.sqrt(h/N)*amp;
+ const rms=Math.min(1,rs*3),bb=Math.min(1,rb*5),tb=Math.min(1,rh*TK);
  cutStep(CUT[0],rs,wdt);cutStep(CUT[1],rb*1.67,wdt);cutStep(CUT[2],rh*4,wdt);
  if(cutHit(readWave,CUT[0],1))readWave.fC=wn;
  // Instant attack, slower release: reacting never waits, only the fall-off is smoothed.
