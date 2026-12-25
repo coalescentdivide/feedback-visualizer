@@ -354,7 +354,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <details class="info"><summary>About motion trails</summary><p class="keys">Trails are added to what you see, after the loop, so they don't feed back into it or blur the copies. Higher leaves longer trails. Afterglow keeps light streaks on a dark background; Smear blends every frame into the next, like a slow camera shutter.</p></details>
     <h2>Ghost pulse</h2>
     <div id="g_g"></div><div id="g_h"></div>
-    <details class="info"><summary>About the ghost pulse</summary><p class="keys">A see-through copy of the whole picture swells outward from the centre and fades away, like a heartbeat in anime. Ghost pulse sets how solid the copy starts (0 is off), and its Motion button sets what makes it pulse: a steady speed, or the beats in the sound. Number of pulses is how many follow each other each time, each a little fainter than the last. Pulse size is how far they swell, and Fade time is how long each one takes to disappear. It is added to what you see and doesn't feed back into the loop.</p></details></section>
+    <details class="info"><summary>About the ghost pulse</summary><p class="keys">A see-through copy of the whole picture swells outward from the centre and fades away, like a heartbeat in anime. Ghost pulse sets how solid the copy starts (0 is off), and its Motion button sets what makes it pulse: a steady speed, or the beats in the sound. Number of pulses is how many follow each other each time, each a little fainter than the last. Pulse size is how far they swell. Attack, Sustain and Release are how long each one takes to appear, stays solid, and takes to fade away. It is added to what you see and doesn't feed back into the loop.</p></details></section>
   <section class="pane" id="t_timing" role="tabpanel" hidden>
     <div id="g_t"></div>
     <div class="row" style="margin-top:8px"><button id="hudBtn">On-screen stats</button><button id="lowlat">Direct-to-screen drawing: off</button></div>
@@ -368,7 +368,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 98</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 99</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -463,7 +463,6 @@ const P=[
  ['ghost','Ghost pulse',0,1,.01,0,'g'],
  ['gnum','Number of pulses',1,6,1,2,'h'],
  ['gsize','Pulse size',1.05,3,.01,1.4,'h'],
- ['gtime','Fade time (seconds)',.1,3,.05,.6,'h'],
  ['layer','Source layer (0% behind, 100% on top)',0,1,.01,1,'s'],
  ['cam','Source strength',0,1,.01,.85,'s'],
  ['csize','Source size',.15,3,.01,.5,'s'],
@@ -528,7 +527,10 @@ const SHAPES=[
  {trig:0,atk:.03,hld:0,dec:.15,sus:1,g:.15,stk:0,hits:0,full:0,vel:0,flip:0}];
 // Which starting point a slider still has the make-up of, whatever its times. -1: one of its own.
 const shapeOf=a=>a.hits>1?-1:a.vel?(a.trig===0&&a.flip?2:-1):a.trig===0?(!a.hits?5:a.sus===1&&a.stk===1?0:-1):a.trig===2?4:!a.full?-1:a.g>0&&a.stk===1?1:!a.g&&!a.stk?3:-1;
-const newAu=k=>Object.assign({on:0,t:'glide',sp:12,y:wrapDef(k),s:1,m:1,pk:1,lo:S[k],hi:S[k],f:0},SHAPES[1],k==='ghost'?{t:'speed',at:'speed',sp:60,f:1}:null);
+// The ghost's envelope is how solid each pulse is over its life. It used to be only a fade time, S.gtime,
+// which is kept up to date for older versions.
+const ghFade=g=>({env:1,atk:0,hld:0,dec:g,g});
+const newAu=k=>Object.assign({on:0,t:'glide',sp:12,y:wrapDef(k),s:1,m:1,pk:1,lo:S[k],hi:S[k],f:0},SHAPES[1],k==='ghost'?{t:'speed',at:'speed',sp:60,f:1,...ghFade(S.gtime||.6)}:null);
 // Settings saved by an older version: fill in what was added since, drop what no longer exists.
 // A style from before the envelope, as the envelope that moves the same way.
 function toEnv(a,k){
@@ -566,6 +568,8 @@ function tidy(){
   delete S.ghf;
  }
  for(const k of ['techo','tgap']){delete S[k];delete S.lock[k]}
+ // A fade time that moved by itself settles in the middle.
+ {const t=S.au.gtime;S.gtime=t&&t.on?(t.lo+t.hi)/2:S.gtime||.6;delete S.lock.gtime}
  for(const k in S.au){
   if(!RANGE[k]){delete S.au[k];continue}
   const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.atk==null)a.atk=.03;
@@ -575,6 +579,7 @@ function tidy(){
   if(a.trig==null)toEnv(a,k);
   if(a.hld==null)toHold(a);
   if(a.hits==null)a.hits=a.stk>0?1:0;
+  if(k==='ghost'&&!a.env)Object.assign(a,ghFade(S.gtime));
  }
 }
 tidy();
@@ -582,7 +587,7 @@ const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}h
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
 // Each value in the unit it means: degrees, times, percent, hertz or seconds.
-const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',border:'pc',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',lev:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',gtime:'s',autot:'s'};
+const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',border:'pc',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',lev:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',autot:'s'};
 const show=(k,v)=>{
  v=+v;const u=UNIT[k]||(isAng(k)?k==='rot'?'deg':'deg0':/^c\ds$/.test(k)?'x':'');
  if(u==='deg'||u==='deg0')return (v*180/Math.PI).toFixed(u==='deg'?1:0).replace(/^-(0(\.0)?)$/,'$1')+'°';
@@ -694,7 +699,7 @@ function sync(){
    const t=a.t||'audio',au=t==='audio';
    const sel=(id,v)=>$(id).querySelectorAll('button').forEach(x=>{x.setAttribute('aria-checked',x.dataset.t===v);x.setAttribute('aria-selected',x.dataset.t===v)});
    sel('mt_'+k,au?'audio':'auto');sel('ms_'+k,t);$('ms_'+k).hidden=au;$('xa_'+k).hidden=!au;
-   const vel=au&&!!a.vel,steady=t==='speed'||vel,spin=steady&&!!a.y&&isAng(k),gh=k==='ghost',env=au&&!gh;
+   const vel=au&&!!a.vel,steady=t==='speed'||vel,spin=steady&&!!a.y&&isAng(k),gh=k==='ghost',env=au&&!gh,shape=env||gh;
    $('xs_'+k).hidden=!steady||!isAng(k);
    $('f_'+k).value=String(a.f||0);$('m_'+k).value=String(shapeOf(a));$('tr_'+k).value=String(a.trig);$('vl_'+k).value=String(a.vel|0);$('y_'+k).value=String(a.y??wrapDef(k));
    $('m_'+k).hidden=$('vl_'+k).hidden=gh;
@@ -702,11 +707,11 @@ function sync(){
    const tog={fu:env&&a.trig===1,fl:env&&vel,iv:env&&!spin};
    TOG.forEach(([j,,p])=>{const x=$(j+'_'+k);x.hidden=!tog[j];x.classList.toggle('on',!!a[p]);x.setAttribute('aria-pressed',!!a[p])});
    $('ivt_'+k).textContent=!tog.iv?'':a.inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.';
-   const has={s:au,atk:env,hld:env,g:env,hits:env,sp:!au||vel,lo:!gh&&!spin,hi:!gh&&!spin};
+   const has={s:au,atk:shape,hld:shape,g:shape,hits:env,sp:!au||vel,lo:!gh&&!spin,hi:!gh&&!spin};
    Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=!has[j];$(`q_${j}_${k}`).value=auxPos(j,a[j]);$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],k)});
    $(`z_sp_${k}`).querySelector('span').textContent=gh?'Speed (pulses per minute)':spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
-   // The ghost pulse is its own movement, so its menu only asks what sets it off.
-   $('h_'+k).textContent=gh?au?TRHINT[a.trig]+(a.trig===1?' The louder the beat, the more solid its pulse.':''):'Pulses at a steady speed, with no sound needed.'
+   // The ghost pulse is its own movement, so its menu only asks what sets it off and how it comes and goes.
+   $('h_'+k).textContent=gh?(au?TRHINT[a.trig]+(a.trig===1?' The louder the beat, the more solid its pulse.':''):'Pulses at a steady speed, with no sound needed.')+' Attack is how long each pulse takes to appear, Sustain how long it stays solid, and Release how long it takes to fade away. It swells all the while.'
     :au?envHint(a,spin):spin?`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`:MTHINT[t];
    if(gh)$('ms_ghost').hidden=true;
   }else b.textContent='Motion';
@@ -747,7 +752,7 @@ P.forEach(([k,,mn,mx,st])=>{
  $('mt_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t==='audio'?'audio':(S.au[k].at||'glide'))});
  $('ms_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t)});
  Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{
-  const a=S.au[k],was=shapeOf(a),v=a[j]=auxVal(j,+e.target.value);if(j==='g')a.dec=v;if(j==='hits')a.stk=v?1:0;$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);
+  const a=S.au[k],was=shapeOf(a),v=a[j]=auxVal(j,+e.target.value);if(j==='g')a.dec=v;if(j==='hits')a.stk=v?1:0;if(k==='ghost')S.gtime=Math.min(3,Math.max(.1,a.atk+a.hld+a.g));$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);
   // Turning Release or Stack can make it something other than the style it started from.
   if(shapeOf(a)!==was||j==='hits')sync();save();
  }));
@@ -809,16 +814,16 @@ function randomize(glide){
   chroma:r(0,.012), blur:r(0,ifs?.5:1), kal:pick(.5,0,Math.floor(r(2,9))),
   layer:ifs?pick(.5,0,r(.05,.6)):pick(.5,1,r(.3,1)),
   cam:r(.5,1), csize:r(.4,1), ckey:pick(.5,0,r(0,.5)), trail:pick(.7,0,r(.3,.9)),
-  ghost:pick(ghAudio?0:.7,0,r(.35,.75)), gnum:Math.floor(r(1,5)), gsize:r(1.15,1.8), gtime:r(.35,.9)
+  ghost:pick(ghAudio?0:.7,0,r(.35,.75)), gnum:Math.floor(r(1,5)), gsize:r(1.15,1.8)
  };
  for(let i=1;i<=3;i++)Object.assign(o,{['c'+i+'s']:r(.35,.85),['c'+i+'r']:r(-2,2),['c'+i+'x']:r(-.7,.7),['c'+i+'y']:r(-.6,.6)});
  put(o);
  // A ghost pulse that Randomize turns on beats at a steady speed; one set to Audio stays on it.
- if(!S.lock.ghost&&!ghAudio)S.au.ghost=Object.assign(newAu('ghost'),S.au.ghost,{on:S.ghost>0?1:0,t:'speed',at:'speed',sp:Math.round(r(40,110))});
+ if(!S.lock.ghost&&!ghAudio)S.au.ghost=Object.assign(newAu('ghost'),S.au.ghost,{on:S.ghost>0?1:0,t:'speed',at:'speed',sp:Math.round(r(40,110))},ghFade(S.gtime=r(.35,.9)));
  if(!S.lock.mirror)S.mirror=Math.random()<.25?1:0;
  const n=Object.keys(S.lock).length;
  shiftBands();
- const moving=randomMotion(Object.keys(o).filter(k=>!NOAU.includes(k)&&!S.lock[k]&&k!=='ghost'&&(ghostOn()||!['gnum','gsize','gtime'].includes(k))),before);
+ const moving=randomMotion(Object.keys(o).filter(k=>!NOAU.includes(k)&&!S.lock[k]&&k!=='ghost'&&(ghostOn()||!['gnum','gsize'].includes(k))),before);
  // Auto random glides to the new look instead of jumping.
  if(glide){const to={};P.forEach(([k])=>{if(S[k]!==before[k]){to[k]=S[k];S[k]=before[k]}});TW={from:before,to,t0:performance.now(),dur:glide}}
  lastLook=null;sync();save();say((glide?'Auto random':'Randomized')+(S.blend!==oldBlend?' · blend: '+$('blend').selectedOptions[0].textContent:'')+(moving?' · '+moving+' moving':'')+(n?' ('+n+' locked kept)':''));
@@ -2084,15 +2089,20 @@ function makeTrail(){
 // ---------- ghost pulse ----------
 // Each beat starts one or more copies, one after the other. A copy starts exactly on top of the
 // picture, swells quickly at first, then slows as it fades. GH holds the copies, oldest first:
-// x is the age from 0 to 1, a how strong it starts, set what it shares with the others of its beat:
-// loud, how loud that beat was. ghQ is the rest of the current set.
+// t is its age in seconds, a how strong it is, set what it shares with the others of its beat: loud,
+// how loud that beat was, and k is less than 1 while it makes room. ghQ is the rest of the current set.
 const GHMAX=8,GH0={},ghA=new Float32Array(GHMAX*2);let ghN=0,ghQ=null,ghSet={loud:1};
-const ghSolid=g=>g.a*g.set.loud*(1-g.x);
+// How solid a copy is by its age, and which part of the envelope that is, as in envStep.
+const ghEnv=(a,t)=>{
+ const h=t-a.atk,r=h-a.hld;
+ return h<0?{n:t/a.atk,up:1,pk:1}:r<=0?{n:1,up:2,held:h,pk:1}:{n:Math.max(0,1-r/Math.max(.05,a.g)),up:0,pk:1};
+};
+const ghSolid=g=>g.a*g.set.loud*g.k*ghEnv(S.au.ghost,g.t).n;
 function stepGhost(dt,E){
- const T=Math.max(.05,E.gtime),num=Math.max(1,Math.round(E.gnum)),gap=Math.max(.05,T/(num+1));
- GH.forEach(g=>g.x+=dt/T);GH=GH.filter(g=>g.x<1);
- const a=S.au.ghost;
  if(!ghostOn()){GH=[];ghQ=null;ghWait=0;ghN=0;return}
+ const a=S.au.ghost,T=a.atk+a.hld+Math.max(.05,a.g),num=Math.max(1,Math.round(E.gnum)),gap=Math.max(.05,T/(num+1));
+ // There is room for so many at once. With a long Sustain the oldest one leaves early, in a quick fade.
+ GH.forEach((g,i)=>{g.t+=dt;if(GH.length-i>=GHMAX)g.k-=dt/.15});GH=GH.filter(g=>g.t<T&&g.k>0);
  let go;const cut=a.trig===2,b=a.t==='audio'&&!cut?BAND[a.f|0]:null;
  if(a.t!=='audio'){const every=60/Math.max(.5,a.sp);ghWait=Math.min(ghWait,every)-dt;go=ghWait<=0;if(go)ghWait+=every}
  else{ghWait=0;go=cut?cutHit(GH0,CUT[a.f|0],a.s):beatHit(GH0,b,a.s)}
@@ -2100,12 +2110,12 @@ function stepGhost(dt,E){
  // A beat is loudest a moment after it starts, so its pulses keep firming up for the first 80 ms.
  if(b&&b.now-GH0.beat<80)ghSet.loud=Math.max(ghSet.loud,beatLoud(b,a.s));
  while(ghQ&&ghQ.w<=0){
-  GH.push({x:0,a:Math.pow(.85,ghQ.i),set:ghSet});ghQ.w+=gap;
+  GH.push({t:0,k:1,a:Math.pow(.85,ghQ.i),set:ghSet});ghQ.w+=gap;
   if(++ghQ.i>=num)ghQ=null;
  }
  while(GH.length>GHMAX)GH.shift();
  ghN=GH.length;
- GH.forEach((g,i)=>{ghA[i*2]=1+(E.gsize-1)*(1-(1-g.x)*(1-g.x));ghA[i*2+1]=E.ghost*ghSolid(g)});
+ GH.forEach((g,i)=>{const left=1-g.t/T;ghA[i*2]=1+(E.gsize-1)*(1-left*left);ghA[i*2+1]=E.ghost*ghSolid(g)});
 }
 // Settings for one display pass: flash guard, trail amount, final colours, ghost copies.
 function dsSet(g,k,fin,gh){
@@ -2578,7 +2588,7 @@ const MODES=[
  ['mixer','Mixer',()=>[['b','srcPhone','Phone','phone'],['b','srcVid','Video','speaker'],['b','srcMic','Mic','mic'],['b','srcFile','Audio file','note'],['r','lev','Level','level'],['r','lowhz','Bass','bass'],['r','hihz','Treble','treble']].filter(c=>c[0]!=='b'||($(c[1])&&!$(c[1]).hidden))]
 ];
 // Controls that belong to another one: its dial gets a row of tabs, one for each.
-const NEST={ghost:[['ghost','Strength'],['gnum','Pulses'],['gsize','Pulse size'],['gtime','Fade time']]};
+const NEST={ghost:[['ghost','Strength'],['gnum','Pulses'],['gsize','Pulse size']]};
 const nestOf=k=>Object.keys(NEST).find(n=>NEST[n].some(c=>c[0]===k));
 let deckMode=null,dial=null,lastLook=null;
 // Has a row that says how it moves. For Auto random that's just off and on.
@@ -2625,11 +2635,11 @@ function tiles(){
 }
 // The Mixer's row of everything that moves right now, first what follows the sound and then what moves
 // by itself: a tap opens one on the dial.
-const LNAME={autot:'New look',csize:'Source size',cam:'Source strength',gtime:'Ghost fade',steps:'Loop passes'};
+const LNAME={autot:'New look',csize:'Source size',cam:'Source strength',steps:'Loop passes'};
 const LCTL=Object.fromEntries(MODES.flatMap(m=>m[2]&&m[0]!=='copies'?m[2]().filter(c=>c[0]==='r').map(c=>[c[1],c]):[]));
 const LCOPY={s:'size',r:'rot',x:'sx',y:'sy'};
 const lname=k=>LNAME[k]||(LCTL[k]?LCTL[k][2]:nestOf(k)?NEST[nestOf(k)].find(c=>c[0]===k)[1]:dialName(k));
-const licon=k=>icon(LCTL[k]?LCTL[k][3]:{gsize:'size',gtime:'gtime',autot:'shuffle'}[k]||nestOf(k)||(/^c\d.$/.test(k)?LCOPY[k[2]]:ICON[k]?k:'views'));
+const licon=k=>icon(LCTL[k]?LCTL[k][3]:{gsize:'size',autot:'shuffle'}[k]||nestOf(k)||(/^c\d.$/.test(k)?LCOPY[k[2]]:ICON[k]?k:'views'));
 // Leaves out what has nothing to move: a copy that isn't there, the shape of a ghost that's off.
 const movers=()=>P.map(p=>p[0]).filter(k=>moving(k)&&!(/^c\d.$/.test(k)&&+k[1]>Math.round(S.views))&&(k==='ghost'||nestOf(k)!=='ghost'||ghostOn()));
 function drawLive(){
@@ -2714,7 +2724,9 @@ function envDraw(){
 }
 // The dot rides the line: up in Attack, along the top in Sustain, down in Release.
 function envDot(){
- const a=envEl&&dial&&S.au[dial.key],st=a&&PH[dial.key];if(!a)return;
+ const a=envEl&&dial&&S.au[dial.key];if(!a)return;
+ // The ghost's rides along with its newest pulse.
+ const gh=dial.key==='ghost'&&GH[GH.length-1],st=gh?ghEnv(a,gh.t):PH[dial.key];
  const n=st?Math.min(1,st.n||0):0,part=Math.min(1,n/Math.max(.01,st&&st.pk||1)),[x0,x1,x2,x3]=envX(a);
  const x=st&&st.up===1?x0+(x1-x0)*part:st&&st.up===2?x1+(x2-x1)*Math.min(1,st.held/Math.max(.01,a.hld)):x3-(x3-x2)*part;
  const w=envEl.box.clientWidth/300,h=envEl.box.clientHeight/100;
@@ -2775,7 +2787,7 @@ function dialSync(){
   if(dial.part&&(!on||$(`z_${dial.part}_${k}`).hidden))dialPart('');
   const seg=(v,t,c)=>`<button type="button" class="chip" role="radio" data-m="${v}" aria-checked="${c}">${t}</button>`;
   const pick=id=>$(id).hidden?'':`<select class="chip" data-s="${id}" aria-label="${$(id).getAttribute('aria-label')}">${[...$(id).options].filter(o=>!o.hidden||o.selected).map(o=>`<option value="${o.value}"${o.selected?' selected':''}>${short(o)}</option>`).join('')}</select>`;
-  const env=au&&k!=='ghost';let p2='';
+  const env=au||k==='ghost';let p2='';
   html=`<div class="sg" role="radiogroup" aria-label="Motion">${seg('off','Still',!on)}${seg('auto','Auto',on&&!au)}${seg('audio','Sound',au)}</div>`;
   if(on){
    const tog=js=>TOG.filter(([j])=>js.includes(j)&&!$(j+'_'+k).hidden).map(([j,t,p])=>`<button type="button" class="chip${a[p]?' on':''}" data-i="${j}" aria-pressed="${!!a[p]}">${t}</button>`).join('');
