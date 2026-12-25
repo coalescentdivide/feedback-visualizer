@@ -336,6 +336,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     </div>
     <h2>Mixing</h2>
     <div id="g_s"></div>
+    <details class="info"><summary>About clear center</summary><p class="keys">Clear center opens a soft round window in the middle of the picture, where the camera or video shows as it is, on top of all the copies. The higher it is, the clearer and wider the window gets, until the whole source shows. It's only added to what you see, so the pattern around it stays the same. Source size sets how big the source itself is. Presets saved without it, and the built-in ones, turn it off; Shuffle leaves it alone.</p></details>
   </section>
   <section class="pane" id="t_motion" role="tabpanel" hidden><div id="g_m"></div>
     <details class="info"><summary>About friction</summary><p class="keys">Friction puts a limit on how fast the picture can move. Whatever moves the transform, the copies or the source size still starts at the same moment and still goes all the way from Min to Max. Only what is faster than the limit slows down: it takes longer to get there, and spins and sweeps turn slower. When beats come faster than it can travel, it lets some go by. It is one setting for everything, so it stays put when you change presets.</p></details></section>
@@ -371,7 +372,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 102</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 103</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -487,6 +488,7 @@ const P=[
  ['gnum','Number of pulses',1,6,1,2,'h'],
  ['gsize','Pulse size',1.05,3,.01,1.4,'h'],
  ['layer','Source layer (0% behind, 100% on top)',0,1,.01,1,'s'],
+ ['clr','Clear center',0,1,.01,0,'s'],
  ['cam','Source strength',0,1,.01,.85,'s'],
  ['csize','Source size',.15,3,.01,.5,'s'],
  ['ckey','Source key (drop dark parts)',0,.8,.01,0,'s'],
@@ -501,7 +503,7 @@ const P=[
 const GROUPS=[['m','Transform'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
 const NOAU=['res','look','views','autot','fric','lev','lowhz','hihz'];
-const NOLOCK=['res','look','autot','fric','lev','lowhz','hihz'];
+const NOLOCK=['res','look','autot','fric','clr','lev','lowhz','hihz'];
 // Copy angles wrap all the way round when swept, so they can spin forever.
 const wrapDef=k=>/^c\dr$/.test(k)?1:0;
 // Rotation sliders can spin forever, either way round.
@@ -509,7 +511,7 @@ const isAng=k=>/^c\dr$/.test(k)||k==='rot';
 const S={trailMode:0,hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,atk:.03,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
-const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0};
+const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0,clr:0};
 // Recursive copies: each copy is the whole previous frame, shrunk, turned and placed,
 // layered over the source so every change travels down the spiral one level per pass.
 const IFS={blend:1,layer:0,cam:1,csize:1,steps:1,decay:.99,con:1,hue:.01,border:.5};
@@ -610,7 +612,7 @@ const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}h
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
 // Each value in the unit it means: degrees, times, percent, hertz or seconds.
-const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',border:'pc',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',lev:'pc',fric:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',autot:'s'};
+const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',border:'pc',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',lev:'pc',fric:'pc',clr:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',autot:'s'};
 const show=(k,v)=>{
  v=+v;const u=UNIT[k]||(isAng(k)?k==='rot'?'deg':'deg0':/^c\ds$/.test(k)?'x':'');
  if(u==='deg'||u==='deg0')return (v*180/Math.PI).toFixed(u==='deg'?1:0).replace(/^-(0(\.0)?)$/,'$1')+'°';
@@ -1009,7 +1011,7 @@ async function restoreInput(inp,n){
 function applySaved(n){
  const p=mine[n];if(!p)return;
  const keep={res:S.res,look:S.look,lev:S.lev,fric:S.fric,lowhz:S.lowhz,hihz:S.hihz,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
- Object.assign(S,{trail:0,ghost:0,fcirc:1},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
+ Object.assign(S,{trail:0,ghost:0,fcirc:1,clr:0},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  tidy();
  for(const k in PH)delete PH[k];
  lastLook='m:'+n;sync();save();resize();say('Loaded '+n);
@@ -1269,12 +1271,20 @@ void main(){
 }`;
 const DS=`#version 300 es
 precision highp float;
-uniform sampler2D P,M,Sf,TP;uniform vec2 R;uniform float G,LV,TK,TM,FIN;uniform int GN;uniform vec2 GP[8];out vec4 o;
+uniform sampler2D P,M,Sf,TP,C;uniform vec4 CL;uniform vec2 R;uniform float G,LV,TK,TM,FIN;uniform int GN;uniform vec2 GP[8];out vec4 o;
 vec3 pic(vec2 u){vec3 c=texture(P,u).rgb;
  // Flash guard: where a region is flickering, its average colour is swapped for a slowed-down
  // copy (s.a says how much), so areas can't strobe; detail and steady motion are left alone.
  if(G>.5){vec4 s=texture(Sf,u);c=clamp(c+s.a*(s.rgb-textureLod(M,u,LV).rgb),0.,1.);}
  return c;}
+// Clear center: the source as it is, in the same place as in the loop, seen through a round window that
+// is solid in the middle and fades out, and grows with the source. CL: how far it's open, then the source's size, shape and mirroring.
+vec3 clearing(vec3 c,vec2 u){
+ float sa=R.x/R.y,z=min(1.,CL.y),n=min(sa,1.)*z,soft=.7,d=length((u*2.-1.)*vec2(sa,1.))/n;
+ float a=smoothstep(0.,soft,CL.x*(length(vec2(sa,1.))*z/n+soft)-d);
+ vec2 w=(u-.5)/CL.y+.5,e=smoothstep(0.,.06,2.*min(w,1.-w));
+ vec2 cu=.5+(w-.5)*(CL.z>sa?vec2(sa/CL.z,1.):vec2(1.,CL.z/sa));if(CL.w>.5)cu.x=1.-cu.x;
+ return mix(c,texture(C,cu).rgb,a*e.x*e.y);}
 void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=pic(u);
  // Ghost pulse: see-through copies of the picture, scaled up from the centre (x) and faded (y).
  for(int i=0;i<GN;i++)c=mix(c,pic((u-.5)/GP[i].x+.5),GP[i].y);
@@ -1282,6 +1292,7 @@ void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=pic(u);
  // leaves streaks; Smear blends the whole frame into the next.
  if(TK>0.){vec3 pv=texture(TP,u).rgb;c=TM>.5?mix(c,pv,TK):max(c,pv*TK);}
  if(FIN<.5){o=vec4(c,1.);return;}
+ if(CL.x>0.)c=clearing(c,u);
  float v=1.-.35*dot(u-.5,u-.5)*2.;o=vec4(pow(c,vec3(.9))*v,1.);}`;
 // Flash guard step, per region. Steady change (a pan, a fade, something moving through) travels
 // in one direction, so the region's path length matches how far it actually got. Strobing goes
@@ -2215,7 +2226,7 @@ function frame(now){
  }
  autoTick(performance.now());
  const E=effective(Math.min(.1,Math.max(0,dt/1000))),steps=Math.max(1,Math.round(E.steps));
- loopSet(E,now/1000,W,H);
+ loopSet(E,now/1000,W,H);CLR[0]=E.clr;CLR[1]=E.csize;
  // Latency hack 6: run the loop several times per display frame, like an analog loop that
  // recirculates far faster than the screen refresh.
  for(let i=0;i<steps;i++){
@@ -2271,8 +2282,11 @@ function stepGhost(dt,E){
  ghN=GH.length;
  GH.forEach((g,i)=>{const left=1-g.t/T;ghA[i*2]=1+(E.gsize-1)*(1-left*left);ghA[i*2+1]=E.ghost*ghSolid(g)});
 }
-// Settings for one display pass: flash guard, trail amount, final colours, ghost copies.
-function dsSet(g,k,fin,gh){
+// Settings for one display pass: flash guard, trail amount, final colours, ghost copies, clear center.
+// CLR is how clear the center is and how big the source, as of the last frame.
+const CLR=[0,1];
+function dsSet(g,k,fin,gh,cl){
+ gl.uniform4f(dsP.u.CL,cl&&hasCam?CLR[0]:0,Math.max(.01,CLR[1]),camAspect,camMirror);
  gl.uniform1f(dsP.u.G,g);gl.uniform1f(dsP.u.TK,k);gl.uniform1f(dsP.u.FIN,fin);
  gl.uniform1i(dsP.u.GN,gh?ghN:0);if(gh&&ghN)gl.uniform2fv(dsP.u['GP[0]'],ghA);
 }
@@ -2281,6 +2295,7 @@ function dsSet(g,k,fin,gh){
 function present(step){
  gl.useProgram(dsP.p);gl.uniform1i(dsP.u.P,0);gl.uniform2f(dsP.u.R,W,H);gl.viewport(0,0,W,H);
  const g=GD&&GD.ok&&GUARD[guard][0]&&!GD.init;
+ gl.uniform1i(dsP.u.C,2);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,camT);
  gl.uniform1i(dsP.u.M,3);gl.uniform1i(dsP.u.Sf,4);gl.uniform1i(dsP.u.TP,5);gl.uniform1f(dsP.u.LV,GD?GD.lv:0);gl.uniform1f(dsP.u.TM,S.trailMode===1?1:0);
  if(GD){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,GD.mT);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,GD.s[GD.c].a)}
  const tk=Math.min(.97,Math.max(0,trailK||0));
@@ -2297,14 +2312,14 @@ function present(step){
    gl.drawArrays(gl.TRIANGLES,0,3);trC=1-trC;trOn=1;
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  dsSet(0,0,1,0);
+  dsSet(0,0,1,0,1);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TR[trC].t);
   gl.drawArrays(gl.TRIANGLES,0,3);
   return;
  }
  if(TR.length){TR.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});TR=[];trOn=0}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- dsSet(g?1:0,0,1,1);
+ dsSet(g?1:0,0,1,1,1);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ping[cur].t);
  gl.drawArrays(gl.TRIANGLES,0,3);
 }
@@ -2710,6 +2725,7 @@ const ICON={
  trail:'<circle cx="15.5" cy="12" r="4.5"/><path d="M8.5 8H5M8 12H3M8.5 16H5"/>',
  trailMode:'<path d="M4 7c3-3 5 3 8 0s5 3 8 0M4 12c3-3 5 3 8 0s5 3 8 0M4 17c3-3 5 3 8 0s5 3 8 0"/>',
  ghost:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="5.7" opacity=".7"/><circle cx="12" cy="12" r="9" opacity=".4"/>',
+ center:'<circle cx="12" cy="12" r="3.6"/><circle cx="12" cy="12" r="8.2" stroke-dasharray="2.4 2.75"/>',
  fric:'<path d="M5 18a9 9 0 1 1 14 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1"/>',
  gtime:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
  guard:'<path d="M12 3.5l7 2.5v5.5c0 4.3-3 7.5-7 9-4-1.5-7-4.7-7-9V6z"/><path d="M12.8 8l-2.6 4.3h3.6L11.2 16.5"/>',
@@ -2740,7 +2756,7 @@ const MODES=[
  ['shape','Shape',()=>[['r','kal','Kaleido','kal'],['b','mirror','Mirror','mirror'],['s','aspect','Frame','aspect'],['r','fade','Edge fade','fade'],['r','fcirc','Fade shape','fcirc']]],
  ['color','Color',()=>[['r','hue','Hue shift','hue'],['r','con','Contrast','con'],['r','decay','Persist','decay'],['r','chroma','Fringe','chroma'],['r','blur','Blur','blur']]],
  ['effects','Effects',()=>[['r','trail','Trails','trail'],['s','trailMode','Trail style','trailMode'],['r','ghost','Ghost pulse','ghost'],['s','guardSel','Flash guard','guard']]],
- ['source','Source',()=>[['b','camBtn','Camera','cam'],['b','vidBtn','Video file','vid'],['r','csize','Size','size'],['r','cam','Strength','sun'],['r','layer','Layer','layers'],['r','ckey','Drop dark','moon']]],
+ ['source','Source',()=>[['b','camBtn','Camera','cam'],['b','vidBtn','Video file','vid'],['r','csize','Size','size'],['r','clr','Clear center','center'],['r','cam','Strength','sun'],['r','layer','Layer','layers'],['r','ckey','Drop dark','moon']]],
  ['mixer','Mixer',()=>[['b','srcPhone','Phone','phone'],['b','srcVid','Video','speaker'],['b','srcMic','Mic','mic'],['b','srcFile','Audio file','note'],['r','lev','Level','level'],['r','lowhz','Bass','bass'],['r','hihz','Treble','treble']].filter(c=>c[0]!=='b'||($(c[1])&&!$(c[1]).hidden))]
 ];
 // Controls that belong to another one: its dial gets a row of tabs, one for each.
@@ -2835,7 +2851,7 @@ $('tiles').onclick=e=>{
 };
 
 // ---- the dial ----
-const NAME={zoom:'Zoom per pass',rot:'Rotate per pass',hue:'Hue shift per pass',decay:'Persistence',kal:'Kaleidoscope slices',ckey:'Drop dark parts of the source',layer:'Source layer: behind to on top',fcirc:'Fade shape: circle to edges only',cam:'Source strength',csize:'Source size',border:'Copy outline',con:'Contrast',chroma:'Color fringe',autot:'New look every'};
+const NAME={zoom:'Zoom per pass',rot:'Rotate per pass',hue:'Hue shift per pass',decay:'Persistence',kal:'Kaleidoscope slices',ckey:'Drop dark parts of the source',layer:'Source layer: behind to on top',clr:'Clear center: the source shows through',fcirc:'Fade shape: circle to edges only',cam:'Source strength',csize:'Source size',border:'Copy outline',con:'Contrast',chroma:'Color fringe',autot:'New look every'};
 const dialName=k=>{const m=k.match(/^c([123])([srxy])$/);return m?`Copy ${m[1]} ${{s:'size',r:'rotate',x:'shift X',y:'shift Y'}[m[2]]}`:NAME[k]||P.find(p=>p[0]===k)[1]};
 // The part of a control the dial turns: the slider itself, or one of its motion settings.
 const dialInput=()=>$(dial.part?`q_${dial.part}_${dial.key}`:'r_'+dial.key);
