@@ -337,7 +337,8 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <h2>Mixing</h2>
     <div id="g_s"></div>
   </section>
-  <section class="pane" id="t_motion" role="tabpanel" hidden><div id="g_m"></div></section>
+  <section class="pane" id="t_motion" role="tabpanel" hidden><div id="g_m"></div>
+    <details class="info"><summary>About friction</summary><p class="keys">Friction puts a limit on how fast the picture can move. Whatever moves the transform, the copies or the source size still starts at the same moment and still goes all the way from Min to Max. Only what is faster than the limit slows down: it takes longer to get there, and spins and sweeps turn slower. When beats come faster than it can travel, it lets some go by. It is one setting for everything, so it stays put when you change presets.</p></details></section>
   <section class="pane" id="t_copies" role="tabpanel" hidden>
     <div id="g_c"></div>
     <div class="seg" id="ctabs" role="tablist" aria-label="Copy"></div>
@@ -370,7 +371,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 99</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 101</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -465,6 +466,7 @@ const P=[
  ['rot','Rotate per pass',-.6,.6,.001,.02,'m'],
  ['sx','Shift X',-.3,.3,.001,0,'m'],
  ['sy','Shift Y',-.3,.3,.001,0,'m'],
+ ['fric','Friction',0,1,.01,0,'m'],
  ['views','Number of copies',1,3,1,1,'c'],
  ['border','Copy frame lines',0,1,.01,0,'c'],
  ...[1,2,3].flatMap(i=>[
@@ -498,8 +500,8 @@ const P=[
 ];
 const GROUPS=[['m','Transform'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
-const NOAU=['res','look','views','autot','lev','lowhz','hihz'];
-const NOLOCK=['res','look','autot','lev','lowhz','hihz'];
+const NOAU=['res','look','views','autot','fric','lev','lowhz','hihz'];
+const NOLOCK=['res','look','autot','fric','lev','lowhz','hihz'];
 // Copy angles wrap all the way round when swept, so they can spin forever.
 const wrapDef=k=>/^c\dr$/.test(k)?1:0;
 // Rotation sliders can spin forever, either way round.
@@ -608,7 +610,7 @@ const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}h
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
 // Each value in the unit it means: degrees, times, percent, hertz or seconds.
-const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',border:'pc',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',lev:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',autot:'s'};
+const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',border:'pc',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',lev:'pc',fric:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',autot:'s'};
 const show=(k,v)=>{
  v=+v;const u=UNIT[k]||(isAng(k)?k==='rot'?'deg':'deg0':/^c\ds$/.test(k)?'x':'');
  if(u==='deg'||u==='deg0')return (v*180/Math.PI).toFixed(u==='deg'?1:0).replace(/^-(0(\.0)?)$/,'$1')+'°';
@@ -622,8 +624,13 @@ const AUX={s:'Sensitivity',atk:'Attack',hld:'Sustain',g:'Release',hits:'Stack',s
 const AUXR={s:[0,4,.01],atk:[0,1,.002],hld:[0,1,.002],g:[0,1,.002],hits:[0,16,1],sp:[0,1,.002]};
 // Times and speeds run from tiny to huge, so their sliders are curved: [value at the far end, power].
 const CURVE={atk:[15,3],hld:[15,3],g:[15,3],sp:[240,2]};
-const auxPos=(j,v)=>CURVE[j]?Math.pow(v/CURVE[j][0],1/CURVE[j][1]):v;
-const auxVal=(j,x)=>{if(!CURVE[j])return x;const v=CURVE[j][0]*Math.pow(x,CURVE[j][1]),r=n=>Math.round(v*n)/n;return j==='sp'?Math.max(.5,r(v<10?10:1)):r(v<.1?1000:v<1?100:20)};
+// The top of Speed, in turns or sweeps a minute. A rotation adds up from copy to copy and from pass to
+// pass, and past these there is nothing left to see but a blur, so it has a lower one than the rest.
+const spTop=(k,a)=>!isAng(k)?CURVE.sp[0]:a.t==='glide'||!a.y?30:k==='rot'?10:20;
+// Settings from before that can hold more. They run at the top.
+const spOf=(k,a)=>Math.min(a.sp||12,spTop(k,a));
+const auxPos=(j,v,top)=>CURVE[j]?Math.pow(v/(top||CURVE[j][0]),1/CURVE[j][1]):v;
+const auxVal=(j,x,top)=>{if(!CURVE[j])return x;const v=(top||CURVE[j][0])*Math.pow(x,CURVE[j][1]),r=n=>Math.round(v*n)/n;return j==='sp'?Math.max(top<CURVE.sp[0]?.1:.5,r(v<10?10:1)):r(v<.1?1000:v<1?100:20)};
 const auxFmt=(j,v,k)=>{
  v=+v;if(j==='sp')return v.toFixed(v<10?1:0)+' / min';if(j==='hits')return v?v+(v>1?' hits':' hit'):'Off';
  return CURVE[j]?v<1?Math.round(v*1000)+' ms':v.toFixed(v<10?2:1)+' s':AUXR[j]?v.toFixed(2):show(k,v);
@@ -729,7 +736,7 @@ function sync(){
    TOG.forEach(([j,,p])=>{const x=$(j+'_'+k);x.hidden=!tog[j];x.classList.toggle('on',!!a[p]);x.setAttribute('aria-pressed',!!a[p])});
    $('ivt_'+k).textContent=!tog.iv?'':a.inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.';
    const has={s:au,atk:shape,hld:shape,g:shape,hits:env,sp:!au||vel,lo:!gh&&!spin,hi:!gh&&!spin};
-   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=!has[j];$(`q_${j}_${k}`).value=auxPos(j,a[j]);$(`w_${j}_${k}`).textContent=auxFmt(j,a[j],k)});
+   Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=!has[j];const top=j==='sp'&&spTop(k,a),v=top?spOf(k,a):a[j];$(`q_${j}_${k}`).value=auxPos(j,v,top);$(`w_${j}_${k}`).textContent=auxFmt(j,v,k)});
    $(`z_sp_${k}`).querySelector('span').textContent=gh?'Speed (pulses per minute)':spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
    // The ghost pulse is its own movement, so its menu only asks what sets it off and how it comes and goes.
    $('h_'+k).textContent=gh?(au?TRHINT[a.trig]+(a.trig===1?' The louder the beat, the more solid its pulse.':''):'Pulses at a steady speed, with no sound needed.')+' Attack is how long each pulse takes to appear, Sustain how long it stays solid, and Release how long it takes to fade away. It swells all the while.'
@@ -773,7 +780,7 @@ P.forEach(([k,,mn,mx,st])=>{
  $('mt_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t==='audio'?'audio':(S.au[k].at||'glide'))});
  $('ms_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t)});
  Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{
-  const a=S.au[k],was=shapeOf(a),v=a[j]=auxVal(j,+e.target.value);if(j==='g')a.dec=v;if(j==='hits')a.stk=v?1:0;if(k==='ghost')S.gtime=Math.min(3,Math.max(.1,a.atk+a.hld+a.g));$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);
+  const a=S.au[k],was=shapeOf(a),v=a[j]=auxVal(j,+e.target.value,j==='sp'&&spTop(k,a));if(j==='g')a.dec=v;if(j==='hits')a.stk=v?1:0;if(k==='ghost')S.gtime=Math.min(3,Math.max(.1,a.atk+a.hld+a.g));$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);
   // Turning Release or Stack can make it something other than the style it started from.
   if(shapeOf(a)!==was||j==='hits')sync();save();
  }));
@@ -961,7 +968,7 @@ let mine=loadMine(),armed=null;
 function storeMine(){try{localStorage.setItem(PKEY,JSON.stringify(mine));return true}catch(e){say('This browser would not save presets (storage is blocked or full)');return false}}
 // A snapshot is every setting except per-device ones (render quality, lookahead, camera side).
 function snap(){
- const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.lev;delete o.lowhz;delete o.hihz;delete o.facing;delete o.input;delete o.hud;delete o.hudOff;delete o.auto;
+ const o=JSON.parse(JSON.stringify(S));delete o.res;delete o.look;delete o.lev;delete o.fric;delete o.lowhz;delete o.hihz;delete o.facing;delete o.input;delete o.hud;delete o.hudOff;delete o.auto;
  // Inputs too: which picture source and camera, and which sound source.
  o.input={pic:hasCam?(vid.srcObject?'camera':'video'):'none',facing:S.facing,sound:mode};
  o.saved=Date.now();return o;
@@ -1001,7 +1008,7 @@ async function restoreInput(inp,n){
 }
 function applySaved(n){
  const p=mine[n];if(!p)return;
- const keep={res:S.res,look:S.look,lev:S.lev,lowhz:S.lowhz,hihz:S.hihz,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
+ const keep={res:S.res,look:S.look,lev:S.lev,fric:S.fric,lowhz:S.lowhz,hihz:S.hihz,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
  Object.assign(S,{trail:0,ghost:0,fcirc:1},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  tidy();
  for(const k in PH)delete PH[k];
@@ -2066,6 +2073,32 @@ function envStep(st,a,dt){
  else if(st.n<=floor){st.n=Math.min(floor,st.n+by(a.atk));st.up=2;st.held=0;if(N!==1)st.pk=st.n}
  else if(st.up!==2||(st.held+=dt)>a.hld){st.up=0;down(floor,a.g)}
 }
+// Friction is one top speed for everything that moves the picture. How far a slider moves it when it
+// changes by 1, in half screen heights: the ones that work on every pass add up over the passes in view.
+const PULL={zoom:15,rot:15,sx:10,sy:10,csize:1},pullOf=k=>PULL[k]||(/^c\d.$/.test(k)?2:0);
+// The top speed, in half heights a second. There is none at 0, and it is 0.6 at full friction.
+const topSpeed=()=>S.fric>0?.6*Math.pow(S.fric,-2.3):Infinity;
+// The share that is left of a speed v. Well below the top speed that is all of it.
+const slowed=v=>Math.pow(1+Math.pow(v/topSpeed(),3),-1/3);
+// For a slider that travels on its own, or at the sound's speed: n sweeps or turns a minute.
+const paceOf=(k,a,n)=>n*slowed(pullOf(k)*(a.t!=='glide'&&a.y&&isAng(k)?6.2831853:Math.abs(a.hi-a.lo))*n/60);
+// For one that the sound moves: where it is, st.x, goes after its envelope st.n by no more than most.
+// Where that isn't enough to keep up it still goes all the way, up to the highest the envelope got and
+// back down to the lowest. A hit that comes on the way down has to wait for that, and goes by if it's
+// more than half over by then.
+function chase(st,most){
+ const n=st.n,was=st.was;st.was=n;
+ if(st.go>0)st.to=Math.max(st.to,n);
+ else if(st.go<0){if(n<st.to)st.to=st.hi=n;else st.hi=Math.max(st.hi,n)}
+ if(!st.go){
+  const hi=Math.max(n,st.hi||0);
+  if(!(Math.abs(n-st.x)>most)){st.x=n;st.hi=0;return}
+  if(n>st.x&&n<was&&n-st.x<(hi-st.x)/2)return;
+  if(n>st.x){st.go=1;st.to=hi;st.hi=0}else{st.go=-1;st.to=st.hi=n}
+ }
+ st.x=st.go>0?Math.min(st.to,st.x+most):Math.max(st.to,st.x-most);
+ if(st.x===st.to)st.go=0;
+}
 function effective(dt){
  const E=Object.assign({},S);
  const ui=(frame.n|0)%3===0&&!dragging;
@@ -2074,7 +2107,7 @@ function effective(dt){
   const st=PH[k]||(PH[k]={x:0,n:0}),t=a.t||'audio';
   if(t==='speed'){
    // Steady sweep: one sweep is min to max; it bounces back or wraps round to min.
-   const d=(a.sp||12)/60*dt;
+   const d=paceOf(k,a,spOf(k,a))/60*dt;
    // Angles spin for real: full turns, carried on from where the angle is, never jumping back
    // (an angle past the end of the slider is the same as one at the other end).
    if(a.y&&isAng(k)){if(st.ang==null)st.ang=+S[k];st.ang+=(a.y===2?-1:1)*d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
@@ -2082,7 +2115,7 @@ function effective(dt){
   }else if(t==='glide'){
    // Smooth wander: ease from here to a random spot, then pick the next one.
    if(st.a==null){st.a=st.x;st.b=Math.random();st.p=0}
-   st.p+=(a.sp||12)/60*dt;
+   st.p+=paceOf(k,a,spOf(k,a))/60*dt;
    if(st.p>=1){st.a=st.b;st.b=Math.random();st.p=0}
    const e=st.p*st.p*(3-2*st.p);st.x=st.a+(st.b-st.a)*e;
   }else{
@@ -2091,10 +2124,10 @@ function effective(dt){
     // The envelope is how fast it goes: Speed at the top, standing still at 0.
     if(!st.dir)st.dir=a.y===2&&isAng(k)?-1:1;
     if(a.flip&&beatHit(st.turn||(st.turn={}),BAND[a.f|0],a.s))st.dir=-st.dir;
-    const d=a.sp/60*dt*st.n*st.dir;
+    const d=paceOf(k,a,spOf(k,a)*st.n)/60*dt*st.dir;
     if(a.y&&isAng(k)){if(st.ang==null)st.ang=+S[k];st.ang+=d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
     else{st.x+=d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
-   }else st.x=st.n;
+   }else chase(st,topSpeed()/Math.max(1e-6,pullOf(k)*Math.abs(a.hi-a.lo))*dt);
   }
   // Invert (audio only): the sound pushes it from max toward min instead.
   const xx=t==='audio'&&a.inv?1-st.x:st.x;
@@ -2640,6 +2673,7 @@ const ICON={
  trail:'<circle cx="15.5" cy="12" r="4.5"/><path d="M8.5 8H5M8 12H3M8.5 16H5"/>',
  trailMode:'<path d="M4 7c3-3 5 3 8 0s5 3 8 0M4 12c3-3 5 3 8 0s5 3 8 0M4 17c3-3 5 3 8 0s5 3 8 0"/>',
  ghost:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="5.7" opacity=".7"/><circle cx="12" cy="12" r="9" opacity=".4"/>',
+ fric:'<path d="M5 18a9 9 0 1 1 14 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1"/>',
  gtime:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
  guard:'<path d="M12 3.5l7 2.5v5.5c0 4.3-3 7.5-7 9-4-1.5-7-4.7-7-9V6z"/><path d="M12.8 8l-2.6 4.3h3.6L11.2 16.5"/>',
  cam:'<path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -2664,7 +2698,7 @@ const copyCtl=()=>[...(Math.round(S.views)>1?[['c','copy','Copy '+ctab,'layers']
  ['r','c'+ctab+'s','Size','size'],['r','c'+ctab+'r','Rotate','rot'],['r','c'+ctab+'x','Shift X','sx'],['r','c'+ctab+'y','Shift Y','sy']];
 const MODES=[
  ['looks','Presets'],
- ['motion','Transform',()=>[['r','zoom','Zoom','zoom'],['r','rot','Rotate','rot'],['r','sx','Shift X','sx'],['r','sy','Shift Y','sy']]],
+ ['motion','Transform',()=>[['r','zoom','Zoom','zoom'],['r','rot','Rotate','rot'],['r','sx','Shift X','sx'],['r','sy','Shift Y','sy'],['r','fric','Friction','fric']]],
  ['copies','Copies',()=>[['s','blend','Blend','blend'],['r','views','Copies','views'],...copyCtl(),['r','border','Outline','border']]],
  ['shape','Shape',()=>[['r','kal','Kaleido','kal'],['b','mirror','Mirror','mirror'],['s','aspect','Frame','aspect'],['r','fade','Edge fade','fade'],['r','fcirc','Fade shape','fcirc']]],
  ['color','Color',()=>[['r','hue','Hue shift','hue'],['r','con','Contrast','con'],['r','decay','Persist','decay'],['r','chroma','Fringe','chroma'],['r','blur','Blur','blur']]],
