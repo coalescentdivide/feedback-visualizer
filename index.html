@@ -381,7 +381,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 113</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 114</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -2998,6 +2998,7 @@ function clipSays(){
 }
 
 // Record: films the picture at up to 60 fps, with whatever sound is driving it.
+const HIGH='video/mp4;codecs=avc1.640028,mp4a.40.2';
 let recT0=0,recTick=0,recDest=null,recTaps=[];
 function recAudio(){
  if(mode==='phone')return clipTick?clipOut.stream.getAudioTracks()[0].clone():null;
@@ -3013,9 +3014,13 @@ function recAudio(){
  return recTaps.length?recDest.stream.getAudioTracks()[0]:null;
 }
 const recBad=new Set(); // formats this browser offered but made nothing with
+// Android's browser offers H.264 High on phones that have nothing to make it with, and starting a clip in it
+// can close the whole page (seen with Android 16's own WebView, 133). So ask the encoder itself first.
+if(window.VideoEncoder)VideoEncoder.isConfigSupported({codec:'avc1.640033',width:1280,height:720,bitrate:8e6,framerate:30})
+ .then(r=>{if(!r.supported)recBad.add(HIGH)},()=>{});
 function recMime(){
  // H.264 in MP4 first: it plays and imports almost everywhere (AAC on Safari, Opus on Chrome).
- const c=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+ const c=[HIGH,'video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
  return c.find(t=>{try{return !recBad.has(t)&&MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
 }
 function startRec(){

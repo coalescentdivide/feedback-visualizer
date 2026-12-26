@@ -429,6 +429,8 @@ check("takes a picture", page.wait("/Picture saved/.test(document.getElementById
 print("formats:", page.run("""(async()=>{const out=[];
     for(const t of ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus']){
         if(!MediaRecorder.isTypeSupported(t)){out.push(t+': not offered');continue}
+        // Starting it anyway can close the page.
+        if(/avc1\\.64/.test(t)&&!(await VideoEncoder.isConfigSupported({codec:'avc1.640033',width:1280,height:720})).supported){out.push(t+': offered, but no encoder');continue}
         const c=document.createElement('canvas');c.width=360;c.height=640;const x=c.getContext('2d');let size=0,err='',n=0;
         const draw=setInterval(()=>{x.fillStyle='hsl('+(n+=9)+' 90% 50%)';x.fillRect(0,0,360,640)},40);
         const r=new MediaRecorder(c.captureStream(30),{mimeType:t});r.ondataavailable=e=>size+=e.data.size;r.onerror=e=>err=' '+(e.error&&e.error.message);
