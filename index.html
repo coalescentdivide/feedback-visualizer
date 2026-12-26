@@ -77,6 +77,10 @@ button.tile.on,.tile[aria-expanded=true]{background:none;color:var(--acc)}
 .chip{position:relative;flex:none;min-height:40px;padding:0 11px;border-radius:12px;background:none;color:rgba(255,255,255,.86);text-shadow:var(--sh);white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
 button.chip.on,.chip[aria-checked=true],.chip[aria-selected=true]{background:none;color:var(--acc);-webkit-text-stroke:.4px currentColor}
 .chip:active{opacity:.6}
+/* A built-in preset that was changed */
+#presets .ed::after,.chip.ed::after{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
+#presets .ed::after{display:inline-block;margin-left:7px;vertical-align:middle}
+#built{margin-top:14px}#built:empty{display:none}
 .chip svg.i{width:18px;height:18px}
 select.chip{appearance:none;field-sizing:content;padding-right:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 7px center/15px;max-width:200px;text-overflow:ellipsis;font-weight:500}
 select.chip option{background:#1b1a1d;color:#fff}
@@ -301,6 +305,8 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
   <section class="pane" id="t_presets" role="tabpanel">
     <h2>Built in</h2>
     <div class="row" id="presets"></div>
+    <div class="row" id="built"></div>
+    <p class="keys">To make a built-in preset your own, load it, change what you like, and tap Update. A dot marks the ones you changed, and Restore brings the original back.</p>
     <h2>My presets</h2>
     <form id="saveForm" class="row"><input type="text" id="pname" placeholder="Name this look" maxlength="40" aria-label="Preset name" autocomplete="off"><button type="submit">Save</button></form>
     <div id="mine"></div>
@@ -308,7 +314,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <p class="keys">Share on a preset sends it as a link: whoever opens it gets that look added to their list. Importing always adds to your list and never replaces a preset you have; a name that's taken gets a number.</p>
     <form id="linkForm" class="row"><input type="text" id="linkIn" placeholder="Paste a shared preset link" aria-label="Shared preset link" autocomplete="off"><button type="submit">Add</button></form>
     <div class="row"><button id="imp">Import file…</button><button id="exp">Back up all to a file</button></div>
-    <p class="keys">Your presets live in this browser on this device, never on the website. Back up all to a file to move every preset at once; saving with a name you already use replaces that preset.</p>
+    <p class="keys">Your presets live in this browser on this device, never on the website. Back up all to a file to move every preset at once, built-in ones you changed included; saving with a name you already use replaces that preset.</p>
     <p class="keys">Keys: 1–9 built-in presets, space randomize, C clear, F full screen, H settings, B full view, P pause, Ctrl+Z undo, Ctrl+Shift+Z redo.</p>
   </section>
   <section class="pane" id="t_input" role="tabpanel" hidden>
@@ -372,7 +378,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 108</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 109</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -495,7 +501,7 @@ const isAng=k=>/^c\dr$/.test(k)||k==='rot';
 const S={steps:2,fit:1,trailMode:0,hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,atk:.03,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
-const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,c2s:.5,c2r:0,c2x:-.5,c2y:0,c3s:.5,c3r:0,c3x:.5,c3y:0,blend:0,layer:1,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0,clr:0,back:0,echo:0,gnum:2,gsize:1.4,trailMode:0,fit:1};
+const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,c2s:.5,c2r:0,c2x:-.5,c2y:0,c3s:.5,c3r:0,c3x:.5,c3y:0,blend:0,layer:1,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0,clr:0,back:0,echo:0,gnum:2,gsize:1.4,gtime:.6,trailMode:0,fit:1};
 // Recursive copies: each copy is the whole previous frame, shrunk, turned and placed,
 // layered over the source so every change travels down the spiral one level per pass.
 const IFS={blend:1,layer:0,cam:1,csize:1,steps:1,decay:.99,con:1,hue:.01};
@@ -699,7 +705,7 @@ $('g_b').innerHTML=byG('b');
 $('g_s').innerHTML=byG('s');
 $('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option><option value="9">Wraparound add (rainbow)</option><option value="10">Liquid (layers push each other)</option><option value="11">Color only (copies tint)</option><option value="12">Exclusion (soft pastels)</option><option value="13">XOR (digital glitch)</option></select><button type="button" class="au" id="l_blend" aria-pressed="false" aria-label="Lock blend against Randomize">Lock</button></label>`+byG('c');
 [1,2,3].forEach(i=>$('g_c'+i).innerHTML=byG('c'+i));
-$('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button data-p="${n}">${n}</button>`).join('');
+$('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button type="button" data-p="${n}">${n}</button>`).join('');
 
 // ---------- tabs ----------
 const TABS=[['presets','Presets'],['input','Input'],['motion','Transform'],['copies','Copies'],['look','Look'],['timing','Timing'],['gallery','Gallery']];
@@ -827,14 +833,62 @@ document.querySelectorAll('.rw').forEach(w=>{
 });
 $('presets').addEventListener('click',e=>{const n=e.target.dataset.p;if(n)applyPreset(n)});
 function applyPreset(n){
- const {au={},...p}=PRESETS[n];
- // A look brings its own motion, or none. What it leaves out rests at the bottom of its range.
- TW=null;Object.assign(S,BASE,p);S.au={};
- for(const k in au){const a=S.au[k]=Object.assign(newAu(k),{on:1},au[k]);a.dec=a.g;if(!(k in p))S[k]=a.lo}
- if(au.ghost)S.gtime=S.au.ghost.g;
+ TW=null;
+ if(EDIT[n]){Object.assign(S,BASE,{fit:0},JSON.parse(JSON.stringify(EDIT[n])));tidy()}
+ else{
+  const {au={},...p}=PRESETS[n];
+  // A look brings its own motion, or none. What it leaves out rests at the bottom of its range.
+  Object.assign(S,BASE,p);S.au={};
+  for(const k in au){const a=S.au[k]=Object.assign(newAu(k),{on:1},au[k]);a.dec=a.g;if(!(k in p))S[k]=a.lo}
+  if(au.ghost)S.gtime=S.au.ghost.g;
+ }
  for(const k in PH)delete PH[k];
- resize();lastLook=n;sync();save();say(n);
+ resize();lastLook=n;BUILT.at[n]=lookStr();sync();save();say(n);
 }
+// ---------- built-in presets of your own making ----------
+// EDIT has the built-in presets that were updated, each a whole look. Without one, the original loads.
+const EKEY='fbviz-builtin';
+let EDIT={};
+try{const o=JSON.parse(localStorage.getItem(EKEY)||'{}');for(const n in o)if(PRESETS[n]&&o[n]&&typeof o[n]==='object'&&'zoom' in o[n])EDIT[n]=o[n]}catch(e){}
+function storeEdit(){try{localStorage.setItem(EKEY,JSON.stringify(EDIT));return true}catch(e){say('This browser would not save presets (storage is blocked or full)');return false}}
+// What makes up the look on screen: what a preset of yours has, but for the locks and the frame's shape,
+// which a built-in preset leaves alone.
+function lookNow(){const o=snap();for(const k of ['input','saved','lock','aspect'])delete o[k];return o}
+const lookStr=()=>{const o=lookNow(),f=o=>Object.keys(o).sort().map(k=>[k,k==='au'?f(o.au):o[k]]);return JSON.stringify(f(o))};
+// at: by name, the look as it was when that built-in preset was loaded, to tell whether it changed since.
+// The one for lastLook is kept for the next visit.
+const BUILT={at:{},new:false,sig:null,kept:''};
+const LKEY='fbviz-last';
+function builtDraw(){
+ const n=PRESETS[lastLook]?lastLook:null;const at=BUILT.at[n]||'';BUILT.new=!!at&&at!==lookStr();
+ const kept=JSON.stringify([lastLook,at]);if(kept!==BUILT.kept){BUILT.kept=kept;try{localStorage.setItem(LKEY,kept)}catch(e){}}
+ const ask=(k,a,t)=>{const on=armed&&armed.n===k&&armed.a===a;return `<button type="button" data-a="${a}"${on?` style="min-width:${armed.w}px"`:''}>${on?'Sure?':t}</button>`};
+ const html=(n?`<button type="button" data-a="up"${BUILT.new?'':' disabled'}>Update ${n}</button>`+(EDIT[n]?ask('b:'+n,'back','Restore '+n):''):'')+(Object.keys(EDIT).length?ask('b:','all','Restore all'):'');
+ const sig=html+Object.keys(EDIT);if(sig===BUILT.sig)return;BUILT.sig=sig;
+ const f=$('built').contains(document.activeElement)?document.activeElement.dataset.a:'';
+ $('built').innerHTML=html;if(f){const b=$('built').querySelector(`[data-a=${f}]:not(:disabled)`);if(b)b.focus({preventScroll:true})}
+ [...$('presets').children].forEach(b=>{const e=!!EDIT[b.dataset.p];b.classList.toggle('ed',e);b.setAttribute('aria-label',b.dataset.p+(e?', changed by you':''))});
+}
+function builtUp(){
+ const n=lastLook;if(!PRESETS[n])return;
+ const was=EDIT[n];EDIT[n]=lookNow();
+ if(!storeEdit()){if(was)EDIT[n]=was;else delete EDIT[n];return}
+ BUILT.at[n]=lookStr();deckSync();say('Updated '+n);
+}
+// The originals come back. If one of them is on screen, it's loaded again.
+function builtBack(names){
+ const was=EDIT;EDIT=Object.fromEntries(Object.entries(EDIT).filter(([n])=>!names.includes(n)));
+ if(!storeEdit()){EDIT=was;return}
+ if(names.includes(lastLook))applyPreset(lastLook);else deckSync();
+ say(names.length>1?'Restored '+names.length+' built-in presets':'Restored '+names[0]);
+}
+$('built').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+ if(a==='up'){armed=null;builtUp()}
+ else if(a==='back'){if(sure('b:'+lastLook,a,b))builtBack([lastLook])}
+ else if(sure('b:',a,b))builtBack(Object.keys(EDIT));
+ renderMine();
+};
 $('mirror').onclick=()=>{S.mirror=S.mirror?0:1;sync();save()};
 $('trailMode').onchange=e=>{
  S.trailMode=+e.target.value;
@@ -874,10 +928,10 @@ function randomize(glide){
  if(!S.lock.ghost&&!ghAudio)S.au.ghost=Object.assign(newAu('ghost'),S.au.ghost,{on:S.ghost>0?1:0,t:'speed',at:'speed',sp:Math.round(r(40,110))},ghFade(S.gtime=r(.35,.9)));
  if(!S.lock.mirror)S.mirror=Math.random()<.25?1:0;
  // The clear center and the background aren't rolled. One that came with a built-in preset goes with it.
- const pr=PRESETS[lastLook];
+ const pr=EDIT[lastLook]||PRESETS[lastLook];
  if(pr)for(const k of ['clr','back']){
-  const a=(pr.au||{})[k],b=S.au[k];
-  if((k in pr||a)&&S[k]===(a?a.lo:pr[k])&&(!a||(b&&b.hi===a.hi))){S[k]=0;delete S.au[k]}
+  const a=(pr.au||{})[k],b=S.au[k],e=EDIT[lastLook];
+  if(e?S[k]===e[k]&&JSON.stringify(b)===JSON.stringify(a):(k in pr||a)&&S[k]===(a?a.lo:pr[k])&&(!a||(b&&b.hi===a.hi))){S[k]=0;delete S.au[k]}
  }
  const n=Object.keys(S.lock).length;
  shiftBands();
@@ -945,7 +999,7 @@ function histNow(){
 }
 function histSoon(){clearTimeout(HIST.wait);HIST.wait=setTimeout(()=>{HIST.held||dragging||TW?histSoon():histStep()},300)}
 function histStep(){
- clearTimeout(HIST.wait);HIST.wait=0;
+ clearTimeout(HIST.wait);HIST.wait=0;builtDraw();
  const was=HIST.now,now=HIST.now=histNow(),d={};if(!was)return;
  for(const k of new Set([...Object.keys(was),...Object.keys(now)]))if(was[k]!==now[k])d[k]=[was[k],now[k]];
  if(!Object.keys(d).some(k=>k!=='lock'&&k!=='@look'))return;
@@ -1119,7 +1173,7 @@ function fromHash(){const m=location.hash.match(/^#p=([A-Za-z0-9_-]+)/);if(m){hi
 fromHash();addEventListener('hashchange',fromHash);
 
 $('exp').onclick=()=>{
- const txt=JSON.stringify({app:'feedback-visualizer',presets:mine},null,1);
+ const txt=JSON.stringify({app:'feedback-visualizer',presets:mine,...(Object.keys(EDIT).length?{builtin:EDIT}:{})},null,1);
  let done=[];
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='kaleidolon-presets.json';document.body.appendChild(a);a.click();a.remove();done.push('downloaded kaleidolon-presets.json')}catch(e){}
  if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>say('Presets '+done.concat('copied to the clipboard').join(' and ')),()=>say(done.length?'Presets '+done[0]:'Export was blocked here'));
@@ -1134,8 +1188,14 @@ $('presetIn').onchange=async e=>{
   const m=txt.match(/#p=([A-Za-z0-9_-]+)/);if(m){importCode(m[1],false);return}
   const o=JSON.parse(txt),src=o&&o.presets&&typeof o.presets==='object'?o.presets:(o&&o.p&&o.n?{[o.n]:o.p}:o);
   let n=0,d=0;for(const k in src){const p=src[k];if(p&&typeof p==='object'&&!Array.isArray(p)&&'zoom' in p){addPreset(k,p).dup?d++:n++}}
-  if(!n&&!d){say('No presets found in that file');return}
-  if(storeMine()){renderMine();say(n?`Added ${n} preset${n>1?'s':''}`+(d?` (${d} you already had)`:''):'You already have all of those')}
+  // A built-in preset that was changed: takes its place here too, unless this one has changes of its own.
+  let b=0;if(src===o.presets&&o.builtin)for(const k in o.builtin){
+   const p=o.builtin[k];if(!p||typeof p!=='object'||!('zoom' in p))continue;
+   if(PRESETS[k]&&!EDIT[k]){EDIT[k]=p;b++}else if(JSON.stringify(EDIT[k])===JSON.stringify(p))d++;else addPreset(k,p).dup?d++:n++;
+  }
+  if(b&&!storeEdit())return;
+  if(!n&&!d&&!b){say('No presets found in that file');return}
+  if(storeMine()){renderMine();say([n&&`Added ${n} preset${n>1?'s':''}`,b&&`Updated ${b} built-in preset${b>1?'s':''}`].filter(Boolean).join(' · ')+(n||b?(d?` (${d} you already had)`:''):'You already have all of those'))}
  }catch(err){say('That file is not a presets file')}
 };
 renderMine();
@@ -2759,6 +2819,7 @@ const ICON={
  treble:'<path d="M3 12c1-7 2-7 3 0s2 7 3 0 2-7 3 0 2 7 3 0 2-7 3 0 2 7 3 0"/>',
  shuffle:'<path d="M3.5 16.5h2.8c5.2 0 6.2-9 11.4-9h2.8M3.5 7.5h2.8c1.9 0 3.2 1.1 4.3 2.7M13.4 13.8c1.1 1.6 2.4 2.7 4.3 2.7h2.8M17.6 4.4l3.1 3.1-3.1 3.1M17.6 13.4l3.1 3.1-3.1 3.1"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
+ update:'<path d="M12 15.5V4.5M7.8 8.7L12 4.5l4.2 4.2"/><path d="M4.5 14.5v5h15v-5"/>',
  lock:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
  open:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 6.9-.8"/>'
 };
@@ -2780,6 +2841,7 @@ const MODES=[
 const NEST={ghost:[['ghost','Strength'],['gnum','Pulses'],['gsize','Pulse size']]};
 const nestOf=k=>Object.keys(NEST).find(n=>NEST[n].some(c=>c[0]===k));
 let deckMode=null,dial=null,lastLook=null;
+try{const [n,at]=JSON.parse(localStorage.getItem(LKEY)||'[]');if(PRESETS[n]||(/^m:/.test(n)&&mine[n.slice(2)])){lastLook=n;BUILT.at[n]=at}}catch(e){}
 // Has a row that says how it moves. For Auto random that's just off and on.
 const hasMot=k=>k==='autot'||!NOAU.includes(k);
 $('modes').innerHTML=MODES.map(([k,n])=>`<button type="button" data-m="${k}" aria-expanded="false" aria-controls="tiles">${n}</button>`).join('');
@@ -2809,9 +2871,9 @@ function tiles(){
  if(!deckMode)return;
  const box=$('tiles');let html;
  if(deckMode==='looks'){
-  const chip=(d,t,on,ic)=>`<button type="button" class="chip${on?' on':''}" ${d}>${ic?icon(ic):''}${t}</button>`;
-  html=chip('data-a="save"','Save',0,'plus')+chip(`data-a="auto" aria-pressed="${!!S.auto}"`,'Auto random',S.auto,'shuffle')+(S.auto?chip('data-k="autot"',`Every ${Math.round(S.autot)} s`,dial&&dial.key==='autot','gtime'):'')
-   +(renderMine.names||[]).map((n,i)=>chip(`data-mine="${i}"`,esc(n),lastLook==='m:'+n)).join('')+Object.keys(PRESETS).map(n=>chip(`data-p="${n}"`,n,lastLook===n)).join('');
+  const chip=(d,t,on,ic,ed)=>`<button type="button" class="chip${on?' on':''}${ed?' ed':''}" ${d}>${ic?icon(ic):''}${t}</button>`;
+  html=chip('data-a="save"','Save',0,'plus')+(BUILT.new?chip('data-a="up"','Update '+lastLook,0,'update'):'')+chip(`data-a="auto" aria-pressed="${!!S.auto}"`,'Auto random',S.auto,'shuffle')+(S.auto?chip('data-k="autot"',`Every ${Math.round(S.autot)} s`,dial&&dial.key==='autot','gtime'):'')
+   +(renderMine.names||[]).map((n,i)=>chip(`data-mine="${i}"`,esc(n),lastLook==='m:'+n)).join('')+Object.keys(PRESETS).map(n=>chip(`data-p="${n}"`,n,lastLook===n,'',!!EDIT[n])).join('');
  }else html=MODES.find(m=>m[0]===deckMode)[2]().map(([t,k,n,ic])=>{
   const mv=t==='r'?moving(k):'',on=t==='b'&&$(k).classList.contains('on');
   return `<button type="button" class="tile${on?' on':''}" data-t="${t}" data-k="${k}" ${t==='b'?`aria-pressed="${on}"`:`aria-expanded="${dialFor(k)}"`}><span class="ic">${icon(ic)}${mv?`<i class="mv ${mv}"></i>`:''}</span><span class="nm">${n}</span></button>`}).join('');
@@ -2859,6 +2921,7 @@ $('tiles').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.a==='save'){openSheet('presets');$('pname').focus();return}
  if(d.a==='auto'){$('autoBtn').click();return}
+ if(d.a==='up'){builtUp();return}
  if(d.p){applyPreset(d.p);return}
  if(d.mine!=null){applySaved(renderMine.names[+d.mine]);return}
  if(d.t==='b'){$(d.k).click();setTimeout(tiles,50);return}
@@ -3100,7 +3163,7 @@ $('shutter').onclick=()=>{if(capMode==='photo'){takePicture();return}ctx();rec?s
 $('snapBtn').onclick=()=>takePicture();$('recTime').onclick=stopRec;
 
 // Called by sync() whenever a setting changes, and a few times a second for what moves by itself.
-deckSync=()=>{tiles();dialSync()};
+deckSync=()=>{builtDraw();tiles();dialSync()};
 deckTick=()=>{
  dialDraw();envDot();meterTick();
  if(deckMode==='mixer'){
@@ -3111,7 +3174,7 @@ deckTick=()=>{
  if(deckMode&&frame.n%15===0)tiles();
 };
 {const m=$('modes');m.scrollLeft=(m.scrollWidth-m.clientWidth)/2}
-HIST.now=histNow();
+HIST.now=histNow();builtDraw();
 
 // Latency estimate. The picture and the sound reach the screen along separate paths; the total
 // is the slower of the two, since that's the delay you notice.
