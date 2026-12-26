@@ -8,8 +8,10 @@ final class SoundLag {
     private static final double ALIKE = .8;
     /** Music repeats, so of two places that fit about equally well the nearest one wins. */
     private static final double BETTER = .01;
-    /** How far behind early may be: 50 ms. */
-    private static final int BEHIND = RATE / 20;
+    /** How far behind early may be: 100 ms. */
+    private static final int BEHIND = RATE / 10;
+    /** The least there must be of late to compare: 80 ms. In less, one bass note looks like any other. */
+    private static final int ENOUGH = RATE * 8 / 100;
 
     static final int NONE = Integer.MIN_VALUE;
 
@@ -32,20 +34,16 @@ final class SoundLag {
      * Less than 0 if early is a little behind and late has something at its end that early hasn't yet.
      */
     static int find(float[] early, float[] late) {
-        int n = late.length, found = NONE;
+        int n = late.length, found = NONE, behind = Math.max(0, Math.min(BEHIND, n - ENOUGH));
         double best = ALIKE - BETTER;
-        for (int lag = 0; lag <= early.length - n; lag++) {
-            double alike = alike(early, early.length - n - lag, late, n);
-            if (alike > best + BETTER) {
-                best = alike;
-                found = lag;
-            }
-        }
-        for (int lag = -1; lag >= -Math.min(BEHIND, n / 2); lag--) {
-            double alike = alike(early, early.length - n - lag, late, n + lag);
-            if (alike > best + BETTER) {
-                best = alike;
-                found = lag;
+        for (int far = 0; far <= Math.max(behind, early.length - n); far++) {
+            for (int lag = far; lag >= -far; lag -= Math.max(1, 2 * far)) {
+                if (lag < -behind) continue;
+                double alike = alike(early, early.length - n - lag, late, Math.min(n, n + lag));
+                if (alike > best + BETTER) {
+                    best = alike;
+                    found = lag;
+                }
             }
         }
         return found;

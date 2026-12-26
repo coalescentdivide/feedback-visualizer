@@ -47,12 +47,23 @@ public class SoundLagTest {
         float[] sound = music(RATE * 4);
         for (int rate : new int[] {48000, 44100}) {
             for (double volume : new double[] {1, .05}) {
-                for (int ms : new int[] {-45, -20, -5, 0, 35, 180, 420, 900}) {
+                for (int ms : new int[] {-80, -45, -20, -5, 0, 35, 180, 420, 900}) {
                     int end = RATE * 3, lag = SoundLag.find(recorded(sound, end),
                             SoundLag.thin(seen(sound, end - ms * RATE / 1000, rate, volume), rate));
                     assertEquals(rate + " Hz, volume " + volume, ms, lag * 1000. / SoundLag.RATE, 6);
                 }
             }
+        }
+    }
+
+    @Test
+    public void takesTheNearestPlaceInMusicThatRepeats() {
+        float[] sound = music(RATE * 4);
+        for (int i = 23040; i < sound.length; i++) sound[i] = sound[i - 23040]; // every 480 ms
+        for (int ms : new int[] {-80, -30, 0, 60, 200}) {
+            int end = RATE * 3, lag = SoundLag.find(recorded(sound, end),
+                    SoundLag.thin(seen(sound, end - ms * RATE / 1000, RATE, .5), RATE));
+            assertEquals(ms, lag * 1000. / SoundLag.RATE, 6);
         }
     }
 

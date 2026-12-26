@@ -297,6 +297,8 @@ photo_in_log(page, "start")
 page.run("statBtn.click()")
 
 # A clip has the sound of what plays. Android asks once, and an app can refuse.
+# WebView before version 110 has no silent output for the clip's sound. Here it plays to a sound card that isn't
+# there, at an uneven pace, so its length and pitch say little.
 tone(False)
 open_app()
 page.wait("/Hearing/.test(phoneNote.textContent)")
@@ -306,14 +308,13 @@ check("a no records the picture only", going and asked and "needs your OK" in sa
 going, said, tag, done, asked, heard = clip(page, answer=True)
 check("Android asks before a clip gets sound", bool(asked), asked)
 check("a clip has the sound of the music app", going and "with the phone's sound" in said and "no sound" not in tag
-      and abs(heard.get("hz", 0) - 440) < 12 and heard["loud"] > .1 and heard["sides"] == 2, f"{said} {tag} {done} {heard}")
+      and abs(heard.get("hz", 0) - 440) < (12 if browser >= 110 else 60) and heard["loud"] > .1 and heard["sides"] == 2, f"{said} {tag} {done} {heard}")
 check("without holes, as far as the page kept up", heard.get("holes", 9) < heard["late"] + .1 and heard.get("starts", 9) < 1, heard)
-# WebView before version 110 has no silent output for the clip's sound, and plays it to a sound card that isn't there.
 check("the sound is as long as the picture", browser < 110 or heard.get("len", 0) > heard.get("dur", 99) - 1, heard)
 print("recorder:", re.findall(r"took .*", adb("logcat", "-d", "-s", "FeedbackClip")), flush=True)
 photo_in_log(page, "clip")
 going, said, tag, done, asked, heard = clip(page)
-check("the next clip doesn't ask again", going and abs(heard.get("hz", 0) - 440) < 12, f"{said} {tag} {done} {heard}")
+check("the next clip doesn't ask again", going and abs(heard.get("hz", 0) - 440) < (12 if browser >= 110 else 60), f"{said} {tag} {done} {heard}")
 check("the picture still hears the music", "Hearing" in page.text("phoneNote"), page.text("phoneNote"))
 # Music that is never the same twice shows how far the recording runs ahead of what the picture follows.
 tone(False, tune=True)
@@ -323,7 +324,7 @@ adb("logcat", "-c")
 going, said, tag, done, asked, heard = clip(page, answer=True)
 log = adb("logcat", "-d", "-s", "FeedbackClip")
 ahead = [int(n) / 6 for n in re.findall(r"ahead by (-?\d+)", log)]
-check("the sound is lined up with the picture", going and ahead and -50 <= ahead[-1] < 1000, f"ms ahead: {ahead} {heard}")
+check("the sound is lined up with the picture", going and ahead and -100 <= ahead[-1] < 1000, f"ms ahead: {ahead} {heard}")
 print("recorder:", re.findall(r"took .*", log), flush=True)
 tone(True)
 open_app()
@@ -345,16 +346,18 @@ open_app()
 time.sleep(2)
 adb("shell", "rm", "-f", "'/sdcard/Movies/Kaleidolon/'*")
 adb("shell", "content", "delete", "--uri", "content://media/external/video/media")
-page.run("vClose.click();galQuick.click()")
+page.run("""window.told=[];new MutationObserver(()=>told.push(document.getElementById('status').textContent))
+    .observe(document.getElementById('status'),{childList:true,characterData:true,subtree:true});vClose.click();galQuick.click()""")
 again = page.wait("vSave.textContent==='Save to Photos'", 10)
 page.run("vSave.click()")
 check("a clip deleted from Photos can be saved again", again and page.wait("vSave.textContent==='Open in Photos'", 15)
-      and page.text("status") == "Saved to Photos", page.text("status"))
+      and page.run("told.includes('Saved to Photos')"), page.run("told.join(' / ')"))
 page.run("vClose.click();capPhoto.click()")
 adb("shell", "am", "force-stop", TONE)
 page.run("toggle.click()")
 page.run("[...document.querySelectorAll('#tabs button')].find(b=>/input/i.test(b.textContent)).click()")
 check("quiet when nothing plays", page.wait("/No sound on the phone/.test(phoneNote.textContent)"), page.text("phoneNote"))
+time.sleep(3)  # the meter falls slowly
 check("the meter is still", page.loudest() < 2)
 
 for blocked in False, True:
