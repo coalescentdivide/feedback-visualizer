@@ -44,6 +44,7 @@ body.clean{--head:env(safe-area-inset-top)}
 #tags{position:fixed;z-index:4;left:0;right:0;top:calc(var(--head) + 14px);padding:0 20px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 #hud:not([hidden])~#tags{top:calc(var(--head) + 112px)}
 body.clean #hud~#tags{top:calc(var(--head) + 14px)}
+body.viewing #hud~#tags{z-index:7;top:calc(env(safe-area-inset-top) + 14px)}
 #tags>*{background:rgba(0,0,0,.5);backdrop-filter:blur(12px);color:#fff;font-size:13px;line-height:1.35;font-weight:500;padding:7px 14px;border-radius:18px;max-width:420px;text-align:center}
 #recTime{background:#d9202f;font-variant-numeric:tabular-nums;min-height:0;pointer-events:auto}
 /* The rows above the shutter's place have no box of their own: the picture darkens behind them and
@@ -378,7 +379,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 111</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 112</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -2669,7 +2670,7 @@ const mmss=s=>`${Math.floor(s/60)}:${pad2(Math.floor(s%60))}`;
 function thumb(){const t=document.createElement('canvas'),k=240/Math.max(cv.width,cv.height);t.width=Math.max(1,Math.round(cv.width*k));t.height=Math.max(1,Math.round(cv.height*k));t.getContext('2d').drawImage(cv,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.7)}
 function download(g){const a=document.createElement('a');a.href=URL.createObjectURL(g.blob);a.download=g.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function addCapture(g){
- GAL.unshift(g);renderGal();
+ g.out=autoDl;GAL.unshift(g);renderGal();
  const kept=await idb('readwrite',st=>st.put(g));
  if(autoDl)try{download(g)}catch(e){}
  return kept;
@@ -2695,10 +2696,12 @@ async function saveOut(list){
   try{await navigator.share({files});say(list.length>1?'Choose Save to keep them in Photos':'Choose Save Image or Save Video to keep it in Photos');return}
   catch(e){if(e.name==='AbortError')return;}
  }
- list.forEach((g,i)=>setTimeout(()=>download(g),i*300));
+ list.forEach((g,i)=>{setTimeout(()=>download(g),i*300);g.out=true;idb('readwrite',st=>st.put(g))});saveLabel();
  say(list.length>1?`Downloading ${list.length} files`:'Downloading '+list[0].name);
 }
 let viewing=null,vURL=null;
+// Where captures download by themselves, the button says that this one already did.
+function saveLabel(){if(viewing)$('vSave').textContent=IOS?'Save to Photos':viewing.out?'Download again':'Download'}
 function openView(id){
  const i=GAL.findIndex(x=>x.id===id),g=GAL[i];if(!g)return;
  if(vURL)URL.revokeObjectURL(vURL);
@@ -2708,9 +2711,9 @@ function openView(id){
  const m=$('vMedia');m.textContent='';
  const el=document.createElement(g.type.startsWith('video')?'video':'img');el.src=vURL;
  if(el.tagName==='VIDEO'){el.controls=true;el.playsInline=true;el.loop=true;el.autoplay=true}else el.alt='Captured picture';
- m.appendChild(el);$('vSave').textContent=IOS?'Save to Photos':'Download';$('viewer').hidden=false;
+ m.appendChild(el);saveLabel();$('viewer').hidden=false;document.body.classList.add('viewing');
 }
-function closeView(){$('viewer').hidden=true;$('vMedia').textContent='';if(vURL)URL.revokeObjectURL(vURL);vURL=null;viewing=null}
+function closeView(){$('viewer').hidden=true;document.body.classList.remove('viewing');$('vMedia').textContent='';if(vURL)URL.revokeObjectURL(vURL);vURL=null;viewing=null}
 // Newest first, like the grid: 1 steps to an older capture, -1 to a newer one.
 function stepView(d){const g=GAL[GAL.indexOf(viewing)+d];if(viewing&&g)openView(g.id)}
 function openGallery(){
