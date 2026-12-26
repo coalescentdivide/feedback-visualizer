@@ -334,7 +334,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <details class="info" id="micNote" hidden><summary>Using a car or Bluetooth?</summary><p class="keys">In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p></details>
     <h2>Bass and treble</h2>
     <div id="g_b"></div>
-    <details class="info"><summary>How these work</summary><p class="keys">Sliders set to follow bass hear only the sound below the bass cutoff, and sliders set to follow treble hear only the sound above the treble cutoff. Watch the bass and treble lights above while music plays. If bass lights up on voices or claps, lower the bass cutoff. If treble lights up on everything, raise the treble cutoff. These stay as you set them when you switch presets.</p></details>
+    <details class="info"><summary>How these work</summary><p class="keys">Sliders set to follow bass hear only the sound below the bass cutoff, and sliders set to follow treble hear only the sound above the treble cutoff. Watch the bass and treble lights above while music plays. If bass lights up on voices or claps, lower the bass cutoff. If treble lights up on everything, raise the treble cutoff. These stay as you set them when you switch presets. They count for every slider, except one with a cutoff of its own: turn on Own cutoff in its Motion settings, and it hears another part of the music than the rest. That one is saved with the preset.</p></details>
     <h2>Picture source</h2>
     <div class="row">
       <button id="camBtn">Camera</button>
@@ -372,7 +372,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <details class="info"><summary>About echo delay</summary><p class="keys">Every copy is a picture of the picture before it. Normally that is the frame just before, so all the copies seem to move at once. With an echo delay each copy shows the picture as it was that long ago: the first copy is one delay behind you, the next one two delays, and so on, so you can watch a movement travel down the spiral. After a change it takes a few delays before the whole picture has caught up. It works best where the copies are clearly apart. Long delays are a little softer, to save memory.</p></details>
     <div class="row" style="margin-top:8px"><button id="hudBtn">On-screen stats</button><button id="lowlat">Direct-to-screen drawing: off</button></div>
     <p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p>
-    <p class="keys">Each slider's Motion button moves it between its own min and max. Auto moves it on its own (Glide drifts to random spots, Speed sweeps steadily). Audio follows the sound: beats, loudness or hard cuts, in the bass, the treble or all of it. It goes all the way from min to max each time, or only as far as the sound is loud. Attack is how long it takes to get from min to max, Sustain how long it stays up there, and Release how long it takes to get back. Randomize only ever sets up Auto motion and leaves sliders on Audio alone. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
+    <p class="keys">Each slider's Motion button moves it between its own min and max. Auto moves it on its own (Glide drifts to random spots, Speed sweeps steadily). Audio follows the sound: beats, loudness or hard cuts, in the bass, the treble or all of it. Own cutoff gives a slider its own idea of where the bass ends or the treble starts, so that one can follow the kick drum and another the bass line. It goes all the way from min to max each time, or only as far as the sound is loud. Attack is how long it takes to get from min to max, Sustain how long it stays up there, and Release how long it takes to get back. Randomize only ever sets up Auto motion and leaves sliders on Audio alone. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
   </section>
   <section class="pane" id="t_gallery" role="tabpanel" hidden>
     <p class="keys" id="galInfo"></p>
@@ -381,7 +381,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 112</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 113</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -511,6 +511,8 @@ const P=[
 ];
 const GROUPS=[['m','Transform'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
+// The Mixer's cutoff for the band that a follows: 1 bass, 2 treble.
+const ownCut=a=>a.f===1?'lowhz':'hihz';
 const NOAU=['res','look','views','autot','fric','lev','lowhz','hihz'];
 const NOLOCK=['res','look','autot','fric','clr','back','lev','lowhz','hihz'];
 // Copy angles wrap all the way round when swept, so they can spin forever.
@@ -533,9 +535,9 @@ try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);
 //
 // Whatever follows the sound moves by one envelope. trig sets it off: 0 loudness, 1 beats, 2 hard
 // cuts, in the band f (all, bass, treble). full is how far it goes: 1 all the way from min to max, 0 only
-// as far as the sound is loud. s is Sensitivity. It takes atk seconds to get from min to max (Attack),
-// stays where it got to for hld seconds (Sustain), which starts over with every new hit, and takes g to
-// get back to min (Release). vel: the envelope sets the slider's speed instead of its place, and flip
+// as far as the sound is loud. hz is a cutoff of its own for the band, when it doesn't go by the Mixer's.
+// s is Sensitivity. It takes atk seconds to get from min to max (Attack), stays where it got to for hld
+// seconds (Sustain), which starts over with every new hit, and takes g to get back to min (Release). vel: the envelope sets the slider's speed instead of its place, and flip
 // turns it around on beats.
 // What each trig starts from: loudness follows the level closely, a hit goes all the way.
 const START=[{full:0,g:.15},{full:1,g:.4},{full:1,g:1.2}];
@@ -559,16 +561,17 @@ const PRESETS={
  // Frames in frames that swing like a snake, each one following the one before it.
  'Hall of mirrors':{...IFS,echo:.25,hue:.015,
   au:{c1s:hear(PULSE,.78,.88,{f:1,g:.9}),c1r:drift(8,-.1,.1),c1x:drift(9,-.12,.12),c1y:drift(7,-.12,.12)}},
+ // The trunk goes with the kick, one branch with voices and snares and the other with the cymbals.
  'Tree of life':{...IFS,views:3,mirror:1,c1x:0,c1y:.42,c2x:-.5,c2y:-.4,c3x:.5,c3y:-.4,echo:.12,hue:.05,
-  au:{c1s:hear(PULSE,.58,.7,{f:1,g:.6}),c1r:drift(6,-.3,.3),c2s:hear(FOLLOW,.42,.56,{f:2}),c3s:hear(FOLLOW,.42,.56,{f:2}),c2r:drift(7,-1.1,-.4),c3r:drift(7,.4,1.1)}},
+  au:{c1s:hear(PULSE,.58,.7,{f:1,hz:80,g:.6}),c1r:drift(6,-.3,.3),c2s:hear(FOLLOW,.42,.56,{f:2,hz:2000}),c3s:hear(FOLLOW,.42,.56,{f:2,hz:8000}),c2r:drift(7,-1.1,-.4),c3r:drift(7,.4,1.1)}},
  'Flower of life':{...IFS,kal:12,views:3,c1y:0,c2y:0,c3x:0,c3y:0,echo:.08,hue:.09,con:1.2,fade:.03,
-  au:{c1x:hear(PULSE,.55,.7,{f:1,g:.8}),c1s:hear(FOLLOW,.28,.4,{f:2,g:.3}),c1r:turning(2),c2x:drift(5,.24,.36),c2s:drift(5,.14,.24),c2r:turning(2,2),c3s:hear(PULSE,.22,.36,{f:1,g:.8}),c3r:turning(2)}},
+  au:{c1x:hear(PULSE,.55,.7,{f:1,hz:70,g:.8}),c1s:hear(FOLLOW,.28,.4,{f:2,hz:7000,g:.3}),c1r:turning(2),c2x:drift(5,.24,.36),c2s:drift(5,.14,.24),c2r:turning(2,2),c3s:hear(PULSE,.22,.36,{f:1,hz:220,g:.8}),c3r:turning(2)}},
  // Two stars that turn against each other, one of them faster the louder it gets.
  'Merkaba':{...IFS,blend:9,kal:6,views:2,c2x:0,c2y:0,cam:.65,decay:.92,con:1.25,hue:.05,
-  au:{c1r:turning(1.5),c1s:hear(PULSE,.72,.88,{f:1,g:.6}),c2r:hear(SPEED,-3.1416,3.1416,{y:2,sp:6,g:1.5}),c2s:hear(PULSE,.5,.68,{f:2,g:.4})}},
+  au:{c1r:turning(1.5),c1s:hear(PULSE,.72,.88,{f:1,hz:70,g:.6}),c2r:hear(SPEED,-3.1416,3.1416,{y:2,sp:6,g:1.5}),c2s:hear(PULSE,.5,.68,{f:2,hz:2500,g:.4})}},
  // It leans over while the beats keep coming, and straightens up when they stop.
  'Stargate':{blend:5,kal:10,cam:1,layer:0,back:.6,decay:.985,con:1.2,chroma:.02,trail:.5,
-  au:{zoom:hear(PULSE,1.05,1.14,{f:1,g:.8}),rot:hear(PULSE,.01,.12,{atk:2.5,hld:.7,g:3}),csize:hear(FOLLOW,.3,.55,{f:2,g:.3}),hue:drift(4,.1,.28)}},
+  au:{zoom:hear(PULSE,1.05,1.14,{f:1,hz:80,g:.8}),rot:hear(PULSE,.01,.12,{atk:2.5,hld:.7,g:3}),csize:hear(FOLLOW,.3,.55,{f:2,hz:3000,g:.3}),hue:drift(4,.1,.28)}},
  'Stained glass':{...IFS,blend:11,kal:8,views:2,c1s:.8,c2s:.45,c2x:.5,c2y:.1,echo:.1,con:1.3,
   au:{rot:turning(.8),hue:hear(FOLLOW,.18,.3,{f:2,g:.8}),zoom:hear(PULSE,.92,1.1,{f:1,g:.9})}},
  'Prism':{blend:9,mirror:1,csize:1,cam:.8,decay:.97,con:1.05,
@@ -579,9 +582,16 @@ const PRESETS={
  'Cipher':{...IFS,blend:13,views:2,c1x:-.65,c1y:.2,c2x:.7,c2y:-.25,decay:.98,hue:.03,
   au:{c1r:hear(CUTS,.2,1.4,{g:2}),c1s:hear(PULSE,.6,.75,{f:1,g:.5}),c2r:turning(1,2),c2s:hear(FOLLOW,.45,.65,{f:2})}},
  'Heartbeat':{...IFS,blend:8,c1s:.86,echo:.2,con:1.15,hue:.12,ghost:.65,gsize:1.8,
-  au:{ghost:{t:'audio',f:1,trig:1,g:.9},clr:hear(PULSE,.15,.35,{f:1,g:.8}),c1r:drift(4,-.12,.12)}},
+  au:{ghost:{t:'audio',f:1,hz:60,trig:1,g:.9},clr:hear(FOLLOW,.15,.35,{f:1,hz:200,g:.8}),c1r:drift(4,-.12,.12)}},
  'Aurora':{blend:2,mirror:1,csize:1,cam:.3,layer:0,decay:.9,con:1.6,blur:.6,chroma:.02,trail:.8,
-  au:{zoom:hear(PULSE,.93,1.04,{f:1,g:1}),hue:hear(FOLLOW,.2,.3,{f:2,g:.5}),rot:drift(6,-.1,.1),sy:drift(5,-.09,.09)}}
+  au:{zoom:hear(PULSE,.93,1.04,{f:1,g:1}),hue:hear(FOLLOW,.2,.3,{f:2,hz:2500,g:.5}),rot:drift(6,-.1,.1),sy:drift(5,-.09,.09)}},
+ // Rings like sand on a ringing plate. Four parts of the music each move something else: the kick the
+ // rings, the bass line and the middle the smaller plates around them, and the cymbals the color.
+ 'Cymatics':{...IFS,views:2,blend:5,kal:10,c1x:0,c1y:0,c2y:0,decay:.98,con:1.3,
+  au:{c1s:hear(PULSE,.78,.92,{f:1,hz:60,g:.7}),c1r:turning(1),c2x:hear(FOLLOW,.4,.62,{f:1,hz:300,g:.6}),c2s:hear(FOLLOW,.2,.42,{f:2,hz:1500,g:.4}),hue:hear(PULSE,.02,.14,{f:2,hz:8000,g:.3})}},
+ // A sun that swells with the kick, an inner ring of planets for the bass line and an outer one for the treble.
+ 'Music of the spheres':{...IFS,views:3,blend:13,kal:6,c1x:0,c1y:0,c2y:0,c3y:0,csize:.8,decay:.985,con:1.2,hue:.11,echo:.1,fade:.12,fcirc:0,
+  au:{c1s:hear(PULSE,.55,.8,{f:1,hz:60,g:.8}),c2s:hear(FOLLOW,.3,.6,{f:1,hz:300,g:.4}),c2x:drift(4,.4,.6),c2r:turning(4,2),c3s:hear(FOLLOW,.18,.45,{f:2,hz:2000,g:.35}),c3x:drift(4,.75,.95),c3r:turning(4)}}
 };
 // Settings saved by an older version: fill in what was added since, drop what no longer exists.
 // Before Version 87 a slider had a style, m, instead of the envelope: glide, pulse, beat bounce, wrap or
@@ -641,6 +651,7 @@ function tidy(o=S){
   if(a.hld==null)toHold(a);
   if(a.m!=null)toFull(a);
   for(const j of ['m','pk','dec','sus','stk','hits'])delete a[j];
+  if('hz' in a){const r=a.f>0&&RANGE[ownCut(a)];if(!r||!(a.hz>=r[0]&&a.hz<=r[1]))delete a.hz}
   if(k==='ghost'&&!a.env)Object.assign(a,ghFade(o.gtime));
  }
 }
@@ -659,8 +670,8 @@ const show=(k,v)=>{
  return fmt(v,RANGE[k][2]);
 };
 // Motion menu settings. Audio-only: s, g. Auto motion only: sp. Every mode: lo, hi.
-const AUX={s:'Sensitivity',atk:'Attack',hld:'Sustain',g:'Release',sp:'Speed',lo:'Min',hi:'Max'};
-const AUXR={s:[0,4,.01],atk:[0,1,.002],hld:[0,1,.002],g:[0,1,.002],sp:[0,1,.002]};
+const AUX={hz:'Cutoff',s:'Sensitivity',atk:'Attack',hld:'Sustain',g:'Release',sp:'Speed',lo:'Min',hi:'Max'};
+const AUXR={hz:[40,12000,5],s:[0,4,.01],atk:[0,1,.002],hld:[0,1,.002],g:[0,1,.002],sp:[0,1,.002]};
 // Times and speeds run from tiny to huge, so their sliders are curved: [value at the far end, power].
 const CURVE={atk:[15,3],hld:[15,3],g:[15,3],sp:[240,2]};
 // The top of Speed, in turns or sweeps a minute. A rotation adds up from copy to copy and from pass to
@@ -671,7 +682,7 @@ const spOf=(k,a)=>Math.min(a.sp||12,spTop(k,a));
 const auxPos=(j,v,top)=>CURVE[j]?Math.pow(v/(top||CURVE[j][0]),1/CURVE[j][1]):v;
 const auxVal=(j,x,top)=>{if(!CURVE[j])return x;const v=(top||CURVE[j][0])*Math.pow(x,CURVE[j][1]),r=n=>Math.round(v*n)/n;return j==='sp'?Math.max(top<CURVE.sp[0]?.1:.5,r(v<10?10:1)):r(v<.1?1000:v<1?100:20)};
 const auxFmt=(j,v,k)=>{
- v=+v;if(j==='sp')return v.toFixed(v<10?1:0)+' / min';
+ v=+v;if(j==='hz')return Math.round(v)+' Hz';if(j==='sp')return v.toFixed(v<10?1:0)+' / min';
  return CURVE[j]?v<1?Math.round(v*1000)+' ms':v.toFixed(v<10?2:1)+' s':AUXR[j]?v.toFixed(2):show(k,v);
 };
 // Two kinds of motion: Auto (moves on its own: Glide or Speed) and Audio (follows the sound).
@@ -688,7 +699,7 @@ const TRHINT=[
 const envHint=(a,spin)=>`${TRHINT[a.trig][a.full]} Attack is how long it takes to get from min to max, Sustain how long it stays up there, and Release how long it takes to get back to min. ${a.trig?'A new hit':a.full?'Loud sound':'Sound as loud as that'} during Sustain keeps it up.`
  +(a.vel?` All of that sets how fast it ${spin?'turns':'moves'}, not where it is: Speed is its pace at the very top.`+(a.flip?` Every beat ${spin?'flips which way it turns':'turns it around'}.`:''):'');
 // On and off, for a slider that follows the sound: [id, name, setting].
-const TOG=[['fl','Flip on beats','flip'],['iv','Invert','inv']];
+const TOG=[['fl','Flip on beats','flip'],['iv','Invert','inv'],['oc','Own cutoff','hz']];
 const slHTML=([k,l,mn,mx,st])=>{
  const au=!NOAU.includes(k);
  return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Motion for ${l}">Motion</button><button class="au exp" id="e_${k}" aria-expanded="false" aria-controls="x_${k}" aria-label="${l} motion settings" hidden><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`:''}</div>
@@ -768,10 +779,11 @@ function sync(){
    $('f_'+k).value=String(a.f||0);$('hw_'+k).value=String(a.full|0);$('tr_'+k).value=String(a.trig);$('vl_'+k).value=String(a.vel|0);$('y_'+k).value=String(a.y??wrapDef(k));
    $('hw_'+k).hidden=$('vl_'+k).hidden=gh;
    b.textContent=on?(au?'Audio':'Auto'):'Motion';
-   const tog={fl:env&&vel,iv:env&&!spin};
+   const tog={fl:env&&vel,iv:env&&!spin,oc:au&&a.f>0};
    TOG.forEach(([j,,p])=>{const x=$(j+'_'+k);x.hidden=!tog[j];x.classList.toggle('on',!!a[p]);x.setAttribute('aria-pressed',!!a[p])});
    $('ivt_'+k).textContent=!tog.iv?'':a.inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.';
-   const has={s:au,atk:shape,hld:shape,g:shape,sp:!au||vel,lo:!gh&&!spin,hi:!gh&&!spin};
+   const has={hz:au&&a.f>0&&a.hz>0,s:au,atk:shape,hld:shape,g:shape,sp:!au||vel,lo:!gh&&!spin,hi:!gh&&!spin};
+   if(has.hz){const q=$('q_hz_'+k);[q.min,q.max,q.step]=RANGE[ownCut(a)]}
    Object.keys(AUX).forEach(j=>{$(`z_${j}_${k}`).hidden=!has[j];const top=j==='sp'&&spTop(k,a),v=top?spOf(k,a):a[j];$(`q_${j}_${k}`).value=auxPos(j,v,top);$(`w_${j}_${k}`).textContent=auxFmt(j,v,k)});
    $(`z_sp_${k}`).querySelector('span').textContent=gh?'Speed (pulses per minute)':spin?'Speed (turns per minute)':t==='speed'?'Speed (sweeps per minute)':'Speed (moves per minute)';
    // The ghost pulse is its own movement, so its menu only asks what sets it off and how it comes and goes.
@@ -798,7 +810,7 @@ P.forEach(([k,,mn,mx,st])=>{
  const lb=$('l_'+k);if(lb)lb.onclick=()=>{S.lock[k]=S.lock[k]?0:1;if(!S.lock[k])delete S.lock[k];sync();save()};
  const b=$('a_'+k);if(!b)return;
  $('e_'+k).onclick=()=>{OPEN[k]=!OPEN[k];sync()};
- TOG.forEach(([j,,p])=>$(j+'_'+k).onclick=()=>{const a=S.au[k];if(!a)return;a[p]=a[p]?0:1;sync();save()});
+ TOG.forEach(([j,,p])=>$(j+'_'+k).onclick=()=>{const a=S.au[k];if(!a)return;if(p!=='hz')a[p]=a[p]?0:1;else if(a.hz)delete a.hz;else a.hz=S[ownCut(a)];sync();save()});
  b.onclick=()=>{
   let a=S.au[k]||(S.au[k]=newAu(k));
   a.on=a.on?0:1;
@@ -807,7 +819,7 @@ P.forEach(([k,,mn,mx,st])=>{
   else{const el=$('r_'+k);el.value=S[k];$('v_'+k).textContent=show(k,S[k])}
   sync();save();
  };
- $('f_'+k).onchange=e=>{S.au[k].f=+e.target.value;if(PH[k])PH[k].cut=null;GH0.cut=null;sync();save()};
+ $('f_'+k).onchange=e=>{const a=S.au[k];a.f=+e.target.value;if(a.hz){if(a.f)a.hz=S[ownCut(a)];else delete a.hz}if(PH[k])PH[k].cut=null;GH0.cut=null;sync();save()};
  $('tr_'+k).onchange=e=>{
   // How far it goes changes along, and Release if it's still the one it started with.
   const a=S.au[k],was=START[a.trig];a.trig=+e.target.value;
@@ -1157,7 +1169,7 @@ c3s .1 1.2 .0025 .5|c3r -3.15 3.15 .0025 0|c3x -1.5 1.5 .0025 .5|c3y -1 1 .0025 
 hue 0 .3 .0005 .02|decay .8 1 .0005 .99|con .8 1.7 .005 1|chroma 0 .03 .00025 0|blur 0 2 .025 0
 kal 0 12 1 0|fade 0 .5 .0025 0|fcirc 0 1 .005 1|trail 0 .97 .005 0|ghost 0 1 .005 0|gnum 1 6 1 2|gsize 1.05 3 .005 1.4
 layer 0 1 .005 1|clr 0 1 .005 0|back 0 1 .005 0|cam 0 1 .005 .85|csize .15 3 .005 .5|ckey 0 .8 .005 0|echo 0 2 .005 0`.split(/[|\n]/).map(t=>t.split(' ').map((v,i)=>i?+v:v));
-const LFRAME=['auto','fill','source','1:1','4:3','3:4','3:2','2:3','16:9','9:16'],LWAY=['glide','speed','audio'],LPIC=['none','camera','video'],LSND=['demo','mic','file','video','phone'];
+const LFRAME=['auto','fill','source','1:1','4:3','3:4','3:2','2:3','16:9','9:16'],LWAY=['glide','speed','audio'],LPIC=['none','camera','video'],LSND=['demo','mic','file','video','phone'],LHZ={1:[40,400,5],2:[1000,12000,100]};
 function walk(io,p,write){
  const bit=v=>io(v?1:0,1),one=(list,v,w)=>{const i=list.indexOf(v);if(write&&i<0)throw 0;return list[io(i,w)]};
  // v in steps of u between lo and hi, after a bit that says if it's d, the usual value, when there is one.
@@ -1199,6 +1211,9 @@ function walk(io,p,write){
  p.gtime=show()?Math.min(3,Math.max(.1,p.au.ghost.atk+p.au.ghost.hld+p.au.ghost.g)):.6;
  const i=p.input;delete p.input;if(bit(i))p.input={pic:one(LPIC,i&&i.pic,2),facing:bit(i&&i.facing==='user')?'user':'environment',sound:one(LSND,i&&i.sound,3)};
  const lock=p.lock||{};p.lock={};if(bit(Object.keys(lock).length))for(const k of [...LINKED.map(l=>l[0]),'blend','mirror'])if(bit(lock[k]))p.lock[k]=1;
+ // Version 113: cutoffs of their own. A look without any stops here, so its link is what it was before.
+ const heard=LINKED.map(l=>l[0]).filter(k=>p.au[k]&&p.au[k].t==='audio'&&LHZ[p.au[k].f]),own=k=>au[k]&&au[k].hz;
+ if((!write||heard.some(own))&&bit(1))for(const k of heard)if(bit(own(k)))p.au[k].hz=num(own(k),...LHZ[p.au[k].f]);
  return p;
 }
 const L64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -1723,9 +1738,12 @@ function biq(hz,sr,hp){
 }
 // Two passes of the same biquad = 24 dB per octave. out may be a shorter array: it gets the tail.
 function filt2(x,c,out){
- const [b0,b1,b2,a1,a2]=c,L=x.length,o0=L-out.length;let src=x,y=out.length===L?out:new Float32Array(L);
- for(let pass=0;pass<2;pass++){let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<L;i++){const v=src[i],o=b0*v+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=v;y2=y1;y1=o;y[i]=o}if(!pass){src=y;y=new Float32Array(L)}}
- if(y!==out)out.set(y.subarray(o0));return out;
+ const [b0,b1,b2,a1,a2]=c,L=x.length,o0=L-out.length;let x1=0,x2=0,y1=0,y2=0,z1=0,z2=0;
+ for(let i=0;i<L;i++){
+  const v=x[i],y=b0*v+b1*x1+b2*x2-a1*y1-a2*y2,z=b0*y+b1*y1+b2*y2-a1*z1-a2*z2;
+  x2=x1;x1=v;y2=y1;y1=y;z2=z1;z1=z;if(i>=o0)out[i-o0]=z;
+ }
+ return out;
 }
 function lowpass(x,sr){return filt2(x,biq(S.lowhz||110,sr,0),new Float32Array(x.length))}
 function lowTap(c,node){
@@ -1785,7 +1803,7 @@ function beatHit(st,d,s){
 const CUTD=[[8,.2,1.5,5],[14,.11,3,8],[22,.07,6,10]];
 const newCut=(rel,k)=>({rel,k,env:0,ring:new Float32Array(32).fill(-99),b:0,bt:0,t:0,live:0,q:0,now:0,id:0,up:-9,fresh:-9,back:null,g:CUTD.map(()=>({on:0,t:0,q:0,ref:0,hard:0,rep:-99,h:[]}))});
 // Same order as BAND: loudness, bass, treble. Bass comes and goes more, so it must be clearer.
-const CUT=[newCut(.035,1),newCut(.06,.65),newCut(.035,.65)];
+const CUT=[newCut(.035,1),newCut(.06,.65),newCut(.035,.65)],CUTK=[1,1.67,4];
 function cutStep(c,e,dt){
  c.t+=dt;c.env=Math.max(e,c.env*Math.exp(-dt/c.rel));let q=0;
  const L=20*Math.log10(c.env+1e-5),r=c.ring;
@@ -1824,6 +1842,31 @@ function cutHit(st,c,sens){
  if(c.now===st.cut||c.q<Math.pow(Math.max(.05,sens),-1.3))return false;
  st.cut=c.now;return true;
 }
+// ---- a cutoff of its own ----
+// A slider that follows the bass or the treble goes by the Mixer's cutoff, or by its own, a.hz. Then it gets
+// a band to itself, worked out just like the Mixer's two, so several can hear different parts of the music
+// at once. It starts from what the Mixer's band knows, so nothing jumps.
+const OWN=new WeakMap(),ownLo=new Float32Array(LN),ownHi=new Float32Array(N);
+const owners=()=>Object.values(S.au).filter(a=>a.on&&a.t==='audio'&&a.f&&a.hz);
+const twin=c=>({...c,ring:c.ring.slice(),back:c.back&&{...c.back},g:c.g.map(x=>({...x,h:[...x.h]}))});
+// What a slider listens to: the level lv, the beats d and the cuts c of its part of the sound.
+const bandOf=a=>{const f=a.f|0;return f&&a.hz&&OWN.get(a)||{lv:[level,bass,treb][f],d:BAND[f],c:CUT[f]}};
+function ownStep(sr,amp,dt,k,now){
+ const done={};let long=null;
+ for(const a of owners()){
+  const f=a.f,id=f+' '+a.hz;let b=OWN.get(a);
+  if(!b||b.f!==f){const m=bandOf({f});OWN.set(a,b={f,hit:0,lv:m.lv,d:{...m.d},c:twin(m.c)})}
+  if(done[id]==null){
+   // The low side takes a while to settle, so it needs a longer stretch of sound.
+   const out=f===1?ownLo:ownHi;filt2(f===1?long||(long=ownWave(sr)):raw,biq(a.hz,sr,f===2),out);
+   let e=0;for(const v of out)e+=v*v;done[id]=Math.sqrt(e/out.length)*amp;
+  }
+  const r=done[id],v=Math.min(1,r*b.d.k);
+  cutStep(b.c,r*CUTK[f],dt);b.lv=v>b.lv?v:b.lv*k+v*(1-k);
+  beat(b.d,r*b.d.k,k,dt,now,BT.L);if(b.d.hit)b.hit=now;
+ }
+}
+function ownWave(sr){if(mode==='phone')return pbuf;return specWave()?SP.x.subarray(sr>50000?0:4096):raw}
 // The microphone and the phone's own audio (in the app) come in at very different levels, and how loud
 // the music is playing changes them again. So each is brought to the level a finished song has as a file.
 // What counts is its usual loudness, the loud moments of the last 12 seconds, so the quiet and the loud
@@ -1853,8 +1896,9 @@ function evenOut(g,r,dt){
 }
 // The beats and cuts compare the sound with what it was before, so that has to move along.
 function regain(g,q,db){
- g.gain*=q;for(const d of BAND){d.s*=q;d.avg*=q;d.top=(d.top||0)*q}
- for(const c of CUT){c.env*=q;c.ring.forEach((v,i)=>c.ring[i]=v+db);c.g.forEach(x=>x.ref+=db);if(c.back)c.back.ref+=db}
+ const own=owners().map(a=>OWN.get(a)).filter(Boolean);
+ g.gain*=q;for(const d of [...BAND,...own.map(b=>b.d)]){d.s*=q;d.avg*=q;d.top=(d.top||0)*q}
+ for(const c of [...CUT,...own.map(b=>b.c)]){c.env*=q;c.ring.forEach((v,i)=>c.ring[i]=v+db);c.g.forEach(x=>x.ref+=db);if(c.back)c.back.ref+=db}
 }
 function ctx(){
  // Latency hack 2: ask for the smallest output buffer the hardware allows.
@@ -2064,7 +2108,7 @@ function specDraw(){
  const pad=10,W2=w-2*pad,n=Math.floor(W2/7),bw=W2/n,H2=h-22,y0=6+H2,on=specBars(n,Math.min(.1,(now-SP.at)/1000));SP.at=now;
  const note=box.lastElementChild,why=mode==='demo'?'Pick a sound input in the Mixer to see it here':mode==='phone'&&phoneSt!==2?PHONE_NOTE[phoneSt]||'':'';
  note.hidden=!why;if(note.textContent!==why)note.textContent=why;
- const lowEnd=dial&&dial.key==='lowhz',cut=lowEnd?S.lowhz:S.hihz,X=f=>pad+W2*Math.log(f/SP.lo)/Math.log(SP.hi/SP.lo),xc=X(cut),hit=now-((lowEnd?readWave.fB:readWave.fT)||-999)<120;
+ const a=dial&&dial.part==='hz'&&S.au[dial.key],own=a&&OWN.get(a),lowEnd=a?a.f===1:dial&&dial.key==='lowhz',cut=a&&a.hz||(lowEnd?S.lowhz:S.hihz),X=f=>pad+W2*Math.log(f/SP.lo)/Math.log(SP.hi/SP.lo),xc=X(cut),hit=now-((own?own.hit:lowEnd?readWave.fB:readWave.fT)||-999)<120;
  g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
  // The side that counts, brighter for a moment on each of its beats.
  g.fillStyle=`rgba(255,208,70,${hit?.3:.12})`;if(lowEnd)g.fillRect(pad,6,xc-pad,H2);else g.fillRect(xc,6,w-pad-xc,H2);
@@ -2077,7 +2121,7 @@ function specDraw(){
  }
  g.fillStyle='rgba(255,255,255,.35)';g.fillRect(pad,y0,W2,1);
  // The level of that side, as the sliders that follow it get it.
- const lv=lowEnd?bass:treb;if(lv>.005){g.fillStyle='#fff';g.fillRect(lowEnd?pad:xc,y0-lv*(H2-2)-2,lowEnd?xc-pad:w-pad-xc,2)}
+ const lv=own?own.lv:lowEnd?bass:treb;if(lv>.005){g.fillStyle='#fff';g.fillRect(lowEnd?pad:xc,y0-lv*(H2-2)-2,lowEnd?xc-pad:w-pad-xc,2)}
  g.fillStyle='#ffd046';g.fillRect(xc-1,3,2,H2+6);
  g.font='500 10px Roboto,system-ui,sans-serif';g.textAlign='center';g.fillStyle='rgba(255,255,255,.8)';
  for(const [f,t] of [[50,'50'],[100,'100'],[500,'500'],[1000,'1k'],[5000,'5k'],[10000,'10k']])g.fillText(t+(f===50?' Hz':''),X(f),h-4);
@@ -2130,7 +2174,7 @@ function readWave(now){
  const amp=S.lev*(LIVE[mode]?evenOut(LIVE[mode],Math.sqrt(s/N),wdt):1);
  const rs=Math.sqrt(s/N)*amp,rb=Math.sqrt(b/LN)*amp,rh=Math.sqrt(h/N)*amp;
  const rms=Math.min(1,rs*3),bb=Math.min(1,rb*5),tb=Math.min(1,rh*TK);
- cutStep(CUT[0],rs,wdt);cutStep(CUT[1],rb*1.67,wdt);cutStep(CUT[2],rh*4,wdt);
+ [rs,rb,rh].forEach((r,f)=>cutStep(CUT[f],r*CUTK[f],wdt));
  if(cutHit(readWave,CUT[0],1))readWave.fC=wn;
  // Instant attack, slower release: reacting never waits, only the fall-off is smoothed.
  // Release is timed in seconds, not frames, so a slow phone fades just as fast as a quick one.
@@ -2141,7 +2185,7 @@ function readWave(now){
  // Onsets: how far the sound jumps above its recent average. These are the beat kicks.
  lvAvg+=(level-lvAvg)*.06;bsAvg+=(bass-bsAvg)*.06;
  onL=Math.max(0,level-lvAvg-.03);onB=Math.max(0,bass-bsAvg-.03);
- beat(BT.L,rs*3,kl,wdt,now);beat(BT.B,rb*5,kb,wdt,now,BT.L);beat(BT.T,rh*TK,kb,wdt,now,BT.L);
+ beat(BT.L,rs*3,kl,wdt,now);beat(BT.B,rb*5,kb,wdt,now,BT.L);beat(BT.T,rh*TK,kb,wdt,now,BT.L);ownStep(sr,amp,wdt,kb,now);
  if(BT.L.hit||BT.B.hit||BT.T.hit)readWave.flash=now;if(BT.B.hit)readWave.fB=now;if(BT.T.hit)readWave.fT=now;
 }
 
@@ -2328,16 +2372,15 @@ const PH={};
 // For the picture: st.up is 1 on the way up to st.pk, 2 while it stays there, st.held seconds so far,
 // and 0 on the way down.
 function envStep(st,a,dt){
- const T=st.T=(st.T||0)+dt,q=st.q||(st.q=[]),f=a.f|0,d=BAND[f];let n=st.n||0;
+ const T=st.T=(st.T||0)+dt,q=st.q||(st.q=[]),{lv,d,c}=bandOf(a);let n=st.n||0;
  const ask=(h,at)=>{while(q.length&&q[q.length-1].h<=h)q.pop();if(h>0)q.push({h,at})};
  // A hit is loudest a moment after it starts, so its height st.h can still grow.
  const hit=h=>{if(h>st.h)ask(st.h=h)};
  if(a.trig===0){
-  const l=[level,bass,treb][f];
-  if(a.full){st.loud=a.s>0&&l>=Math.pow(.5,a.s)*(st.loud?.9:1);if(st.loud)ask(1)}
-  else ask(Math.min(1,l*a.s),T);
+  if(a.full){st.loud=a.s>0&&lv>=Math.pow(.5,a.s)*(st.loud?.9:1);if(st.loud)ask(1)}
+  else ask(Math.min(1,lv*a.s),T);
  }else if(a.trig===2){
-  const c=CUT[f];if(cutHit(st,c,a.s))st.h=0;
+  if(cutHit(st,c,a.s))st.h=0;
   if(c.now===st.cut)hit(a.full?1:Math.min(1,c.q*a.s/3));
  }else{
   // By level, Sensitivity sets how far each beat goes, so low doesn't also mean fewer.
@@ -2400,7 +2443,7 @@ function effective(dt){
    if(a.vel){
     // The envelope is how fast it goes: Speed at the top, standing still at 0.
     if(!st.dir)st.dir=a.y===2&&isAng(k)?-1:1;
-    if(a.flip&&beatHit(st.turn||(st.turn={}),BAND[a.f|0],a.s))st.dir=-st.dir;
+    if(a.flip&&beatHit(st.turn||(st.turn={}),bandOf(a).d,a.s))st.dir=-st.dir;
     const d=paceOf(k,a,spOf(k,a)*st.n)/60*dt*st.dir;
     if(a.y&&isAng(k)){if(st.ang==null)st.ang=+S[k];st.ang+=d*6.2831853;st.ang=Math.atan2(Math.sin(st.ang),Math.cos(st.ang));st.spin=1}
     else{st.x+=d;if(st.x>=1){st.x=2-st.x;st.dir=-1}if(st.x<=0){st.x=-st.x;st.dir=1}st.x=Math.min(1,Math.max(0,st.x))}
@@ -2499,9 +2542,9 @@ function stepGhost(dt,E){
  const a=S.au.ghost,T=a.atk+a.hld+Math.max(.05,a.g),num=Math.max(1,Math.round(E.gnum)),gap=Math.max(.05,T/(num+1));
  // There is room for so many at once. With a long Sustain the oldest one leaves early, in a quick fade.
  GH.forEach((g,i)=>{g.t+=dt;if(GH.length-i>=GHMAX)g.k-=dt/.15});GH=GH.filter(g=>g.t<T&&g.k>0);
- let go;const cut=a.trig===2,b=a.t==='audio'&&!cut?BAND[a.f|0]:null;
+ let go;const cut=a.trig===2,b=a.t==='audio'&&!cut?bandOf(a).d:null;
  if(a.t!=='audio'){const every=60/Math.max(.5,a.sp);ghWait=Math.min(ghWait,every)-dt;go=ghWait<=0;if(go)ghWait+=every}
- else{ghWait=0;go=cut?cutHit(GH0,CUT[a.f|0],a.s):beatHit(GH0,b,a.s)}
+ else{ghWait=0;go=cut?cutHit(GH0,bandOf(a).c,a.s):beatHit(GH0,b,a.s)}
  if(go){ghSet={loud:b?0:1};ghQ={i:0,w:0}}else if(ghQ)ghQ.w-=dt;
  // A beat is loudest a moment after it starts, so its pulses keep firming up for the first 80 ms.
  if(b&&b.now-GH0.beat<80)ghSet.loud=Math.max(ghSet.loud,beatLoud(b,a.s));
@@ -3103,7 +3146,8 @@ const centre=(box,el)=>{if(el)box.scrollTo({left:el.offsetLeft-box.offsetLeft-(b
 function deckUp(){
  const tune=!!dial&&dial.kind==='r'&&hasMot(dial.key),snd=deckMode==='mixer',rows=tune||snd;
  roll('shoot',!deckMode&&!dial);roll('strip',!!deckMode&&!dial);roll('dial',!!dial);
- roll('tune',tune);roll('over',snd);$('spec').hidden=!(dial&&(dial.key==='lowhz'||dial.key==='hihz'));$('ctl').classList.toggle('open',rows);$('deck').classList.toggle('rows',rows);
+ const own=!!dial&&dial.part==='hz',spec=own||!!dial&&(dial.key==='lowhz'||dial.key==='hihz');
+ roll('tune',tune);roll('over',snd||own);$('spec').hidden=!spec;$('spec').classList.toggle('own',own);$('ctl').classList.toggle('open',rows);$('deck').classList.toggle('rows',rows);
 }
 // Open a mode, or put everything away (null). The open mode's own name goes back a step: from a dial
 // to the mode's controls, then to the shutter.
@@ -3201,7 +3245,7 @@ function dialPart(j){
  Object.assign(dial,{mn,mx,len,was:+el.value});
  t.style.width=len+2+'px';t.style.setProperty('--min',gap+'px');t.style.setProperty('--maj',(few?gap:40)+'px');t.classList.toggle('steps',few);
  t.innerHTML=`<i style="left:${(dial.was-mn)/(mx-mn)*len}px"></i>`;dial.drawn=null;
- dialDraw();
+ deckUp();dialDraw();
 }
 function dialDraw(){
  if(!dial||dial.kind!=='r')return;
@@ -3288,20 +3332,22 @@ function dialSync(){
   const a=S.au[k],on=!!(a&&a.on),au=on&&a.t==='audio';
   // A part that no longer applies (motion switched off, another style) hands the dial back.
   if(dial.part&&(!on||$(`z_${dial.part}_${k}`).hidden))dialPart('');
+  // The bass and the treble have cutoffs of their own size.
+  if(dial.part==='hz'&&+dialInput().max!==dial.mx)dialPart('hz');
   const seg=(v,t,c)=>`<button type="button" class="chip" role="radio" data-m="${v}" aria-checked="${c}">${t}</button>`;
   const pick=id=>$(id).hidden?'':`<select class="chip" data-s="${id}" aria-label="${$(id).getAttribute('aria-label')}">${[...$(id).options].filter(o=>!o.hidden||o.selected).map(o=>`<option value="${o.value}"${o.selected?' selected':''}>${short(o)}</option>`).join('')}</select>`;
   const env=au||k==='ghost';let p2='';
   html=`<div class="sg" role="radiogroup" aria-label="Motion">${seg('off','Still',!on)}${seg('auto','Auto',on&&!au)}${seg('audio','Sound',au)}</div>`;
   if(on){
    const tog=js=>TOG.filter(([j])=>js.includes(j)&&!$(j+'_'+k).hidden).map(([j,t,p])=>`<button type="button" class="chip${a[p]?' on':''}" data-i="${j}" aria-pressed="${!!a[p]}">${t}</button>`).join('');
-   if(au)html+=tog(['iv'])+pick('tr_'+k)+pick('f_'+k)+pick('hw_'+k)+pick('vl_'+k);
+   if(au)html+=tog(['iv'])+pick('tr_'+k)+pick('f_'+k)+tog(['oc'])+pick('hw_'+k)+pick('vl_'+k);
    else if(k!=='ghost')html+=`<select class="chip" data-t="1" aria-label="How it moves"><option value="glide"${a.t==='glide'?' selected':''}>Glide</option><option value="speed"${a.t==='speed'?' selected':''}>Sweep</option></select>`;
    if(!$('xs_'+k).hidden)html+=pick('y_'+k);
    if(au)html+=tog(['fl']);
    const part=j=>{const z=j&&$(`z_${j}_${k}`);return z&&z.hidden?'':`<button type="button" class="chip tg" role="radio" data-j="${j}" aria-checked="${dial.part===j}">${j?z.querySelector('span').textContent.replace(/ \(.*/,''):'Live'}</button>`};
    const row=js=>js.map(part).join('');
    if(!env)html+=row(['','s','sp','lo','hi']);
-   else p2=row(['','s'])+`<div id="env"><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path/><path/></svg><svg aria-hidden="true"><circle r="4"/></svg>${row(['atk','hld','g'])}</div>`+row(['sp','lo','hi']);
+   else p2=row(['','hz','s'])+`<div id="env"><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path/><path/></svg><svg aria-hidden="true"><circle r="4"/></svg>${row(['atk','hld','g'])}</div>`+row(['sp','lo','hi']);
   }
   $('parts').hidden=!p2;
   if(p2!==dial.psig){const x=$('parts').scrollLeft;dial.psig=p2;$('parts').innerHTML=p2;$('parts').scrollLeft=x;envEls()}
@@ -3324,7 +3370,7 @@ $('mot').onclick=e=>{
  const b=e.target.closest('button');if(!b||!dial)return;const k=dial.key,a=S.au[k],on=!!(a&&a.on),d=b.dataset;
  if(d.rnd!=null){if(+d.rnd!==+!!S.auto)$('autoBtn').click();return}
  if(d.j!=null){dialPart(d.j);dialSync();return}
- if(d.i){$(d.i+'_'+k).click();return}
+ if(d.i){$(d.i+'_'+k).click();if(d.i==='oc'&&a.hz){dialPart('hz');dialSync();centre($('parts'),$('parts').querySelector('[data-j=hz]'))}return}
  if(d.m==='off'){if(on)$('a_'+k).click();return}
  if(!on)$('a_'+k).click();
  $('mt_'+k).querySelector(`[data-t="${d.m}"]`).click();
@@ -3417,8 +3463,9 @@ $('snapBtn').onclick=()=>takePicture();$('recTime').onclick=stopRec;
 deckSync=()=>{builtDraw();tiles();dialSync()};
 deckTick=()=>{
  dialDraw();envDot();meterTick();
+ if(dial&&dial.part==='hz')specDraw();
  if(deckMode==='mixer'){
-  $('lvl').firstElementChild.style.transform=`scaleX(${level})`;liveTick();if(!$('spec').hidden)specDraw();
+  $('lvl').firstElementChild.style.transform=`scaleX(${level})`;liveTick();if(!$('spec').hidden&&dial.part!=='hz')specDraw();
   const t=performance.now(),hit=(k,at)=>{const b=$('tiles').querySelector(`[data-k=${k}] .ic`);if(b)b.classList.toggle('hit',t-(at||-999)<120)};
   hit('lowhz',readWave.fB);hit('hihz',readWave.fT);
  }

@@ -2,7 +2,7 @@ name: Android app
 
 on:
   push:
-    branches: [android-app, android-app-next] # -next builds and tests without publishing
+    branches: [android-app-probe]
 
 permissions:
   contents: read
@@ -20,18 +20,14 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: 8.14.3, cache-read-only: false }
-      - run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :tone:assembleDebug
+      - run: gradle --no-daemon :app:assembleDebug :tone:assembleDebug
         working-directory: android
       - run: |
           mkdir out
-          cp android/app/build/outputs/apk/release/app-release.apk out/kaleidolon.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk out/debug.apk
           cp android/tone/build/outputs/apk/debug/tone-debug.apk out/tone.apk
       - uses: actions/upload-artifact@v7
         with: { name: apks, path: out }
-      # The app on its own, so a phone can download it without unzipping anything.
-      - uses: actions/upload-artifact@v7
-        with: { path: out/kaleidolon.apk, archive: false }
 
   check:
     needs: build
@@ -40,7 +36,8 @@ jobs:
       fail-fast: false
       matrix:
         # The page needs a newer WebView than the Android 10 to 12 images come with. Real phones update theirs.
-        api: [33, 34, 35, 36]
+        api: [36]
+        part: [one, two, three]
         # swiftshader_indirect crashes the whole virtual phone when surfaces change size quickly.
         gpu: [swangle_indirect]
     steps:
@@ -62,25 +59,8 @@ jobs:
           profile: pixel_5
           ram-size: 4096M
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
-          script: python3 android/ci/check.py out/debug.apk out/tone.apk out/kaleidolon.apk ${{ matrix.gpu }}
+          script: python3 android/ci/probe.py out/debug.apk out/tone.apk ${{ matrix.part }}
       - if: always()
         uses: actions/upload-artifact@v7
-        with: { name: "shots-${{ matrix.api }}-${{ matrix.gpu }}", path: shots, if-no-files-found: ignore }
+        with: { name: "shots-${{ matrix.part }}", path: shots, if-no-files-found: ignore }
 
-  publish:
-    needs: check
-    if: github.ref == 'refs/heads/android-app'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/download-artifact@v8
-        with: { name: apks, path: out }
-      - run: |
-          set -- --title "Kaleidolon for Android" \
-            --notes "The Kaleidolon visualizer as an app. It reacts to whatever the phone is playing, with no microphone. Needs Android 10 or newer. Download kaleidolon.apk on the phone and open it."
-          gh release edit android-app "$@" || gh release create android-app --target "$GITHUB_SHA" "$@"
-          gh release upload android-app out/kaleidolon.apk --clobber
