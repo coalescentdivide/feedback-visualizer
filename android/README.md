@@ -4,9 +4,11 @@ The website's visualizer as an app, with one thing a browser can't do: it reacts
 
 - `app/` is the app. It shows `../index.html`, copied in when the app is built, and adds a small object, `AndroidApp`, that the page uses if it is there.
   - `PhoneAudio` hears the phone's final sound mix through Android's `Visualizer` effect. (`AudioPlaybackCapture`, the usual way, gives silence for music apps that refuse to be recorded.)
+  - `ClipSound` records what the phone plays, for the sound of a clip, through `AudioPlaybackCapture`. Android asks first, and an app that refuses to be recorded stays silent. `ClipSoundService` is the notice Android wants while the app has that permission; it ends when you leave the app.
+  - `SoundLag` tells how far that recording runs ahead of what is heard (Bluetooth is late), so the page can line it up with the picture.
   - `SampleWindow` joins its short overlapping snapshots into one longer stretch of sound.
   - `VolumeGain` undoes the media volume, so quiet music moves the picture as much as loud music.
-  - `FileSaver` puts pictures and clips in the phone's photos.
+  - `FileSaver` puts pictures and clips in the phone's photos, and finds them again.
 - `tone/` is a helper used only by the automated test. It plays a tone from a separate app, either normally or marked "do not record".
 - `ci/check.py` uses the app on a virtual phone.
 

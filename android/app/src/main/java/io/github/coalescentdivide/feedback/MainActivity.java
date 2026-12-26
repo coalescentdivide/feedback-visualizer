@@ -9,9 +9,14 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.media.AudioManager;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionConfig;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.View;
@@ -30,6 +35,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -48,6 +54,7 @@ public class MainActivity extends Activity {
     private static final String HOME = "https://" + HOST + "/index.html";
     private static final int REQ_PERMISSIONS = 1;
     private static final int REQ_FILE = 2;
+    private static final int REQ_CLIP_SOUND = 3;
 
     private static final class Ask {
         final String[] permissions;
@@ -63,6 +70,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private PhoneAudio phoneAudio;
     private FileSaver saver;
+    private final ClipSound clipSound = new ClipSound();
+    private MediaProjection clipPermission; // Android's yes to recording what the phone plays
     private ValueCallback<Uri[]> fileCallback;
     private boolean prompting, prompted, visible, phoneAudioWanted;
     private int topInset;
@@ -260,6 +269,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
+        if (request == REQ_CLIP_SOUND) clipSoundAnswered(result, data);
         if (request != REQ_FILE || fileCallback == null) return;
         fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
         fileCallback = null;
@@ -270,7 +280,61 @@ public class MainActivity extends Activity {
             startActivity(intent);
         } catch (ActivityNotFoundException e) {
             Log.w(TAG, "nothing can open " + intent, e);
+            Toast.makeText(this, "No app on this phone can open that", Toast.LENGTH_LONG).show();
         }
+    }
+
+    // ---------- the sound of a clip ----------
+
+    /** Android asks the first time. Its yes holds until you leave the app. */
+    private void startClipSound() {
+        if (clipPermission != null) {
+            clipSound.start(clipPermission);
+            return;
+        }
+        MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
+        // Only the sound is used, and it can't be had from one app at a time, so skip that question.
+        Intent question = Build.VERSION.SDK_INT >= 34
+                ? manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+                : manager.createScreenCaptureIntent();
+        try {
+            startActivityForResult(question, REQ_CLIP_SOUND);
+        } catch (ActivityNotFoundException e) {
+            Log.e(TAG, "this phone can't ask", e);
+            clipSound.set(ClipSound.State.ERROR);
+        }
+    }
+
+    private void clipSoundAnswered(int result, Intent yes) {
+        if (result != RESULT_OK || yes == null) {
+            clipSound.set(ClipSound.State.REFUSED);
+            return;
+        }
+        ClipSoundService.start(this, () -> {
+            try {
+                clipPermission = getSystemService(MediaProjectionManager.class).getMediaProjection(result, yes);
+                clipPermission.registerCallback(new MediaProjection.Callback() {
+                    @Override
+                    public void onStop() {
+                        if (clipPermission != null) endClipSound();
+                    }
+                }, new Handler(Looper.getMainLooper()));
+                clipSound.start(clipPermission);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "no sound for clips", e);
+                endClipSound();
+                clipSound.set(ClipSound.State.ERROR);
+            }
+        });
+    }
+
+    /** Gives the permission back, or stops because Android took it, as it does when the screen locks. */
+    private void endClipSound() {
+        clipSound.stop();
+        MediaProjection old = clipPermission;
+        clipPermission = null;
+        if (old != null) old.stop();
+        ClipSoundService.stop(this);
     }
 
     // ---------- what the page can call ----------
@@ -309,6 +373,45 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String readLong() {
             return phoneAudio.readLong();
+        }
+
+        @JavascriptInterface
+        public void clipStart() {
+            clipSound.set(ClipSound.State.ASKING); // at once, so that the page can wait for it to change
+            runOnUiThread(MainActivity.this::startClipSound);
+        }
+
+        @JavascriptInterface
+        public void clipStop() {
+            clipSound.stop();
+        }
+
+        @JavascriptInterface
+        public int clipState() {
+            return clipSound.state().ordinal();
+        }
+
+        @JavascriptInterface
+        public String clipRead() {
+            return clipSound.read();
+        }
+
+        @JavascriptInterface
+        public int clipAhead() {
+            return clipSound.ahead(phoneAudio);
+        }
+
+        @JavascriptInterface
+        public boolean inPhotos(String name, String type) {
+            return saver.find(name, type) != null;
+        }
+
+        @JavascriptInterface
+        public void showPhoto(String name, String type) {
+            Uri file = saver.find(name, type);
+            if (file == null) return;
+            runOnUiThread(() -> open(new Intent(Intent.ACTION_VIEW).setDataAndType(file, type)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)));
         }
 
         @JavascriptInterface
@@ -410,6 +513,7 @@ public class MainActivity extends Activity {
     protected void onStop() {
         visible = false;
         updatePhoneAudio();
+        if (clipPermission != null) endClipSound();
         super.onStop();
     }
 
@@ -424,6 +528,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         phoneAudio.stop();
+        if (clipPermission != null) endClipSound();
         web.destroy();
         super.onDestroy();
     }

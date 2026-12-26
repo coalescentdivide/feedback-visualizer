@@ -13,7 +13,8 @@ import java.util.List;
 
 /**
  * Hears what the phone is playing, using Android's Visualizer effect on the final mix.
- * Music apps can refuse to be recorded, but that does not cover this effect. Nothing is kept.
+ * Music apps can refuse to be recorded, but that does not cover this effect. Nothing is kept: the
+ * sound of a clip comes from ClipSound.
  */
 final class PhoneAudio {
     /** The page knows these by number, in this order (PHONE_NOTE in index.html). */
@@ -88,6 +89,24 @@ final class PhoneAudio {
     /** The same with a longer stretch of sound, for the spectrum. */
     String readLong() {
         return read(LONG_WINDOW);
+    }
+
+    /** The newest stretch of sound as it is, 8 bits a sample, or null when not listening. */
+    byte[] latest() {
+        synchronized (lock) {
+            if (visualizer == null) return null;
+            try {
+                poll();
+            } catch (RuntimeException e) {
+                return null;
+            }
+            return window.samples.clone();
+        }
+    }
+
+    /** Samples per second in all of these. */
+    int rate() {
+        return rate;
     }
 
     private String read(int count) {

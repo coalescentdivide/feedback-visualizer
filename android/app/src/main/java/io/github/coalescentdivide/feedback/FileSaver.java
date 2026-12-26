@@ -1,7 +1,9 @@
 package io.github.coalescentdivide.feedback;
 
 import android.content.ContentResolver;
+import android.content.ContentUris;
 import android.content.ContentValues;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Environment;
 import android.provider.MediaStore;
@@ -31,28 +33,41 @@ final class FileSaver {
         this.resolver = resolver;
     }
 
+    private static Uri collection(String type) {
+        if (type.startsWith("image/")) return MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        if (type.startsWith("video/")) return MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        return MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+    }
+
+    private static String folder(String type) {
+        if (type.startsWith("image/")) return Environment.DIRECTORY_PICTURES + ALBUM;
+        if (type.startsWith("video/")) return Environment.DIRECTORY_MOVIES + ALBUM;
+        return Environment.DIRECTORY_DOWNLOADS;
+    }
+
+    /** The finished file the app saved under this name, or null if it isn't there or was deleted. */
+    Uri find(String name, String type) {
+        Uri collection = collection(type);
+        try (Cursor found = resolver.query(collection, new String[] {MediaStore.MediaColumns._ID},
+                MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + MediaStore.MediaColumns.IS_PENDING + "=0", new String[] {name}, null)) {
+            if (found == null || !found.moveToFirst()) return null;
+            return ContentUris.withAppendedId(collection, found.getLong(0));
+        } catch (RuntimeException e) {
+            Log.e(TAG, "could not look for " + name, e);
+            return null;
+        }
+    }
+
     /** Returns an id for the calls below, or 0 if the file could not be made. */
     synchronized int open(String name, String type) {
-        Uri collection;
-        String folder;
-        if (type.startsWith("image/")) {
-            collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
-            folder = Environment.DIRECTORY_PICTURES + ALBUM;
-        } else if (type.startsWith("video/")) {
-            collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
-            folder = Environment.DIRECTORY_MOVIES + ALBUM;
-        } else {
-            collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
-            folder = Environment.DIRECTORY_DOWNLOADS;
-        }
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
         values.put(MediaStore.MediaColumns.MIME_TYPE, type);
-        values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder);
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder(type));
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Open file = new Open();
         try {
-            file.uri = resolver.insert(collection, values);
+            file.uri = resolver.insert(collection(type), values);
             if (file.uri == null) return 0;
             file.out = resolver.openOutputStream(file.uri);
             if (file.out == null) throw new IOException("no output stream");

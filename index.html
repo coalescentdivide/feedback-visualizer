@@ -44,6 +44,7 @@ body.clean{--head:var(--st)}
 #tags{position:fixed;z-index:4;left:0;right:0;top:calc(var(--head) + 14px);padding:0 20px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 #hud:not([hidden])~#tags{top:calc(var(--head) + 112px)}
 body.clean #hud~#tags{top:calc(var(--head) + 14px)}
+body.viewing #hud~#tags{z-index:7;top:calc(var(--st) + 14px)}
 #tags>*{background:rgba(0,0,0,.5);backdrop-filter:blur(12px);color:#fff;font-size:13px;line-height:1.35;font-weight:500;padding:7px 14px;border-radius:18px;max-width:420px;text-align:center}
 #recTime{background:#d9202f;font-variant-numeric:tabular-nums;min-height:0;pointer-events:auto}
 /* The rows above the shutter's place have no box of their own: the picture darkens behind them and
@@ -380,7 +381,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 110</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 112</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -617,30 +618,30 @@ function toFull(a){
  if(a.hits>1){a.atk=Math.max(a.atk,a.hits*.4);a.hld=Math.max(a.hld,.6)}
  a.full=a.trig===0?0:a.trig===2||a.full?1:0;
 }
-function tidy(){
- if(!S.au||typeof S.au!=='object')S.au={};
- if(!S.lock||typeof S.lock!=='object')S.lock={};
+function tidy(o=S){
+ if(!o.au||typeof o.au!=='object')o.au={};
+ if(!o.lock||typeof o.lock!=='object')o.lock={};
  // The Echo trail style is gone; a look that used it loads with trails off.
- if(S.trailMode===2){S.trailMode=0;S.trail=0;delete S.au.trail}
+ if(o.trailMode===2){o.trailMode=0;o.trail=0;delete o.au.trail}
  // The ghost pulse's trigger used to be its own menu.
- if(S.ghf!=null){
-  if(S.ghost>0&&!S.au.ghost)S.au.ghost=Object.assign(newAu('ghost'),{on:1},S.ghf===3?{sp:Math.min(120,Math.round(60/Math.max(.5,(S.gtime||.6)*1.3)))}:{t:'audio',f:S.ghf});
-  delete S.ghf;
+ if(o.ghf!=null){
+  if(o.ghost>0&&!o.au.ghost)o.au.ghost=Object.assign(newAu('ghost'),{on:1},o.ghf===3?{sp:Math.min(120,Math.round(60/Math.max(.5,(o.gtime||.6)*1.3)))}:{t:'audio',f:o.ghf});
+  delete o.ghf;
  }
- for(const k of ['techo','tgap']){delete S[k];delete S.lock[k]}
+ for(const k of ['techo','tgap']){delete o[k];delete o.lock[k]}
  // A fade time that moved by itself settles in the middle.
- {const t=S.au.gtime;S.gtime=t&&t.on?(t.lo+t.hi)/2:S.gtime||.6;delete S.lock.gtime}
- delete S.lock.steps;
+ {const t=o.au.gtime;o.gtime=t&&t.on?(t.lo+t.hi)/2:o.gtime||.6;delete o.lock.gtime}
+ delete o.lock.steps;
  // White lines around the copies, gone since Version 108.
- delete S.border;delete S.lock.border;
- for(const k in S.au){
-  if(!RANGE[k]){delete S.au[k];continue}
-  const a=S.au[k];if(a.g==null)a.g=1.2;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.atk==null)a.atk=.03;
+ delete o.border;delete o.lock.border;
+ for(const k in o.au){
+  if(!RANGE[k]){delete o.au[k];continue}
+  const a=o.au[k];if(a.g==null)a.g=1.2;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.atk==null)a.atk=.03;
   if(a.trig==null)toEnv(a,k);
   if(a.hld==null)toHold(a);
   if(a.m!=null)toFull(a);
   for(const j of ['m','pk','dec','sus','stk','hits'])delete a[j];
-  if(k==='ghost'&&!a.env)Object.assign(a,ghFade(S.gtime));
+  if(k==='ghost'&&!a.env)Object.assign(a,ghFade(o.gtime));
  }
 }
 tidy();
@@ -1132,22 +1133,109 @@ $('mine').addEventListener('click',e=>{
  renderMine();
 });
 // ---------- sharing single presets ----------
-// A preset travels as a link: the page address plus #p= and the preset, compressed when the
-// browser can. Opening the link adds it to the list (never replacing one) and loads it.
+// A preset travels as a link: the page address plus #p=, its name and its look as a few letters (see
+// pack). Opening the link adds it to the list (never replacing one) and loads it. Until Version 110 it
+// was the whole preset as text, zipped when the browser could. Those still open, and a look that doesn't
+// fit the short form goes that way too.
 const b64u={enc:b=>{let s='';const a=new Uint8Array(b);for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
  dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const s=atob(t+'==='.slice((t.length+3)%4));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}};
 async function zip(txt,dir){
  const S2=dir?window.CompressionStream:window.DecompressionStream;if(!S2)return null;
  try{const st=new Blob([txt]).stream().pipeThrough(new S2('deflate-raw'));return new Uint8Array(await new Response(st).arrayBuffer())}catch(e){return null}
 }
+// ---- the short form ----
+// walk goes over a look in a fixed order, a few bits at a time: only what shows, each value as a whole
+// number of steps, and one bit for what is as usual. io(v,w) puts v in w bits and gives it back, or when
+// reading ignores v and gives what it finds. Either way p ends up as the look that comes out of the link.
+// Links that are out there have to keep working: never change the order, the lists or the numbers here.
+// Something new goes at the very end of walk, where older links give 0 for everything.
+// Each slider: lowest, highest, step, and the usual value.
+const LINKED=`zoom .5 1.15 .0005 1|rot -.6 .6 .0005 0|sx -.3 .3 .0005 0|sy -.3 .3 .0005 0|views 1 3 1 1
+c1s .1 1.2 .0025 1|c1r -3.15 3.15 .0025 0|c1x -1.5 1.5 .0025 0|c1y -1 1 .0025 0
+c2s .1 1.2 .0025 .5|c2r -3.15 3.15 .0025 0|c2x -1.5 1.5 .0025 -.5|c2y -1 1 .0025 0
+c3s .1 1.2 .0025 .5|c3r -3.15 3.15 .0025 0|c3x -1.5 1.5 .0025 .5|c3y -1 1 .0025 0
+hue 0 .3 .0005 .02|decay .8 1 .0005 .99|con .8 1.7 .005 1|chroma 0 .03 .00025 0|blur 0 2 .025 0
+kal 0 12 1 0|fade 0 .5 .0025 0|fcirc 0 1 .005 1|trail 0 .97 .005 0|ghost 0 1 .005 0|gnum 1 6 1 2|gsize 1.05 3 .005 1.4
+layer 0 1 .005 1|clr 0 1 .005 0|back 0 1 .005 0|cam 0 1 .005 .85|csize .15 3 .005 .5|ckey 0 .8 .005 0|echo 0 2 .005 0`.split(/[|\n]/).map(t=>t.split(' ').map((v,i)=>i?+v:v));
+const LFRAME=['auto','fill','source','1:1','4:3','3:4','3:2','2:3','16:9','9:16'],LWAY=['glide','speed','audio'],LPIC=['none','camera','video'],LSND=['demo','mic','file','video','phone'];
+function walk(io,p,write){
+ const bit=v=>io(v?1:0,1),one=(list,v,w)=>{const i=list.indexOf(v);if(write&&i<0)throw 0;return list[io(i,w)]};
+ // v in steps of u between lo and hi, after a bit that says if it's d, the usual value, when there is one.
+ const num=(v,lo,hi,u,d)=>{
+  if(d!=null&&!bit(Math.abs(v-d)>u/2))return d;
+  const a=Math.round(lo/u),n=Math.round(hi/u)-a;let q=Math.round(v/u)-a;
+  if(write&&!(q>=0&&q<=n))throw 0;
+  q=io(q,Math.ceil(Math.log2(n+1)));if(q>n)throw 0;return +((q+a)*u).toFixed(6);
+ };
+ // Times and speeds run from tiny to huge. n is the value at the far end, e how curved the scale is.
+ const far=(v,n,e,d)=>{
+  if(d!=null&&!bit(Math.abs(v-d)>1e-6))return d;
+  const neat=x=>{const by=n>99?x<10?10:1:x<.1?1000:x<1?100:20;return Math.round(x*by)/by};
+  return neat(n*Math.pow(io(Math.round(500*Math.pow(Math.min(1,neat(v)/n),1/e)),9)/500,e));
+ };
+ const au=p.au||{};p.au={};
+ p.fit=bit(!p.fit)?0:1;p.blend=io(p.blend|0,5);p.mirror=bit(p.mirror);p.steps=num(p.steps,0,15,1,2);
+ p.aspect=bit(p.aspect!=='auto')?one(LFRAME,p.aspect,4):'auto';
+ const show=()=>p.ghost>0&&!!p.au.ghost;
+ for(const [k,lo,hi,u,d] of LINKED){
+  const gh=k==='ghost';
+  // A copy that isn't there, or the shape of a ghost that's off.
+  if((/^c[23].$/.test(k)&&+k[1]>p.views)||(/^g(num|size)$/.test(k)&&!show())){p[k]=d;continue}
+  const a=au[k]||{};
+  if(k==='views'||!bit(a.on&&(!gh||p.ghost>0))){p[k]=num(p[k],lo,hi,u,d);continue}
+  const o=p.au[k]=newAu(k);o.on=1;o.t=one(LWAY,a.t,2);const snd=o.t==='audio';o.at=snd?(gh?'speed':'glide'):o.t;
+  if(snd){
+   o.trig=io(a.trig|0,2);o.f=io(a.f|0,2);o.s=num(a.s,0,4,.01,1);
+   if(!gh){o.full=bit(a.full);if(bit(a.inv))o.inv=1;o.vel=bit(a.vel);o.flip=o.vel&&bit(a.flip)}
+  }
+  if(snd||gh){o.atk=far(a.atk,15,3,gh?0:.03);o.hld=far(a.hld,15,3,0);o.g=far(a.g,15,3,gh?.6:[.15,.4,1.2][o.trig])}
+  const goes=o.t==='speed'||!!o.vel;if(!snd||goes)o.sp=far(a.sp,240,2);
+  if(goes&&isAng(k))o.y=io(a.y|0,2);
+  // The ghost has a strength and one that keeps turning a place to start. The rest go from lo to hi.
+  if(gh||(goes&&isAng(k)&&o.y)){p[k]=o.lo=num(p[k],lo,hi,u);o.hi=gh?o.lo:Math.min(hi,o.lo+(hi-lo)*.15)}
+  else{const e=u<1?u:u/4;p[k]=o.lo=num(a.lo,lo,hi,e);o.hi=num(a.hi,lo,hi,e)}
+ }
+ p.trailMode=p.trail>0||p.au.trail?bit(p.trailMode):0;p.autot=num(p.autot,2,120,1,15);
+ p.gtime=show()?Math.min(3,Math.max(.1,p.au.ghost.atk+p.au.ghost.hld+p.au.ghost.g)):.6;
+ const i=p.input;delete p.input;if(bit(i))p.input={pic:one(LPIC,i&&i.pic,2),facing:bit(i&&i.facing==='user')?'user':'environment',sound:one(LSND,i&&i.sound,3)};
+ const lock=p.lock||{};p.lock={};if(bit(Object.keys(lock).length))for(const k of [...LINKED.map(l=>l[0]),'blend','mirror'])if(bit(lock[k]))p.lock[k]=1;
+ return p;
+}
+const L64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+// The look p as letters of 6 bits each, or '' when it doesn't fit.
+function pack(p){
+ try{
+  const q=Object.assign(Object.fromEntries(P.map(p=>[p[0],p[5]])),BASE,{fit:0,aspect:'auto',lock:{},au:{}},JSON.parse(JSON.stringify(p))),out=[];tidy(q);
+  walk((v,w)=>{for(let i=w;i--;)out.push(v>>i&1);return v},q,true);
+  // A 1 marks the end. What a chat app might not take for part of the link can't be the last letter.
+  out.push(1);while(out.length%6)out.push(0);
+  let s='';for(let i=0;i<out.length;i+=6)s+=L64[parseInt(out.slice(i,i+6).join(''),2)];
+  return /[-_]$/.test(s)?s+'A':s;
+ }catch(e){return ''}
+}
+function unpack(s){
+ const b=[...s].flatMap(c=>[...L64.indexOf(c).toString(2).padStart(6,'0')].map(Number)),end=b.lastIndexOf(1);let i=0;
+ return walk((_,w)=>{let v=0;while(w--)v=v*2+(i<end?b[i++]:0);return v},{});
+}
+// Two letters that tell when some of a link is missing.
+const linkSum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);h=(h^h>>>12^h>>>24)&4095;return L64[h>>6]+L64[h&63]};
+const LINKP=/#p=([\w.%+-]*[\w-])/;
 async function presetLink(n){
+ const page=(APP?SITE:location.origin+location.pathname)+'#p=',k=pack(mine[n]);
+ if(k)try{const t=encodeURIComponent(n).replace(/[!'()*~]/g,c=>'%'+c.charCodeAt(0).toString(16)).replace(/%20/g,'+');return page+t+'.k'+linkSum(k)+k}catch(e){}
  const p=JSON.parse(JSON.stringify(mine[n]));delete p.saved;
  const txt=JSON.stringify({n,p});
  const z=await zip(txt,1);
  const code=z?'z'+b64u.enc(z):'j'+b64u.enc(new TextEncoder().encode(txt));
- return (APP?SITE:location.origin+location.pathname)+'#p='+code;
+ return page+code;
 }
 async function readCode(code){
+ const m=code.match(/^(.*)\.k([\w-]{2})([\w-]+)$/);
+ if(m){
+  if(linkSum(m[3])!==m[2])throw 0;
+  let n=m[1].replace(/\+/g,' ');try{n=decodeURIComponent(n)}catch(e){}
+  return {n,p:unpack(m[3]),k:m[3]};
+ }
  const kind=code[0],raw=b64u.dec(code.slice(1));
  const bytes=kind==='z'?await zip(raw,0):raw;if(!bytes)throw 0;
  const o=JSON.parse(new TextDecoder().decode(bytes));
@@ -1156,9 +1244,9 @@ async function readCode(code){
 }
 // Same look already saved under that name: keep one. Otherwise a free name like "Look (2)".
 const sameLook=(a,b)=>{const x={...a},y={...b};delete x.saved;delete y.saved;return JSON.stringify(x)===JSON.stringify(y)};
-function addPreset(name,p){
+function addPreset(name,p,same=sameLook){
  name=String(name||'Shared look').slice(0,40).trim()||'Shared look';
- for(const k in mine)if(sameLook(mine[k],p))return {name:k,dup:true};
+ for(const k in mine)if(same(mine[k],p))return {name:k,dup:true};
  let n=name,i=2;while(mine[n])n=`${name.slice(0,34)} (${i++})`;
  mine[n]={...p,saved:Date.now()};return {name:n,dup:false};
 }
@@ -1172,7 +1260,8 @@ async function sharePreset(n){
 }
 async function importCode(code,load){
  try{
-  const o=await readCode(code),r=addPreset(o.n,o.p);
+  // One that looks the same is the same, even if this device knows it more exactly.
+  const o=await readCode(code),k=pack(o.p),r=addPreset(o.n,o.p,(a,b)=>{const x=pack(a);return x?x===o.k||x===k:sameLook(a,b)});
   if(!r.dup&&!storeMine())return;
   renderMine();
   if(load)applySaved(r.name);
@@ -1182,12 +1271,12 @@ async function importCode(code,load){
  }catch(e){say("That link isn't a preset, or it got cut off");return false}
 }
 $('linkForm').addEventListener('submit',async e=>{
- e.preventDefault();const v=$('linkIn').value.trim();const m=v.match(/#p=([A-Za-z0-9_-]+)/)||v.match(/^([zj][A-Za-z0-9_-]{20,})$/);
+ e.preventDefault();const v=$('linkIn').value.trim();const m=v.match(LINKP)||v.match(/^([zj][\w-]{20,}|\S+\.k[\w-]{8,})$/);
  if(!m){say('Paste the whole shared link');return}
  if(await importCode(m[1],false))$('linkIn').value='';
 });
 // Opened from a shared link.
-function fromHash(){const m=location.hash.match(/^#p=([A-Za-z0-9_-]+)/);if(m){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>importCode(m[1],true),300)}}
+function fromHash(){const m=location.hash.match(LINKP);if(m){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>importCode(m[1],true),300)}}
 fromHash();addEventListener('hashchange',fromHash);
 
 $('exp').onclick=()=>{
@@ -1204,7 +1293,7 @@ $('presetIn').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{
   const txt=(await f.text()).trim();
-  const m=txt.match(/#p=([A-Za-z0-9_-]+)/);if(m){importCode(m[1],false);return}
+  const m=txt.match(LINKP);if(m){importCode(m[1],false);return}
   const o=JSON.parse(txt),src=o&&o.presets&&typeof o.presets==='object'?o.presets:(o&&o.p&&o.n?{[o.n]:o.p}:o);
   let n=0,d=0;for(const k in src){const p=src[k];if(p&&typeof p==='object'&&!Array.isArray(p)&&'zoom' in p){addPreset(k,p).dup?d++:n++}}
   // A built-in preset that was changed: takes its place here too, unless this one has changes of its own.
@@ -2667,7 +2756,14 @@ function stamp(){const d=new Date();return `${d.getFullYear()}${pad2(d.getMonth(
 const mmss=s=>`${Math.floor(s/60)}:${pad2(Math.floor(s%60))}`;
 // Small preview, read in the same moment as the redraw (the drawing buffer isn't kept).
 function thumb(){const t=document.createElement('canvas'),k=240/Math.max(cv.width,cv.height);t.width=Math.max(1,Math.round(cv.width*k));t.height=Math.max(1,Math.round(cv.height*k));t.getContext('2d').drawImage(cv,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.7)}
-function download(g){if(APP)return appSave(g.blob,g.name).catch(err=>say(err.message));const a=document.createElement('a');a.href=URL.createObjectURL(g.blob);a.download=g.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+// Into the phone's Photos (app only).
+const saving=new Map();
+function keep(g){
+ let p=saving.get(g.id);
+ if(!p){p=appSave(g.blob,g.name).finally(()=>{saving.delete(g.id);saveLabel()});saving.set(g.id,p);saveLabel()}
+ return p;
+}
+function download(g){if(APP)return keep(g).catch(err=>say(err.message));const a=document.createElement('a');a.href=URL.createObjectURL(g.blob);a.download=g.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function addCapture(g){
  GAL.unshift(g);renderGal();
  const kept=await idb('readwrite',st=>st.put(g));
@@ -2695,11 +2791,19 @@ async function saveOut(list){
   try{await navigator.share({files});say(list.length>1?'Choose Save to keep them in Photos':'Choose Save Image or Save Video to keep it in Photos');return}
   catch(e){if(e.name==='AbortError')return;}
  }
- if(APP){(async()=>{for(const g of list)await appSave(g.blob,g.name);say(list.length>1?`Saved ${list.length} to Photos`:'Saved to Photos')})().catch(err=>say(err.message));return}
+ if(APP){
+  const left=list.filter(g=>!inPhotos(g));
+  if(!left.length){list.length>1?say(`All ${list.length} are in Photos already`):APP.showPhoto(list[0].name,list[0].type);return}
+  try{for(const g of left)await keep(g);say(left.length>1?`Saved ${left.length} to Photos`:'Saved to Photos')}catch(err){say(err.message)}
+  return;
+ }
  list.forEach((g,i)=>setTimeout(()=>download(g),i*300));
  say(list.length>1?`Downloading ${list.length} files`:'Downloading '+list[0].name);
 }
 let viewing=null,vURL=null;
+// Most captures go to Photos by themselves, so the button first looks whether this one is there.
+const inPhotos=g=>APP.inPhotos(g.name,g.type);
+function saveLabel(){if(viewing)$('vSave').textContent=IOS?'Save to Photos':!APP?'Download':saving.has(viewing.id)?'Saving…':inPhotos(viewing)?'Open in Photos':'Save to Photos'}
 function openView(id){
  const i=GAL.findIndex(x=>x.id===id),g=GAL[i];if(!g)return;
  if(vURL)URL.revokeObjectURL(vURL);
@@ -2709,9 +2813,9 @@ function openView(id){
  const m=$('vMedia');m.textContent='';
  const el=document.createElement(g.type.startsWith('video')?'video':'img');el.src=vURL;
  if(el.tagName==='VIDEO'){el.controls=true;el.playsInline=true;el.loop=true;el.autoplay=true}else el.alt='Captured picture';
- m.appendChild(el);$('vSave').textContent=IOS||APP?'Save to Photos':'Download';$('viewer').hidden=false;
+ m.appendChild(el);saveLabel();$('viewer').hidden=false;document.body.classList.add('viewing');
 }
-function closeView(){$('viewer').hidden=true;$('vMedia').textContent='';if(vURL)URL.revokeObjectURL(vURL);vURL=null;viewing=null}
+function closeView(){$('viewer').hidden=true;document.body.classList.remove('viewing');$('vMedia').textContent='';if(vURL)URL.revokeObjectURL(vURL);vURL=null;viewing=null}
 // Newest first, like the grid: 1 steps to an older capture, -1 to a newer one.
 function stepView(d){const g=GAL[GAL.indexOf(viewing)+d];if(viewing&&g)openView(g.id)}
 function openGallery(){
@@ -2734,6 +2838,8 @@ $('viewer').addEventListener('touchend',e=>{
 $('gal').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openView(+b.dataset.id)});
 $('vClose').onclick=closeView;
 $('vSave').onclick=()=>{if(viewing)saveOut([viewing])};
+// Back from Photos, where it may have been deleted.
+if(APP)addEventListener('focus',saveLabel);
 $('vDel').onclick=async()=>{if(!viewing)return;const id=viewing.id;GAL=GAL.filter(g=>g.id!==id);await idb('readwrite',st=>st.delete(id));closeView();renderGal();say('Deleted')};
 $('galAll').onclick=()=>{if(GAL.length)saveOut(GAL.slice())};
 let clearArm=0;
@@ -2770,10 +2876,89 @@ async function takePicture(){
 // The new capture lands in the corner button.
 const galPop=()=>{const b=$('galQuick');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')};
 
+// ---------- the phone's sound in a clip (Android app only) ----------
+// What drives the picture (readPhone) is too rough to listen to, so a clip gets its sound through Android's
+// own way to record other apps. Android asks the first time, and a music app can refuse, which gives silence.
+// We collect the sound every few ms, and the worklet strings the pieces together for the recorder.
+const CLIP={ASKING:1,QUIET:2,HEARING:3,REFUSED:4}; // what APP.clipState gives
+// The sound arrives before it is heard, by as much as Bluetooth is late, and the picture goes by what is
+// heard. So the worklet holds it back until the two match. It needs a little time in any case, for when the
+// page is too busy to collect.
+const CLIPW=`registerProcessor('clip',class extends AudioWorkletProcessor{
+ constructor(){
+  super();const N=this.N=96000;this.q=[new Float32Array(N),new Float32Array(N)];this.r=this.w=0;this.hold=4800;this.on=false;
+  this.port.onmessage=({data:d})=>{
+   if(typeof d==='number'){this.on=false;if(d)this.hold=d;else this.r=this.w;return} // 0 starts afresh
+   const n=d[0].length;for(let i=0;i<n;i++)for(const c of [0,1])this.q[c][(this.w+i)%N]=d[c][i];
+   this.w+=n;const late=this.w-this.r;
+   if((!this.on||Math.abs(late-this.hold)>3600)&&late>=this.hold){this.r=this.w-this.hold;this.on=true}
+  };
+ }
+ process(_,[o]){
+  const n=o[0].length;
+  if(this.on&&this.w-this.r<n){this.on=false;this.hold=Math.min(19200,this.hold+2400)} // late: allow more time from now on
+  if(this.on){for(const c of [0,1])for(let i=0;i<n;i++)o[c][i]=this.q[c][(this.r+i)%this.N];this.r+=n}
+  return true;
+ }
+})`;
+let clipCtx=null,clipNode=null,clipOut=null,clipTick=0,clipSet=false,clipBusy=false;
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+function clipPull(){
+ const t=atob(APP.clipRead()),n=t.length>>2;if(!n)return;
+ const d=[new Float32Array(n),new Float32Array(n)];
+ for(let i=0;i<2*n;i++)d[i&1][i>>1]=((t.charCodeAt(2*i)|t.charCodeAt(2*i+1)<<8)<<16>>16)/32768;
+ clipNode.port.postMessage(d,d.map(a=>a.buffer));
+}
+// Lines the sound up with the picture. False when there is nothing to go by yet.
+function clipAlign(){
+ const ms=APP.clipAhead();if(ms<0)return false;
+ clipSet=true;clipNode.port.postMessage(Math.max(100,ms)*48);
+ return true;
+}
+async function clipOpen(){
+ APP.clipStart();
+ for(let i=0;APP.clipState()===CLIP.ASKING;i++){
+  await nap(50);if(i===5)say('Android asks before it records anything. Kaleidolon only takes the sound, for your clip');
+ }
+ if(APP.clipState()!==CLIP.QUIET&&APP.clipState()!==CLIP.HEARING)return;
+ if(!clipNode){
+  // Its own clock and no speaker, so that nothing changes for the music that is playing.
+  try{clipCtx=new AudioContext({sampleRate:48000,sinkId:{type:'none'}})}catch(e){clipCtx=new AudioContext({sampleRate:48000})}
+  await clipCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([CLIPW],{type:'text/javascript'})));
+  clipNode=new AudioWorkletNode(clipCtx,'clip',{numberOfInputs:0,outputChannelCount:[2]});
+  clipOut=clipCtx.createMediaStreamDestination();clipNode.connect(clipOut);
+ }
+ clipNode.port.postMessage(0);clipSet=false;await clipCtx.resume();
+ clearInterval(clipTick);clipTick=setInterval(clipPull,15);
+ // With music on, take a moment to line it up before the clip starts.
+ for(let i=0;i<8&&phoneSt===2&&!clipAlign();i++)await nap(150);
+}
+function clipClose(){
+ if(!clipTick)return;clearInterval(clipTick);clipTick=0;
+ APP.clipStop();clipCtx.suspend();
+}
+// The first clip waits for Android's question. Whatever the answer, the picture is recorded.
+async function phoneRec(){
+ if(clipBusy)return;clipBusy=true;
+ try{await clipOpen()}catch(e){console.warn('clip sound',e);APP.clipStop()}
+ for(let i=0;i<20&&document.hidden;i++)await nap(50); // coming back from the question
+ clipBusy=false;
+ if(document.hidden||rec||mode!=='phone'){clipClose();return}
+ startRec();
+}
+function clipSays(){
+ const s=APP.clipState();
+ return clipTick?s!==CLIP.HEARING&&phoneSt===2
+   ?"Recording the picture only: this music app doesn't let others record its sound. To film with sound, pick Mic in the Mixer"
+   :"Recording with the phone's sound"
+  :'Recording the picture only: '+(s===CLIP.REFUSED?"Android needs your OK to add the phone's sound. It asks again with the next clip":"this phone didn't let the app record its sound");
+}
+
 // Record: films the picture at up to 60 fps, with whatever sound is driving it.
 let recT0=0,recTick=0,recDest=null,recTaps=[];
 function recAudio(){
- if(mode==='demo'||mode==='phone')return null; // phone audio is for reacting to, not a copy of the music
+ if(mode==='phone')return clipTick?clipOut.stream.getAudioTracks()[0].clone():null;
+ if(mode==='demo')return null;
  const c=ctx();recDest=c.createMediaStreamDestination();recTaps=[];
  try{
   // The mic goes straight into the recording (a copy of its track), not through the audio
@@ -2796,10 +2981,10 @@ function startRec(){
  try{stream=cv.captureStream(60)}catch(e){say("This page isn't allowed to film the picture");return}
  const at=recAudio(),taps=recTaps,dest=recDest;if(at)stream.addTrack(at);
  const mt=recMime(),opt={videoBitsPerSecond:8e6,audioBitsPerSecond:128e3,videoKeyFrameIntervalDuration:1000};if(mt)opt.mimeType=mt;
- try{r=new MediaRecorder(stream,opt)}catch(e){try{r=new MediaRecorder(stream)}catch(e2){say("Couldn't start recording");endRecUI();return}}
+ try{r=new MediaRecorder(stream,opt)}catch(e){try{r=new MediaRecorder(stream)}catch(e2){say("Couldn't start recording");endRecUI();clipClose();return}}
  present();const th=thumb(),parts=[];
  // Some phones offer a format and then make nothing with it. Then start over with the next one.
- const another=()=>{if(rec!==r||parts.length||!mt)return false;recBad.add(mt);if(!recMime())return false;stopRec();startRec();return true};
+ const another=()=>{if(rec!==r||parts.length||!mt)return false;recBad.add(mt);if(!recMime())return false;stopRec(true);startRec();return true};
  setTimeout(another,4000);
  r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
  r.onstop=async()=>{
@@ -2822,12 +3007,12 @@ function startRec(){
  // A clip keeps its size, so the quality has to wait until it ends.
  if(dial&&dial.key==='res')closeDial();$('resBtn').disabled=true;
  shutterName();
- const tt=$('recTime'),ns=at?'':' · no sound';tt.hidden=false;tt.textContent='■ 0:00'+ns;
- recTick=setInterval(()=>tt.textContent='■ '+mmss((performance.now()-recT0)/1000)+ns,250);
- say(at?'Recording with '+(mode==='mic'?'the microphone':mode==='file'?'the audio file':"the video's sound"):mode==='phone'?"Recording the picture only. Phone audio can't be recorded.":'Recording without sound: open the Mixer to turn one on');
+ const tt=$('recTime'),tell=()=>tt.textContent='■ '+mmss((performance.now()-recT0)/1000)+(at&&(mode!=='phone'||APP.clipState()===CLIP.HEARING)?'':' · no sound');tt.hidden=false;tell();
+ recTick=setInterval(()=>{tell();if(mode==='phone'&&clipTick&&!clipSet)clipAlign()},250);
+ say(mode==='phone'?clipSays():at?'Recording with '+(mode==='mic'?'the microphone':mode==='file'?'the audio file':"the video's sound"):'Recording without sound: open the Mixer to turn one on');
 }
 function endRecUI(){clearInterval(recTick);document.body.classList.remove('recording');$('snapBtn').hidden=true;$('resBtn').disabled=false;shutterName();$('recTime').hidden=true}
-function stopRec(){if(!rec)return;const r=rec;rec=null;endRecUI();try{r.state!=='inactive'&&r.stop()}catch(e){}resize()}
+function stopRec(again){if(!rec)return;const r=rec;rec=null;endRecUI();try{r.state!=='inactive'&&r.stop()}catch(e){}if(!again)clipClose();resize()}
 // Phones pause a hidden page, so finish the clip rather than lose it.
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRec()});
 $('flipQuick').onclick=()=>$('flipBtn').onclick();
@@ -3225,7 +3410,7 @@ function setCap(m){
 }
 function shutterName(){const t=rec?'Stop recording':capMode==='video'?'Record a video clip':'Take a picture';$('shutter').setAttribute('aria-label',t);$('shutter').title=t}
 $('capPhoto').onclick=()=>setCap('photo');$('capVideo').onclick=()=>setCap('video');
-$('shutter').onclick=()=>{if(capMode==='photo'){takePicture();return}if(mode!=='phone')ctx();rec?stopRec():startRec()};
+$('shutter').onclick=()=>{if(capMode==='photo'){takePicture();return}if(mode!=='phone')ctx();rec?stopRec():mode==='phone'?phoneRec():startRec()};
 $('snapBtn').onclick=()=>takePicture();$('recTime').onclick=stopRec;
 
 // Called by sync() whenever a setting changes, and a few times a second for what moves by itself.

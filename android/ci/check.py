@@ -60,6 +60,49 @@ def answer_prompts(wanted, seconds=90):
     check("Android asked for the camera and the microphone", len(answered) == wanted, f"{answered} {on_screen}")
 
 
+def answer_clip_prompt(yes, seconds=40):
+    """Android's own question before anything records what the phone plays."""
+    end, words = time.time() + seconds, []
+    while time.time() < end:
+        nodes = screen()
+        words = [n.get("text") for n in nodes if n.get("text")]
+        for n in nodes:
+            if re.fullmatch("Start( now| recording| sharing)?|Share screen|Next" if yes else "Cancel", n.get("text", ""), re.I):
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+                return words
+        time.sleep(1)
+    print("no question from Android:", words, flush=True)
+    return None
+
+
+# What the newest clip sounds like: its length, how loud it is, its pitch (from 0.5 s after the sound starts)
+# and how long it is silent after that.
+HEAR = """(async()=>{const g=await new Promise(r=>{const o=indexedDB.open('fbviz-gallery',1);o.onsuccess=()=>{
+        const q=o.result.transaction('caps').objectStore('caps').getAll();q.onsuccess=()=>r(q.result.filter(x=>/video/.test(x.type)).at(-1))}});
+    const out={type:g.type,dur:+g.dur.toFixed(1),size:g.blob.size};let b;
+    try{b=await new OfflineAudioContext(2,48000,48000).decodeAudioData(await g.blob.arrayBuffer())}catch(e){out.none=String(e);return JSON.stringify(out)}
+    const d=b.getChannelData(0),N=480,env=[];for(let i=0;i+N<=d.length;i+=N){let s=0;for(let k=0;k<N;k++)s+=d[i+k]**2;env.push(Math.sqrt(s/N))}
+    const at=env.findIndex(v=>v>.02);out.sides=b.numberOfChannels;out.len=+b.duration.toFixed(1);out.starts=at*.01;if(at<0)return JSON.stringify(out);
+    let ups=0;for(let i=(at+50)*N+1;i<(at+150)*N&&i<d.length;i++)if(d[i-1]<0&&d[i]>=0)ups++;
+    out.hz=ups;out.loud=+env[at+50].toFixed(3);out.holes=+(env.slice(at,-20).filter(v=>v<.02).length*.01).toFixed(2);return JSON.stringify(out)})()"""
+
+
+def clip(page, answer=None, seconds=8):
+    """Records a clip. Returns what the page said, what Android asked and what the clip sounds like.
+    Some WebViews offer a format they make nothing with. The page notices within 4 s and starts over."""
+    page.run("capVideo.click();shutter.click()")
+    asked = answer_clip_prompt(answer) if answer is not None else None
+    going = page.wait("document.body.classList.contains('recording')", 20)
+    time.sleep(1)
+    said = page.text("status")
+    time.sleep(seconds)
+    tag = page.text("recTime")
+    page.run("shutter.click()")
+    done = page.wait("/^(Clip|Nothing)/.test(document.getElementById('status').textContent)") and page.text("status")
+    return going, said, tag, done, asked, json.loads(page.run(HEAR)) if str(done).startswith("Clip") else {}
+
+
 def dismiss_hint():
     """The first time an app goes full screen, Android explains how to leave it."""
     for n in screen():
@@ -223,7 +266,53 @@ check("the picture fits between the two bars", page.run("""(()=>{const c=documen
 print("camera hole:", re.findall(r"DisplayCutout\{insets=Rect\([^)]*\)", adb("shell", "dumpsys", "window", "displays"))[:1],
       re.findall(r"camera hole: .*", adb("logcat", "-d", "-s", "FeedbackPage:I")), flush=True)
 photo_in_log(page, "start")
-page.run("statBtn.click();toggle.click()")
+page.run("statBtn.click()")
+
+# A clip has the sound of what plays. Android asks once, and an app can refuse.
+tone(False)
+open_app()
+page.wait("/Hearing/.test(phoneNote.textContent)")
+going, said, tag, done, asked, heard = clip(page, answer=False)
+check("a no records the picture only", going and asked and "needs your OK" in said and "no sound" in tag, f"{asked} {said} {tag} {done} {heard}")
+going, said, tag, done, asked, heard = clip(page, answer=True)
+check("Android asks before a clip gets sound", bool(asked), asked)
+check("a clip has the sound of the music app", going and "with the phone's sound" in said and "no sound" not in tag
+      and abs(heard.get("hz", 0) - 440) < 12 and heard["loud"] > .1 and heard["sides"] == 2, f"{said} {tag} {done} {heard}")
+check("without holes", heard.get("holes", 9) < .3 and heard.get("starts", 9) < 1, heard)
+print("lined up:", re.findall(r"ahead by .*", adb("logcat", "-d", "-s", "FeedbackClip")), flush=True)
+photo_in_log(page, "clip")
+going, said, tag, done, asked, heard = clip(page)
+check("the next clip doesn't ask again", going and abs(heard.get("hz", 0) - 440) < 12, f"{said} {tag} {done} {heard}")
+level = page.run("(async()=>{let m=0;for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,50));m=Math.max(m,parseFloat(mtrL.style.width)||0)}return m})()")
+check("the picture still hears the music", level > 43, f"meter {level:.0f}%")
+tone(True)
+open_app()
+page.wait("/Hearing/.test(phoneNote.textContent)")
+going, said, tag, done, asked, heard = clip(page, answer=True)
+check("leaving the app gives the permission back", bool(asked), asked)
+check("an app that blocks recording stays out of the clip", going and "doesn't let others record" in said and "no sound" in tag
+      and not heard.get("loud"), f"{said} {tag} {done} {heard}")
+# The newest clip went to Photos by itself. The button in the viewer knows, and opens it there.
+page.run("galQuick.click()")
+check("the viewer says the clip is in Photos", page.wait("vSave.textContent==='Open in Photos'", 15), page.text("vSave"))
+time.sleep(1)
+photo_in_log(page, "viewer")
+page.run("vSave.click()")
+time.sleep(6)
+focus = re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))
+check("and opens it there", focus and APP not in focus[0], focus)
+open_app()
+time.sleep(2)
+adb("shell", "rm", "-f", "'/sdcard/Movies/Kaleidolon/'*")
+adb("shell", "content", "delete", "--uri", "content://media/external/video/media")
+page.run("vClose.click();galQuick.click()")
+again = page.wait("vSave.textContent==='Save to Photos'", 10)
+page.run("vSave.click()")
+check("a clip deleted from Photos can be saved again", again and page.wait("vSave.textContent==='Open in Photos'", 15)
+      and page.text("status") == "Saved to Photos", page.text("status"))
+page.run("vClose.click();capPhoto.click()")
+adb("shell", "am", "force-stop", TONE)
+page.run("toggle.click()")
 page.run("[...document.querySelectorAll('#tabs button')].find(b=>/input/i.test(b.textContent)).click()")
 check("quiet when nothing plays", page.wait("/No sound on the phone/.test(phoneNote.textContent)"), page.text("phoneNote"))
 check("the meter is still", page.loudest() < 2)
@@ -297,12 +386,6 @@ check("falls quiet again", quiet and level < 2, f"{page.text('phoneNote')} meter
 
 page.run("shutter.click()")
 check("takes a picture", page.wait("/Picture saved/.test(document.getElementById('status').textContent)"), page.text("status"))
-# Some WebViews offer a format they make nothing with. The page notices within 4 s and starts over with the next.
-page.run("capVideo.click();shutter.click()")
-time.sleep(8)
-page.run("shutter.click()")
-check("records a clip", page.wait("/^(Clip|Nothing)/.test(document.getElementById('status').textContent)")
-      and page.text("status").startswith("Clip"), page.text("status"))
 print("formats:", page.run("""(async()=>{const out=[];
     for(const t of ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus']){
         if(!MediaRecorder.isTypeSupported(t)){out.push(t+': not offered');continue}
