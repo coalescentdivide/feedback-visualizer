@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -22,6 +23,8 @@ final class PhoneAudio {
 
     /** How many samples read and readLong return. The page's PW and SP.x must match. */
     private static final int WINDOW = 2048, LONG_WINDOW = 8192;
+    /** What latest needs, long enough to be found back in another recording: about 80 ms. */
+    private static final int MIN_STRETCH = 4096;
 
     private static final String TAG = "FeedbackAudio";
     private static final int GLOBAL_MIX = 0;
@@ -91,7 +94,7 @@ final class PhoneAudio {
         return read(LONG_WINDOW);
     }
 
-    /** The newest stretch of sound as it is, 8 bits a sample, or null when not listening. */
+    /** The newest stretch of sound without a gap in it, 8 bits a sample. Null when there isn't a good one. */
     byte[] latest() {
         synchronized (lock) {
             if (visualizer == null) return null;
@@ -100,7 +103,8 @@ final class PhoneAudio {
             } catch (RuntimeException e) {
                 return null;
             }
-            return window.samples.clone();
+            int all = window.samples.length, good = window.unbroken;
+            return good < MIN_STRETCH ? null : Arrays.copyOfRange(window.samples, all - good, all);
         }
     }
 

@@ -16,6 +16,8 @@ final class SampleWindow {
     private static final int MAX_STEP_BACK = 1024;
 
     final byte[] samples;
+    /** How many samples at the end are known to follow each other without a gap. */
+    int unbroken;
 
     SampleWindow(int size) {
         samples = new byte[size];
@@ -39,6 +41,7 @@ final class SampleWindow {
                 }
             }
         }
+        unbroken = fresh == n ? n : Math.min(samples.length, unbroken + fresh);
         System.arraycopy(samples, fresh, samples, 0, samples.length - fresh);
         System.arraycopy(snapshot, n - fresh, samples, samples.length - fresh, fresh);
         return fresh;

@@ -27,6 +27,22 @@ public class SampleWindowTest {
     }
 
     @Test
+    public void knowsHowMuchIsUnbroken() {
+        byte[] sound = music(20000, 1);
+        SampleWindow window = new SampleWindow(SIZE);
+        window.add(snap(sound, SNAP));
+        assertEquals(SNAP, window.unbroken);
+        window.add(snap(sound, SNAP + 300));
+        window.add(snap(sound, SNAP + 300));
+        assertEquals(SNAP + 300, window.unbroken);
+        window.add(snap(sound, SNAP + 800));
+        window.add(snap(sound, SNAP + 1500));
+        assertEquals(SIZE, window.unbroken);
+        window.add(snap(sound, 9000)); // too late to join up
+        assertEquals(SNAP, window.unbroken);
+    }
+
+    @Test
     public void joinsOverlappingSnapshotsWithoutGaps() {
         for (double loudness : new double[] {1, .1, .03}) {
             byte[] sound = music(200000, loudness);

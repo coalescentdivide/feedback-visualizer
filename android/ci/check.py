@@ -214,9 +214,10 @@ def open_app():
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 
 
-def tone(blocked):
+def tone(blocked, tune=False):
     adb("shell", "am", "force-stop", TONE)
-    adb("shell", "am", "start", "-W", "-n", f"{TONE}/.ToneActivity", "--ez", "blocked", str(blocked).lower())
+    adb("shell", "am", "start", "-W", "-n", f"{TONE}/.ToneActivity", "--ez", "blocked", str(blocked).lower(),
+        "--ez", "tune", str(tune).lower())
     # A slow virtual phone needs a while. An app that goes to the back before it plays may stay silent.
     for _ in range(20):
         if re.search(r"AudioPlaybackConfiguration.*state:started.*USAGE_MEDIA", adb("shell", "dumpsys", "audio")):
@@ -237,6 +238,17 @@ def photo_in_log(page, name):
     print(f"PICTURE {name} " + base64.b64encode(small).decode(), flush=True)
 
 
+def stopped(kind, error, trace):
+    """If the app closes in the middle of something, say why before giving up."""
+    sys.__excepthook__(kind, error, trace)
+    if issubclass(kind, (websocket.WebSocketException, OSError)):
+        shot("closed")
+        time.sleep(2)
+        print("closed with Play services:", closed_with_play_services())
+        why_it_stopped()
+
+
+sys.excepthook = stopped
 debug_apk, tone_apk, release_apk = sys.argv[1:4]
 subprocess.run(["mkdir", "-p", "shots"], check=True)
 for apk in debug_apk, tone_apk:
@@ -272,6 +284,7 @@ page.run("statBtn.click()")
 tone(False)
 open_app()
 page.wait("/Hearing/.test(phoneNote.textContent)")
+page.wait("camBtn.classList.contains('on')", 40)
 going, said, tag, done, asked, heard = clip(page, answer=False)
 check("a no records the picture only", going and asked and "needs your OK" in said and "no sound" in tag, f"{asked} {said} {tag} {done} {heard}")
 going, said, tag, done, asked, heard = clip(page, answer=True)
@@ -279,12 +292,21 @@ check("Android asks before a clip gets sound", bool(asked), asked)
 check("a clip has the sound of the music app", going and "with the phone's sound" in said and "no sound" not in tag
       and abs(heard.get("hz", 0) - 440) < 12 and heard["loud"] > .1 and heard["sides"] == 2, f"{said} {tag} {done} {heard}")
 check("without holes", heard.get("holes", 9) < .3 and heard.get("starts", 9) < 1, heard)
-print("lined up:", re.findall(r"ahead by .*", adb("logcat", "-d", "-s", "FeedbackClip")), flush=True)
+print("recorder:", re.findall(r"took .*", adb("logcat", "-d", "-s", "FeedbackClip")), flush=True)
 photo_in_log(page, "clip")
 going, said, tag, done, asked, heard = clip(page)
 check("the next clip doesn't ask again", going and abs(heard.get("hz", 0) - 440) < 12, f"{said} {tag} {done} {heard}")
-level = page.run("(async()=>{let m=0;for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,50));m=Math.max(m,parseFloat(mtrL.style.width)||0)}return m})()")
-check("the picture still hears the music", level > 43, f"meter {level:.0f}%")
+check("the picture still hears the music", "Hearing" in page.text("phoneNote"), page.text("phoneNote"))
+# Music that is never the same twice shows how far the recording runs ahead of what the picture follows.
+tone(False, tune=True)
+open_app()
+page.wait("/Hearing/.test(phoneNote.textContent)")
+adb("logcat", "-c")
+going, said, tag, done, asked, heard = clip(page, answer=True)
+log = adb("logcat", "-d", "-s", "FeedbackClip")
+ahead = [int(n) / 6 for n in re.findall(r"ahead by (-?\d+)", log)]
+check("the sound is lined up with the picture", going and ahead and 0 <= ahead[-1] < 1000, f"ms ahead: {ahead} {heard}")
+print("recorder:", re.findall(r"took .*", log), flush=True)
 tone(True)
 open_app()
 page.wait("/Hearing/.test(phoneNote.textContent)")

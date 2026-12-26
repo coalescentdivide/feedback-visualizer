@@ -5,6 +5,7 @@ import android.media.AudioFormat;
 import android.media.AudioPlaybackCaptureConfiguration;
 import android.media.AudioRecord;
 import android.media.projection.MediaProjection;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
 
@@ -100,6 +101,7 @@ final class ClipSound {
     private void loop(AudioRecord from) {
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
         short[] block = new short[RATE / 100 * CHANNELS]; // 10 ms
+        long began = SystemClock.elapsedRealtime(), taken = 0;
         while (running) {
             int n = from.read(block, 0, block.length);
             if (n < 0) {
@@ -107,10 +109,12 @@ final class ClipSound {
                     Log.e(TAG, "reading failed: " + n);
                     state = State.ERROR;
                 }
-                return;
+                break;
             }
             add(block, n);
+            taken += n / CHANNELS;
         }
+        Log.i(TAG, "took " + taken * 1000 / RATE + " ms of sound in " + (SystemClock.elapsedRealtime() - began) + " ms");
     }
 
     private void add(short[] block, int n) {

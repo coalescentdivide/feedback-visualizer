@@ -6,6 +6,8 @@ import android.media.AudioFormat;
 import android.media.AudioTrack;
 import android.os.Bundle;
 
+import java.util.Random;
+
 /** Stands in for a music app in the automated test. Plays until it is force-stopped. */
 public class ToneActivity extends Activity {
     private static AudioTrack track; // held here, or garbage collection stops the tone
@@ -14,9 +16,15 @@ public class ToneActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         boolean blocked = getIntent().getBooleanExtra("blocked", false);
-        short[] pcm = new short[48000];
+        // One note, or something like music: other notes all the time, so that no two moments sound the same.
+        boolean tune = getIntent().getBooleanExtra("tune", false);
+        short[] pcm = new short[tune ? 5 * 48000 : 48000];
+        Random random = new Random(1);
+        double hz = 440, phase = 0;
         for (int i = 0; i < pcm.length; i++) {
-            pcm[i] = (short) (Math.sin(2 * Math.PI * 440 * i / 48000) * 16384);
+            if (tune && i % 6000 == 0) hz = 80 + random.nextInt(900);
+            phase += 2 * Math.PI * hz / 48000;
+            pcm[i] = (short) (Math.sin(phase) * 16384);
         }
         track = new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder()
