@@ -372,7 +372,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 106</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 107</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -450,11 +450,10 @@ const P=[
  ['sy','Shift Y',-.3,.3,.001,0,'m'],
  ['fric','Friction',0,1,.01,0,'m'],
  ['views','Number of copies',1,3,1,1,'c'],
- ['border','Copy frame lines',0,1,.01,0,'c'],
  ...[1,2,3].flatMap(i=>[
   ['c'+i+'s','Size',.1,1.2,.005,i>1?.5:1,'c'+i],
   ['c'+i+'r','Rotate',-3.1416,3.1416,.005,0,'c'+i],
-  ['c'+i+'x','Shift X',-1.2,1.2,.005,[0,-.5,.5][i-1],'c'+i],
+  ['c'+i+'x','Shift X',-1.5,1.5,.005,[0,-.5,.5][i-1],'c'+i],
   ['c'+i+'y','Shift Y',-1,1,.005,0,'c'+i]]),
  ['hue','Hue shift per pass',0,.3,.001,.03,'l'],
  ['decay','Persistence',.8,1,.001,.965,'l'],
@@ -492,16 +491,15 @@ const wrapDef=k=>/^c\dr$/.test(k)?1:0;
 const isAng=k=>/^c\dr$/.test(k)||k==='rot';
 // steps is how many passes the loop makes each frame while there's no echo delay. It was a slider up to
 // Version 104.
-const S={steps:2,trailMode:0,hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,atk:.03,lo:1.03,hi:1.07,f:1}}};
+// border: lines around the copies, a slider up to Version 106. fit: Shift X counts in half widths of the frame (see fitX). 0 is a look from before Version 107.
+const S={steps:2,fit:1,border:0,trailMode:0,hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,atk:.03,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
-const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0,clr:0,back:0,echo:0,gnum:2,gsize:1.4,trailMode:0,fit:0};
-// fit: Shift X of the copies counts in half widths of the frame instead of half heights, so that copies
-// side by side stay inside the frame at any shape. The two are the same at 1:1.
+const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,c2s:.5,c2r:0,c2x:-.5,c2y:0,c3s:.5,c3r:0,c3x:.5,c3y:0,blend:0,layer:1,border:0,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0,clr:0,back:0,echo:0,gnum:2,gsize:1.4,trailMode:0,fit:1};
 // Recursive copies: each copy is the whole previous frame, shrunk, turned and placed,
 // layered over the source so every change travels down the spiral one level per pass.
 const IFS={blend:1,layer:0,cam:1,csize:1,steps:1,decay:.99,con:1,hue:.01,border:.5};
-try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);S.auto=0;if(!o.hudOff){S.hud=0;S.hudOff=1}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('fbviz2')||'{}');Object.assign(S,o);if('zoom' in o&&!o.fit)S.fit=0;S.auto=0;if(!o.hudOff){S.hud=0;S.hudOff=1}}catch(e){}
 // A slider's motion settings before the user has touched them. The ghost pulse starts on a steady
 // speed; everything else starts on a slow glide.
 //
@@ -539,14 +537,14 @@ const hear=(style,lo,hi,more)=>({t:'audio',...SHAPES[style],m:style,lo,hi,...mor
 const drift=(sp,lo,hi)=>({t:'glide',sp,lo,hi}),turning=(sp,y=1)=>({t:'speed',at:'speed',sp,y});
 const PULSE=1,SPEED=2,CUTS=4,FOLLOW=5;
 const PRESETS={
- 'Endless spiral':{...IFS,views:1,c1s:.84,c1r:.3,c1x:.1,c1y:.04},
- 'Triangle':{...IFS,fit:1,views:3,c1s:.5,c1r:0,c1x:0,c1y:.5,c2s:.5,c2r:0,c2x:-.6,c2y:-.45,c3s:.5,c3r:0,c3x:.6,c3y:-.45},
+ 'Endless spiral':{...IFS,fit:0,views:1,c1s:.84,c1r:.3,c1x:.1,c1y:.04},
+ 'Triangle':{...IFS,views:3,c1s:.5,c1r:0,c1x:0,c1y:.5,c2s:.5,c2r:0,c2x:-.6,c2y:-.45,c3s:.5,c3r:0,c3x:.6,c3y:-.45},
  // The spiral, with every turn a moment behind the one before: bass and turns travel down it.
- 'Ouroboros':{...IFS,c1x:.12,c1y:.05,echo:.18,hue:.02,border:.35,
+ 'Ouroboros':{...IFS,c1x:.15,c1y:.05,echo:.18,hue:.02,border:.35,
   au:{c1s:hear(PULSE,.8,.93,{f:1,g:.7}),c1r:drift(5,-.55,.55)}},
  // Frames in frames that swing like a snake, each one following the one before it.
  'Hall of mirrors':{...IFS,echo:.25,hue:.015,border:.5,
-  au:{c1s:hear(PULSE,.78,.88,{f:1,g:.9}),c1r:drift(8,-.1,.1),c1x:drift(9,-.07,.07),c1y:drift(7,-.12,.12)}},
+  au:{c1s:hear(PULSE,.78,.88,{f:1,g:.9}),c1r:drift(8,-.1,.1),c1x:drift(9,-.12,.12),c1y:drift(7,-.12,.12)}},
  'Tree of life':{...IFS,views:3,mirror:1,c1x:0,c1y:.42,c2x:-.5,c2y:-.4,c3x:.5,c3y:-.4,echo:.12,hue:.05,border:.35,
   au:{c1s:hear(PULSE,.58,.7,{f:1,g:.6}),c1r:drift(6,-.3,.3),c2s:hear(FOLLOW,.42,.56,{f:2}),c3s:hear(FOLLOW,.42,.56,{f:2}),c2r:drift(7,-1.1,-.4),c3r:drift(7,.4,1.1)}},
  'Flower of life':{...IFS,kal:12,views:3,c1y:0,c2y:0,c3x:0,c3y:0,echo:.08,hue:.09,con:1.2,fade:.03,border:.35,
@@ -561,10 +559,10 @@ const PRESETS={
   au:{rot:turning(.8),hue:hear(FOLLOW,.1,.3,{f:2,g:.8}),zoom:hear(PULSE,.92,1.1,{f:1,g:.9})}},
  'Prism':{blend:9,mirror:1,csize:1,cam:.8,decay:.97,con:1.05,
   au:{zoom:hear(FOLLOW,.88,1,{f:1,g:.5}),rot:drift(5,-.12,.12),sy:drift(4,-.06,.06)}},
- 'Quicksilver':{...IFS,blend:10,views:2,c1s:.9,c2s:.6,c2x:.3,c2y:.2,echo:.06,decay:.995,con:1.15,hue:.03,fade:.05,fcirc:.75,border:0,back:1,
+ 'Quicksilver':{...IFS,blend:10,views:2,c1s:.9,c2s:.6,c2x:.5,c2y:.2,echo:.06,decay:.995,con:1.15,hue:.03,fade:.05,fcirc:.75,border:0,back:1,
   au:{zoom:hear(PULSE,.95,1.06,{f:1,g:2,hits:4}),c1r:drift(6,-.45,.45),c2r:turning(1,2)}},
  // Jumps to another angle when the music suddenly changes.
- 'Cipher':{...IFS,blend:13,views:2,c1x:-.4,c1y:.2,c2x:.45,c2y:-.25,decay:.98,hue:.03,border:.2,
+ 'Cipher':{...IFS,blend:13,views:2,c1x:-.65,c1y:.2,c2x:.7,c2y:-.25,decay:.98,hue:.03,border:.2,
   au:{c1r:hear(CUTS,.2,1.4,{g:2}),c1s:hear(PULSE,.6,.75,{f:1,g:.5}),c2r:turning(1,2),c2s:hear(FOLLOW,.45,.65,{f:2})}},
  'Heartbeat':{...IFS,blend:8,c1s:.86,echo:.2,con:1.15,hue:.12,border:.5,ghost:.65,gsize:1.8,
   au:{ghost:{t:'audio',f:1,trig:1,g:.9},clr:hear(PULSE,.15,.35,{f:1,g:.8}),c1r:drift(4,-.12,.12)}},
@@ -610,7 +608,7 @@ function tidy(){
  for(const k of ['techo','tgap']){delete S[k];delete S.lock[k]}
  // A fade time that moved by itself settles in the middle.
  {const t=S.au.gtime;S.gtime=t&&t.on?(t.lo+t.hi)/2:S.gtime||.6;delete S.lock.gtime}
- delete S.lock.steps;
+ delete S.lock.steps;delete S.lock.border;
  for(const k in S.au){
   if(!RANGE[k]){delete S.au[k];continue}
   const a=S.au[k];if(a.g==null)a.g=1.2;if(a.m==null)a.m=1;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.atk==null)a.atk=.03;
@@ -628,7 +626,7 @@ const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(S))}catch(e){}h
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
 // Each value in the unit it means: degrees, times, percent, hertz or seconds.
-const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',border:'pc',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',lev:'pc',fric:'pc',clr:'pc',back:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',echo:'s',autot:'s'};
+const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',lev:'pc',fric:'pc',clr:'pc',back:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',echo:'s',autot:'s'};
 const show=(k,v)=>{
  v=+v;const u=UNIT[k]||(isAng(k)?k==='rot'?'deg':'deg0':/^c\ds$/.test(k)?'x':'');
  if(u==='deg'||u==='deg0')return (v*180/Math.PI).toFixed(u==='deg'?1:0).replace(/^-(0(\.0)?)$/,'$1')+'°';
@@ -833,7 +831,7 @@ function applyPreset(n){
  for(const k in au){const a=S.au[k]=Object.assign(newAu(k),{on:1},au[k]);a.dec=a.g;if(!(k in p))S[k]=a.lo}
  if(au.ghost)S.gtime=S.au.ghost.g;
  for(const k in PH)delete PH[k];
- lastLook=n;sync();save();say(n);
+ resize();lastLook=n;sync();save();say(n);
 }
 $('mirror').onclick=()=>{S.mirror=S.mirror?0:1;sync();save()};
 $('trailMode').onchange=e=>{
@@ -844,14 +842,8 @@ $('trailMode').onchange=e=>{
 };
 $('blend').onchange=e=>{S.blend=+e.target.value;save()};
 $('l_blend').onclick=()=>{if(S.lock.blend)delete S.lock.blend;else S.lock.blend=1;sync();save()};
-// Takes fit off without moving the copies.
-function unfit(){
- for(const i of [1,2,3]){const k='c'+i+'x',a=S.au[k];S[k]*=W/H;if(a){a.lo*=W/H;a.hi*=W/H}}
- S.fit=0;
-}
 function randomize(glide){
  const r=(a,b)=>a+Math.random()*(b-a);
- if(S.fit&&![1,2,3].some(i=>S.lock['c'+i+'x']))unfit();
  const before={};P.forEach(([k])=>before[k]=S[k]);
  // Locked sliders keep their value.
  const put=o=>{for(const k in o)if(!S.lock[k])S[k]=o[k]};
@@ -867,7 +859,7 @@ function randomize(glide){
   views:Math.floor(r(1,4)),
   zoom:ifs?r(.95,1.05):r(.96,1.1), rot:ifs?r(-.1,.1):r(-.15,.15),
   sx:ifs?r(-.05,.05):r(-.03,.03), sy:ifs?r(-.05,.05):r(-.03,.03),
-  border:pick(.4,0,r(.1,.8)), fade:pick(.5,0,r(.05,.35)), fcirc:pick(.7,1,r(.4,.95)),
+  fade:pick(.5,0,r(.05,.35)), fcirc:pick(.7,1,r(.4,.95)),
   hue:r(0,ifs?.06:.1), decay:ifs?r(.96,.995):r(.94,.985), con:ifs?r(1,1.3):r(1.05,1.5),
   chroma:r(0,.012), blur:r(0,ifs?.5:1), kal:pick(.5,0,Math.floor(r(2,9))),
   layer:ifs?pick(.5,0,r(.05,.6)):pick(.5,1,r(.3,1)),
@@ -875,7 +867,7 @@ function randomize(glide){
   ghost:pick(ghAudio?0:.7,0,r(.35,.75)), gnum:Math.floor(r(1,5)), gsize:r(1.15,1.8)
  };
  for(let i=1;i<=3;i++)Object.assign(o,{['c'+i+'s']:r(.35,.85),['c'+i+'r']:r(-2,2),['c'+i+'x']:r(-.7,.7),['c'+i+'y']:r(-.6,.6)});
- put(o);S.steps=Math.min(2,S.steps);
+ put(o);S.steps=Math.min(2,S.steps);S.border=0;
  // A ghost pulse that Randomize turns on beats at a steady speed; one set to Audio stays on it.
  if(!S.lock.ghost&&!ghAudio)S.au.ghost=Object.assign(newAu('ghost'),S.au.ghost,{on:S.ghost>0?1:0,t:'speed',at:'speed',sp:Math.round(r(40,110))},ghFade(S.gtime=r(.35,.9)));
  if(!S.lock.mirror)S.mirror=Math.random()<.25?1:0;
@@ -1430,8 +1422,20 @@ function frameRect(){
  let fw=w,fh=w/a;if(fh>h){fh=h;fw=h*a}
  return {x:(w-fw)/2,y:top+(h-fh)/2,w:fw,h:fh};
 }
+// Shift X counts in half widths of the frame and Shift Y in half heights, so copies keep their places
+// in the frame whatever its shape a (width by height), and a fractal that is whole at 1:1 is whole at any.
+// A kaleidoscope is round: there both count in half heights.
+const fitX=(kal,a)=>Math.round(kal)>1?1:a;
+// Up to Version 106 both always did. Such a look gets the numbers that leave it as it is in this frame.
+function fitOld(a){
+ const by=1/fitX(S.kal,a);S.fit=1;
+ for(const k of ['sx','c1x','c2x','c3x']){S[k]*=by;const m=S.au[k];if(m){m.lo*=by;m.hi*=by}}
+ sync();save();
+}
 function resize(){
  const fr=frameRect();
+ // One that takes the source's shape has to wait for the source.
+ if(!S.fit&&(S.aspect!=='source'||srcAsp))fitOld(fr.w/fr.h);
  document.body.classList.toggle('full',S.aspect==='fill'&&$('panel').classList.contains('hide'));
  Object.assign(cv.style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
  Object.assign($('flash').style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
@@ -2133,7 +2137,7 @@ function envStep(st,a,dt){
 }
 // Friction is one top speed for everything that moves the picture. How far a slider moves it when it
 // changes by 1, in half screen heights: the ones that work on every pass add up over the passes in view.
-const PULL={zoom:15,rot:15,sx:10,sy:10,csize:1},pullOf=k=>PULL[k]||(/^c\d.$/.test(k)?2:0);
+const PULL={zoom:15,rot:15,sx:10,sy:10,csize:1},pullOf=k=>(PULL[k]||(/^c\d.$/.test(k)?2:0))*(/^(sx|c\dx)$/.test(k)?fitX(S.kal,W/H):1);
 // The top speed, in half heights a second. There is none at 0, and it is 0.6 at full friction.
 const topSpeed=()=>S.fric>0?.6*Math.pow(S.fric,-2.3):Infinity;
 // The share that is left of a speed v. Well below the top speed that is all of it.
@@ -2205,13 +2209,13 @@ let last=performance.now(),ft=16.7;
 // Hands the loop its settings, for a picture w by h at t seconds. The magic wand's small copy (h
 // under H) gets its blur and outlines scaled down to match.
 function loopSet(E,t,w,h){
- const u=fbP.u,z=h/H;
+ const u=fbP.u,z=h/H,fx=S.fit?fitX(E.kal,w/h):1;
  gl.useProgram(fbP.p);gl.viewport(0,0,w,h);
  gl.uniform1i(u.P,0);gl.uniform1i(u.C,2);
  gl.uniform2f(u.R,w,h);
- gl.uniform1f(u.Z,E.zoom);gl.uniform1f(u.A,E.rot);gl.uniform2f(u.S,E.sx,E.sy);gl.uniform1f(u.H,E.hue);
+ gl.uniform1f(u.Z,E.zoom);gl.uniform1f(u.A,E.rot);gl.uniform2f(u.S,E.sx*fx,E.sy);gl.uniform1f(u.H,E.hue);
  gl.uniform1f(u.V,Math.round(E.views));
- for(let i=0;i<3;i++){const j='c'+(i+1);cvA[i*4]=E[j+'s'];cvA[i*4+1]=E[j+'r'];cvA[i*4+2]=E[j+'x']*(S.fit?w/h:1);cvA[i*4+3]=E[j+'y']}
+ for(let i=0;i<3;i++){const j='c'+(i+1);cvA[i*4]=E[j+'s'];cvA[i*4+1]=E[j+'r'];cvA[i*4+2]=E[j+'x']*fx;cvA[i*4+3]=E[j+'y']}
  gl.uniform4fv(u['CV[0]'],cvA);
  gl.uniform1f(u.D,E.decay);gl.uniform1f(u.K,Math.round(E.kal));gl.uniform1f(u.M,S.mirror);
  gl.uniform1f(u.X,E.chroma);gl.uniform1f(u.B,E.blur*z);gl.uniform1f(u.Q,E.con);
@@ -2453,8 +2457,8 @@ function* wandSearch(){
  if(performance.now()>wandAgain&&(now.bad<1||(yield* wandTry({},1)).bad<1))return {mv:{}};
  const free=k=>!S.lock[k],V=Math.round(S.views),t0=performance.now(),all=[];
  const first=['cam','layer','fade'].filter(free);
- const rest=['decay','con','ckey','csize','zoom','c1s','c2s','c3s','border','trail','views','hue','blur','fcirc'].filter(k=>free(k)
-  &&!((k==='c2s'&&V<2)||(k==='c3s'&&V<3)||((k==='border'||k==='trail')&&!S[k])));
+ const rest=['decay','con','ckey','csize','zoom','c1s','c2s','c3s','trail','views','hue','blur','fcirc'].filter(k=>free(k)
+  &&!((k==='c2s'&&V<2)||(k==='c3s'&&V<3)||(k==='trail'&&!S[k])));
  const ok=(mv,k,d)=>{const m=wandMove(k,d);return m&&Object.assign({},mv,{[k]:m})};
  // Every one of the keys moved both ways, on top of the moves mv: a little, then half its length,
  // then to the end. The first size that works wins. Of several, one that isn't following the sound,
@@ -2722,7 +2726,6 @@ const ICON={
  views:'<rect x="4" y="8" width="12" height="12" rx="2.5"/><path d="M8.5 4.5H17A3 3 0 0 1 20 7.5V16"/>',
  layers:'<path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 13l8 4.5L20 13"/>',
  size:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
- border:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/>',
  kal:'<path d="M12 3.5l7.4 4.25v8.5L12 20.5l-7.4-4.25v-8.5z"/><path d="M12 3.5v17M4.6 7.75l14.8 8.5M19.4 7.75L4.6 16.25"/>',
  mirror:'<path d="M12 3.5v17" stroke-dasharray="2 3"/><path d="M8.5 7L3.5 17h5zM15.5 7l5 10h-5z"/>',
  aspect:'<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M7 11.5V9h2.5M17 12.5V15h-2.5"/>',
@@ -2765,7 +2768,7 @@ const copyCtl=()=>[...(Math.round(S.views)>1?[['c','copy','Copy '+ctab,'layers']
 const MODES=[
  ['looks','Presets'],
  ['motion','Transform',()=>[['r','zoom','Zoom','zoom'],['r','rot','Rotate','rot'],['r','sx','Shift X','sx'],['r','sy','Shift Y','sy'],['r','fric','Friction','fric']]],
- ['copies','Copies',()=>[['s','blend','Blend','blend'],['r','views','Copies','views'],...copyCtl(),['r','border','Outline','border']]],
+ ['copies','Copies',()=>[['s','blend','Blend','blend'],['r','views','Copies','views'],...copyCtl()]],
  ['shape','Shape',()=>[['r','kal','Kaleido','kal'],['b','mirror','Mirror','mirror'],['s','aspect','Frame','aspect'],['r','fade','Edge fade','fade'],['r','fcirc','Fade shape','fcirc']]],
  ['color','Color',()=>[['r','hue','Hue shift','hue'],['r','con','Contrast','con'],['r','decay','Persist','decay'],['r','chroma','Fringe','chroma'],['r','blur','Blur','blur']]],
  ['effects','Effects',()=>[['r','trail','Trails','trail'],['s','trailMode','Trail style','trailMode'],['r','echo','Echo delay','echo'],['r','ghost','Ghost pulse','ghost'],['s','guardSel','Flash guard','guard']]],
@@ -2864,7 +2867,7 @@ $('tiles').onclick=e=>{
 };
 
 // ---- the dial ----
-const NAME={zoom:'Zoom per pass',rot:'Rotate per pass',hue:'Hue shift per pass',decay:'Persistence',kal:'Kaleidoscope slices',ckey:'Drop dark parts of the source',layer:'Source layer: behind to on top',clr:'Clear center: the source shows through',back:'Background: the source fills the empty spots',echo:'Echo delay: each copy is this much later',fcirc:'Fade shape: circle to edges only',cam:'Source strength',csize:'Source size',border:'Copy outline',con:'Contrast',chroma:'Color fringe',autot:'New look every'};
+const NAME={zoom:'Zoom per pass',rot:'Rotate per pass',hue:'Hue shift per pass',decay:'Persistence',kal:'Kaleidoscope slices',ckey:'Drop dark parts of the source',layer:'Source layer: behind to on top',clr:'Clear center: the source shows through',back:'Background: the source fills the empty spots',echo:'Echo delay: each copy is this much later',fcirc:'Fade shape: circle to edges only',cam:'Source strength',csize:'Source size',con:'Contrast',chroma:'Color fringe',autot:'New look every'};
 const dialName=k=>{const m=k.match(/^c([123])([srxy])$/);return m?`Copy ${m[1]} ${{s:'size',r:'rotate',x:'shift X',y:'shift Y'}[m[2]]}`:NAME[k]||P.find(p=>p[0]===k)[1]};
 // The part of a control the dial turns: the slider itself, or one of its motion settings.
 const dialInput=()=>$(dial.part?`q_${dial.part}_${dial.key}`:'r_'+dial.key);
