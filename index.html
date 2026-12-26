@@ -372,7 +372,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 105</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 106</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -495,7 +495,9 @@ const isAng=k=>/^c\dr$/.test(k)||k==='rot';
 const S={steps:2,trailMode:0,hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,m:1,atk:.03,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
-const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0,clr:0,back:0,echo:0,gnum:2,gsize:1.4,trailMode:0};
+const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,blend:0,layer:1,border:0,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0,clr:0,back:0,echo:0,gnum:2,gsize:1.4,trailMode:0,fit:0};
+// fit: Shift X of the copies counts in half widths of the frame instead of half heights, so that copies
+// side by side stay inside the frame at any shape. The two are the same at 1:1.
 // Recursive copies: each copy is the whole previous frame, shrunk, turned and placed,
 // layered over the source so every change travels down the spiral one level per pass.
 const IFS={blend:1,layer:0,cam:1,csize:1,steps:1,decay:.99,con:1,hue:.01,border:.5};
@@ -538,7 +540,7 @@ const drift=(sp,lo,hi)=>({t:'glide',sp,lo,hi}),turning=(sp,y=1)=>({t:'speed',at:
 const PULSE=1,SPEED=2,CUTS=4,FOLLOW=5;
 const PRESETS={
  'Endless spiral':{...IFS,views:1,c1s:.84,c1r:.3,c1x:.1,c1y:.04},
- 'Triangle':{...IFS,views:3,c1s:.5,c1r:0,c1x:0,c1y:.5,c2s:.5,c2r:0,c2x:-.6,c2y:-.45,c3s:.5,c3r:0,c3x:.6,c3y:-.45},
+ 'Triangle':{...IFS,fit:1,views:3,c1s:.5,c1r:0,c1x:0,c1y:.5,c2s:.5,c2r:0,c2x:-.6,c2y:-.45,c3s:.5,c3r:0,c3x:.6,c3y:-.45},
  // The spiral, with every turn a moment behind the one before: bass and turns travel down it.
  'Ouroboros':{...IFS,c1x:.12,c1y:.05,echo:.18,hue:.02,border:.35,
   au:{c1s:hear(PULSE,.8,.93,{f:1,g:.7}),c1r:drift(5,-.55,.55)}},
@@ -842,8 +844,14 @@ $('trailMode').onchange=e=>{
 };
 $('blend').onchange=e=>{S.blend=+e.target.value;save()};
 $('l_blend').onclick=()=>{if(S.lock.blend)delete S.lock.blend;else S.lock.blend=1;sync();save()};
+// Takes fit off without moving the copies.
+function unfit(){
+ for(const i of [1,2,3]){const k='c'+i+'x',a=S.au[k];S[k]*=W/H;if(a){a.lo*=W/H;a.hi*=W/H}}
+ S.fit=0;
+}
 function randomize(glide){
  const r=(a,b)=>a+Math.random()*(b-a);
+ if(S.fit&&![1,2,3].some(i=>S.lock['c'+i+'x']))unfit();
  const before={};P.forEach(([k])=>before[k]=S[k]);
  // Locked sliders keep their value.
  const put=o=>{for(const k in o)if(!S.lock[k])S[k]=o[k]};
@@ -1036,7 +1044,7 @@ async function restoreInput(inp,n){
 function applySaved(n){
  const p=mine[n];if(!p)return;
  const keep={res:S.res,look:S.look,lev:S.lev,fric:S.fric,lowhz:S.lowhz,hihz:S.hihz,facing:S.facing,hud:S.hud,hudOff:S.hudOff,auto:S.auto};
- Object.assign(S,{trail:0,ghost:0,fcirc:1,clr:0,back:0,echo:0},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
+ Object.assign(S,{trail:0,ghost:0,fcirc:1,clr:0,back:0,echo:0,fit:0},JSON.parse(JSON.stringify(p)),keep);delete S.saved;delete S.input;
  tidy();
  for(const k in PH)delete PH[k];
  lastLook='m:'+n;sync();save();resize();say('Loaded '+n);
@@ -2203,7 +2211,7 @@ function loopSet(E,t,w,h){
  gl.uniform2f(u.R,w,h);
  gl.uniform1f(u.Z,E.zoom);gl.uniform1f(u.A,E.rot);gl.uniform2f(u.S,E.sx,E.sy);gl.uniform1f(u.H,E.hue);
  gl.uniform1f(u.V,Math.round(E.views));
- for(let i=0;i<3;i++){const j='c'+(i+1);cvA[i*4]=E[j+'s'];cvA[i*4+1]=E[j+'r'];cvA[i*4+2]=E[j+'x'];cvA[i*4+3]=E[j+'y']}
+ for(let i=0;i<3;i++){const j='c'+(i+1);cvA[i*4]=E[j+'s'];cvA[i*4+1]=E[j+'r'];cvA[i*4+2]=E[j+'x']*(S.fit?w/h:1);cvA[i*4+3]=E[j+'y']}
  gl.uniform4fv(u['CV[0]'],cvA);
  gl.uniform1f(u.D,E.decay);gl.uniform1f(u.K,Math.round(E.kal));gl.uniform1f(u.M,S.mirror);
  gl.uniform1f(u.X,E.chroma);gl.uniform1f(u.B,E.blur*z);gl.uniform1f(u.Q,E.con);
