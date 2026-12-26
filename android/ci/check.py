@@ -247,16 +247,16 @@ time.sleep(3)
 after = page.loudest()
 check("same reaction when turned up", before > 43 and abs(after - before) < 12, f"{before:.0f}% then {after:.0f}%")
 
-# The sound level is the user's own: a quarter of it halves the meter, which shows the square root.
+# The sound level is the user's own: a quarter of it is a quarter of the meter.
 at = {}
 for part in 1, .25, 0:
     page.run(f"r_lev.value={part};r_lev.dispatchEvent(new Event('input'))")
     time.sleep(3)  # the meter falls slowly
     at[part] = page.loudest()
-check("the sound level scales what it hears", at[1] > 43 and abs(at[.25] - at[1] / 2) < 8 and at[0] < 2, at)
+check("the sound level scales what it hears", at[1] > 43 and abs(at[.25] - at[1] / 4) < 8 and at[0] < 2, at)
 page.run("r_lev.value=1;r_lev.dispatchEvent(new Event('input'))")
 # The Mixer lists everything that moves, with a live level. Out of the box that's the zoom, with the sound.
-page.run("for(const id of ['f_zoom','m_zoom']){const e=document.getElementById(id);e.value='0';e.dispatchEvent(new Event('change'))}")
+page.run("for(const id of ['f_zoom','tr_zoom']){const e=document.getElementById(id);e.value='0';e.dispatchEvent(new Event('change'))}")
 page.run("document.querySelector('#modes [data-m=mixer]').click()")
 moves = page.wait("""(()=>{const b=document.querySelectorAll('#live .live');return b.length===1&&b[0].dataset.k==='zoom'
     &&+b[0].querySelector('.lv i').style.transform.match(/[\\d.]+/)[0]>.4})()""", 10)
