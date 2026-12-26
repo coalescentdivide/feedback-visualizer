@@ -47,7 +47,7 @@ public class SoundLagTest {
         float[] sound = music(RATE * 4);
         for (int rate : new int[] {48000, 44100}) {
             for (double volume : new double[] {1, .05}) {
-                for (int ms : new int[] {0, 35, 180, 420, 900}) {
+                for (int ms : new int[] {-45, -20, -5, 0, 35, 180, 420, 900}) {
                     int end = RATE * 3, lag = SoundLag.find(recorded(sound, end),
                             SoundLag.thin(seen(sound, end - ms * RATE / 1000, rate, volume), rate));
                     assertEquals(rate + " Hz, volume " + volume, ms, lag * 1000. / SoundLag.RATE, 6);
@@ -60,8 +60,8 @@ public class SoundLagTest {
     public void saysSoWhenItIsNotThere() {
         float[] sound = music(RATE * 6);
         float[] recorded = recorded(sound, RATE * 2);
-        assertEquals(-1, SoundLag.find(recorded, SoundLag.thin(seen(sound, RATE * 5 + 7000, RATE, 1), RATE)));
-        assertEquals(-1, SoundLag.find(recorded, SoundLag.thin(seen(new float[RATE], RATE, RATE, 1), RATE)));
-        assertEquals(-1, SoundLag.find(new float[SoundLag.RATE], SoundLag.thin(seen(sound, RATE * 2, RATE, 1), RATE)));
+        assertEquals(SoundLag.NONE, SoundLag.find(recorded, SoundLag.thin(seen(sound, RATE * 5 + 7000, RATE, 1), RATE)));
+        assertEquals(SoundLag.NONE, SoundLag.find(recorded, SoundLag.thin(seen(new float[RATE], RATE, RATE, 1), RATE)));
+        assertEquals(SoundLag.NONE, SoundLag.find(new float[SoundLag.RATE], SoundLag.thin(seen(sound, RATE * 2, RATE, 1), RATE)));
     }
 }

@@ -8,6 +8,10 @@ final class SoundLag {
     private static final double ALIKE = .8;
     /** Music repeats, so of two places that fit about equally well the nearest one wins. */
     private static final double BETTER = .01;
+    /** How far behind early may be: 50 ms. */
+    private static final int BEHIND = RATE / 20;
+
+    static final int NONE = Integer.MIN_VALUE;
 
     /** Turns 8-bit sound (128 is silence) at this rate into RATE, by averaging. Both end at the same moment. */
     static float[] thin(byte[] sound, int rate) {
@@ -23,32 +27,45 @@ final class SoundLag {
         return out;
     }
 
-    /** How many samples before the end of early the stretch late ends, or -1 if it isn't in there. */
+    /**
+     * How many samples before the end of early the stretch late ends, or NONE if it isn't in there.
+     * Less than 0 if early is a little behind and late has something at its end that early hasn't yet.
+     */
     static int find(float[] early, float[] late) {
-        int n = late.length;
-        double mean = 0, power = 0;
-        for (float v : late) mean += v / n;
-        for (float v : late) power += (v - mean) * (v - mean);
-        if (n == 0 || power / n < 1) return -1; // too quiet to go by
+        int n = late.length, found = NONE;
         double best = ALIKE - BETTER;
-        int found = -1;
         for (int lag = 0; lag <= early.length - n; lag++) {
-            int from = early.length - n - lag;
-            double both = 0, sum = 0, squares = 0;
-            for (int i = 0; i < n; i++) {
-                float v = early[from + i];
-                both += v * (late[i] - mean);
-                sum += v;
-                squares += v * v;
+            double alike = alike(early, early.length - n - lag, late, n);
+            if (alike > best + BETTER) {
+                best = alike;
+                found = lag;
             }
-            double there = squares - sum * sum / n;
-            double alike = there > 0 ? both / Math.sqrt(there * power) : 0;
+        }
+        for (int lag = -1; lag >= -Math.min(BEHIND, n / 2); lag--) {
+            double alike = alike(early, early.length - n - lag, late, n + lag);
             if (alike > best + BETTER) {
                 best = alike;
                 found = lag;
             }
         }
         return found;
+    }
+
+    /** How alike the first n of late are to the n in early that start there: 1 is the same, 0 has nothing in common. */
+    private static double alike(float[] early, int from, float[] late, int n) {
+        if (from < 0) return 0;
+        double both = 0, sumA = 0, sumB = 0, squaresA = 0, squaresB = 0;
+        for (int i = 0; i < n; i++) {
+            float a = early[from + i], b = late[i];
+            both += a * b;
+            sumA += a;
+            sumB += b;
+            squaresA += a * a;
+            squaresB += b * b;
+        }
+        double powerA = squaresA - sumA * sumA / n, powerB = squaresB - sumB * sumB / n;
+        // Under 1 it is too quiet to go by: late is in steps of 1.
+        return powerA > 0 && powerB / n >= 1 ? (both - sumA * sumB / n) / Math.sqrt(powerA * powerB) : 0;
     }
 
     private SoundLag() {

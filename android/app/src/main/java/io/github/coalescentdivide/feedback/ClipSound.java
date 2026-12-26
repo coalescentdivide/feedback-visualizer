@@ -155,7 +155,7 @@ final class ClipSound {
 
     /**
      * How many milliseconds this runs ahead of what the picture follows, or -1 if that can't be told.
-     * Bluetooth plays late, and the picture goes by what is heard.
+     * Bluetooth plays late, and the picture goes by what is heard. 0 also when it is a little behind.
      */
     int ahead(PhoneAudio phone) {
         byte[] seen = phone.latest();
@@ -165,7 +165,8 @@ final class ClipSound {
             recorded = history.clone();
         }
         int lag = SoundLag.find(recorded, SoundLag.thin(seen, phone.rate()));
+        if (lag == SoundLag.NONE) return -1;
         Log.i(TAG, "ahead by " + lag + " of " + SoundLag.RATE + " a second");
-        return lag < 0 ? -1 : lag * 1000 / SoundLag.RATE;
+        return Math.max(0, lag * 1000 / SoundLag.RATE);
     }
 }
