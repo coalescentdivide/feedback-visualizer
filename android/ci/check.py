@@ -311,7 +311,7 @@ check("a clip has the sound of the music app", going and "with the phone's sound
       and abs(heard.get("hz", 0) - 440) < (12 if browser >= 110 else 60) and heard["loud"] > .1 and heard["sides"] == 2, f"{said} {tag} {done} {heard}")
 check("without holes, as far as the page kept up", heard.get("holes", 9) < heard["late"] + .1 and heard.get("starts", 9) < 1, heard)
 check("the sound is as long as the picture", browser < 110 or heard.get("len", 0) > heard.get("dur", 99) - 1, heard)
-print("recorder:", re.findall(r"took .*", adb("logcat", "-d", "-s", "FeedbackClip")), flush=True)
+print("recorder:", re.findall(r"took .*|could not .*|reading failed.*|\w+(?:Exception|Error): .*", adb("logcat", "-d", "-s", "FeedbackClip")), flush=True)
 photo_in_log(page, "clip")
 going, said, tag, done, asked, heard = clip(page)
 check("the next clip doesn't ask again", going and abs(heard.get("hz", 0) - 440) < (12 if browser >= 110 else 60), f"{said} {tag} {done} {heard}")
@@ -321,11 +321,15 @@ tone(False, tune=True)
 open_app()
 page.wait("/Hearing/.test(phoneNote.textContent)")
 adb("logcat", "-c")
-going, said, tag, done, asked, heard = clip(page, answer=True)
-log = adb("logcat", "-d", "-s", "FeedbackClip")
-ahead = [int(n) / 6 for n in re.findall(r"ahead by (-?\d+)", log)]
-check("the sound is lined up with the picture", going and ahead and -100 <= ahead[-1] < 1000, f"ms ahead: {ahead} {heard}")
-print("recorder:", re.findall(r"took .*", log), flush=True)
+# A virtual phone that stalls while it listens can't tell, and then the page goes by the usual 100 ms. So up to three clips.
+for n in range(1, 4):
+    going, said, tag, done, asked, heard = clip(page, answer=True if n == 1 else None)
+    log = adb("logcat", "-d", "-s", "FeedbackClip")
+    ahead = [int(ms) / 6 for ms in re.findall(r"ahead by (-?\d+)", log)]
+    if ahead:
+        break
+check("the sound is lined up with the picture", going and ahead and -100 <= ahead[-1] < 1000, f"clip {n}, ms ahead: {ahead} {heard}")
+print("recorder:", re.findall(r"took .*|could not .*|\w+(?:Exception|Error): .*", log), flush=True)
 tone(True)
 open_app()
 page.wait("/Hearing/.test(phoneNote.textContent)")

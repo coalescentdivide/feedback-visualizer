@@ -5,6 +5,8 @@ import android.media.AudioFormat;
 import android.media.AudioPlaybackCaptureConfiguration;
 import android.media.AudioRecord;
 import android.media.projection.MediaProjection;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
@@ -23,6 +25,8 @@ final class ClipSound {
     private static final String TAG = "FeedbackClip";
     private static final int RATE = 48000, CHANNELS = 2;
     private static final int THIN = RATE / SoundLag.RATE;
+    /** Right after the first yes a phone may not hand the sound over yet, so there is more than one try. */
+    private static final int TRIES = 8, PAUSE_MS = 250;
 
     private final Object lock = new Object();
 
@@ -35,6 +39,8 @@ final class ClipSound {
     private volatile boolean running;
     private AudioRecord record;
     private Thread thread;
+    private int round; // goes up with every start and stop, so that a try left over from before does nothing
+    private final Handler later = new Handler(Looper.getMainLooper());
 
     State state() {
         return state;
@@ -51,6 +57,12 @@ final class ClipSound {
             first = count = 0;
             Arrays.fill(history, 0);
         }
+        open(permission, round, 1);
+    }
+
+    /** Until this works or gives up, the state stays as it was: ASKING. */
+    private synchronized void open(MediaProjection permission, int started, int attempt) {
+        if (started != round) return;
         AudioRecord made = null;
         try {
             made = new AudioRecord.Builder()
@@ -67,10 +79,12 @@ final class ClipSound {
                     .setBufferSizeInBytes(RATE * CHANNELS * 2 / 4) // room for a quarter of a second
                     .build();
             made.startRecording();
+            if (made.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) throw new IllegalStateException("it stays off");
         } catch (RuntimeException e) {
-            Log.e(TAG, "could not start", e);
+            Log.e(TAG, "could not start, try " + attempt, e);
             if (made != null) made.release();
-            state = State.ERROR;
+            if (attempt == TRIES) state = State.ERROR;
+            else later.postDelayed(() -> open(permission, started, attempt + 1), PAUSE_MS);
             return;
         }
         AudioRecord from = record = made;
@@ -86,6 +100,7 @@ final class ClipSound {
     }
 
     private void halt() {
+        round++;
         if (record == null) return;
         running = false;
         record.stop(); // ends a read that is waiting
