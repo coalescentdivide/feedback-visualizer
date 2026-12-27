@@ -468,6 +468,24 @@ time.sleep(1)
 page.run("undoBtn.click()")
 check("undo", page.run("!mirror.classList.contains('on')&&!redoBtn.disabled"), page.text("status"))
 page.run("redoBtn.click()")
+# A playlist of two presets, three seconds each, then what was there before.
+LOOK = "(s=>JSON.stringify(['zoom','rot','cam','blend','views','layer','kal'].map(k=>s[k])))(JSON.parse(localStorage.fbviz2))"
+before = page.run(LOOK)
+page.run("""document.querySelector('#modes [data-m=list]').click();if(plAll.textContent!=='Take all out')plAll.click();plAll.click();
+for(const n of ['Triangle','Prism'])[...plAdd.children].find(b=>b.dataset.id===n).click();
+r_plt.value=3;r_plt.dispatchEvent(new Event('input'));r_plt.dispatchEvent(new Event('change'));plPlay.click()""")
+on = "(document.querySelector('#queue .on')||{dataset:{}}).dataset.id"
+turns = [page.wait(on + "==='" + n + "'", 25) for n in ("Triangle", "Prism", "Triangle")]
+photo_in_log(page, "playlist")
+page.run("plPlay.click()")
+kept = page.run("(l=>l.lists[l.cur].items.join()+' '+l.lists[l.cur].every)(JSON.parse(localStorage['fbviz-lists']))")
+check("a playlist goes round by itself and is kept", all(turns) and kept == "Triangle,Prism 3", f"{turns} {kept} {page.text('status')}")
+page.run("document.querySelector('#modes [data-m=list]').click()")
+for _ in range(12):
+    if page.run(LOOK) == before:
+        break
+    page.run("undoBtn.click()")
+check("undo goes back to before the playlist", page.run(LOOK) == before, page.run(LOOK))
 # The magic wand: with the camera turned all the way down the picture goes dark, and the wand brings it back.
 # It makes the smallest move that does, so how far it turns the camera up depends on the scene.
 page.run("r_cam.value=.01;r_cam.dispatchEvent(new Event('input'))")
