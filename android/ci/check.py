@@ -475,7 +475,7 @@ page.run("redoBtn.click()")
 # A playlist of two presets, three seconds each, then what was there before.
 LOOK = "(s=>JSON.stringify(['zoom','rot','cam','blend','views','layer','kal'].map(k=>s[k])))(JSON.parse(localStorage.fbviz2))"
 before = page.run(LOOK)
-page.run("""document.querySelector('#modes [data-m=list]').click();if(plAll.textContent!=='Take all out')plAll.click();plAll.click();
+page.run("""document.querySelector('#modes [data-m=looks]').click();plName.value='Check';plForm.requestSubmit();
 for(const n of ['Triangle','Prism'])[...plAdd.children].find(b=>b.dataset.id===n).click();
 r_plt.value=3;r_plt.dispatchEvent(new Event('input'));r_plt.dispatchEvent(new Event('change'));plPlay.click()""")
 on = "(document.querySelector('#queue .on')||{dataset:{}}).dataset.id"
@@ -484,7 +484,9 @@ photo_in_log(page, "playlist")
 page.run("plPlay.click()")
 kept = page.run("(l=>l.lists[l.cur].items.join()+' '+l.lists[l.cur].every)(JSON.parse(localStorage['fbviz-lists']))")
 check("a playlist goes round by itself and is kept", all(turns) and kept == "Triangle,Prism 3", f"{turns} {kept} {page.text('status')}")
-page.run("document.querySelector('#modes [data-m=list]').click()")
+page.run("plSel.value='';plSel.dispatchEvent(new Event('change'))")
+check("all presets are there to go back to", page.run("document.querySelectorAll('#queue .chip').length") > 10)
+page.run("document.querySelector('#modes [data-m=looks]').click()")
 for _ in range(12):
     if page.run(LOOK) == before:
         break

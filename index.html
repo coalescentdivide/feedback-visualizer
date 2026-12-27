@@ -85,7 +85,6 @@ button.chip.on,.chip[aria-checked=true],.chip[aria-selected=true]{background:non
 .chip svg.i{width:18px;height:18px}
 select.chip{appearance:none;field-sizing:content;padding-right:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 7px center/15px;max-width:200px;text-overflow:ellipsis;font-weight:500}
 select.chip option{background:#1b1a1d;color:#fff}
-#tiles.chips{gap:4px;padding:8px 10px}
 #lvl{height:4px;margin:10px 20px 6px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}#lvl i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--acc);border-radius:2px}
 /* What the Bass and Treble dials hear: the spectrum, with the part that gets through in yellow */
 #spec{position:relative;margin:10px 16px 12px;height:96px;border-radius:12px;background:rgba(0,0,0,.24);transition:background .2s}
@@ -106,7 +105,7 @@ body.adj #spec{background:rgba(0,0,0,.42)}
 .live[aria-expanded=true]{background:none;color:var(--acc)}
 #live p{margin:0 auto;padding:6px 0;font-size:13px;color:rgba(255,255,255,.86);text-shadow:var(--sh)}
 #tiles .tile[data-k=autoBtn]{width:76px}
-/* A playlist's presets, in order. The one that's on fills a line until the next. */
+/* The presets, all of them or a playlist's. While they play, the one that's on fills a line until the next. */
 #queue{gap:2px;padding:12px 10px 2px}
 #queue .chip{min-height:44px}
 #queue .pg{position:absolute;left:11px;right:11px;bottom:5px;height:3px;border-radius:1.5px;background:rgba(255,255,255,.24);overflow:hidden}
@@ -315,6 +314,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <button id="clear" class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 14l7.5-7.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 18H9zM9 18h11M9.5 9.5l6 6"/></svg></span>Clear</button>
     <button id="fs" class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15"/></svg></span>Full screen</button>
   </div>
+  <div class="seg" id="ptabs" role="tablist" aria-label="Presets"><button type="button" role="tab" data-t="presets" aria-controls="t_presets">Presets</button><button type="button" role="tab" data-t="lists" aria-controls="t_lists">Playlists</button></div>
   <section class="pane" id="t_presets" role="tabpanel">
     <h2>Built in</h2>
     <div class="row" id="presets"></div>
@@ -333,11 +333,19 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
   <section class="pane" id="t_lists" role="tabpanel" hidden>
     <label class="sel">Playlist <select id="plSel" aria-label="Playlist"></select></label>
     <div class="row"><button id="plPlay" aria-pressed="false">Play</button><button id="plPrev">Previous</button><button id="plNext">Next</button><button id="plMix" aria-pressed="false">Shuffle</button></div>
+    <button id="plEdit" hidden>Edit</button>
+    <p class="empty" id="plEvery">Every preset you have, yours first. For a list of your own, type a name and tap New. Or tap Save as a copy, and take out what you don't want.</p>
+    <div id="plOwn">
     <h2 id="plHead">In this playlist</h2>
     <div id="plItems"></div>
     <h2>Add presets</h2>
     <div class="row" id="plAdd"></div>
-    <div class="row"><button id="plAll">Add all</button><button id="plEdit" hidden>Edit</button></div>
+    <div class="row"><button id="plAll">Add all</button></div>
+    </div>
+    <h2 id="plMake">New playlist</h2>
+    <form id="plForm" class="row"><input type="text" id="plName" placeholder="Playlist name" maxlength="40" aria-label="Playlist name" autocomplete="off"><button type="submit">New</button></form>
+    <div class="row"><button id="plCopy">Save as a copy</button><button id="plRen">Rename</button><button id="plDel">Delete playlist</button></div>
+    <p class="keys">Every change to a playlist is saved right away, in this browser on this device. New starts an empty one under the name you type, Save as a copy keeps this one as it is and goes on in a copy, and Rename gives this one the name you type. Back up all, under Presets, has your playlists in it too.</p>
     <h2>Timing</h2>
     <div id="g_p"></div>
     <details class="info"><summary>How playlists work</summary><p class="keys">A playlist goes through its presets one after another and starts over at the end. With Shuffle on, every preset comes once, in a random order, before any comes back. While music plays, a change waits for the next beat, for two seconds at most. Morph moves the sliders over from one preset to the next; at 0 the change is instant. Turning a dial starts the time over, so your change isn't swept away at once.</p><p class="keys">Only the look changes: your sound and picture source, the frame's shape, locks and the Mixer stay as you have them. A playlist holds the presets themselves, so when you update one, it's updated in every playlist it's in.</p></details>
@@ -345,10 +353,6 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoBtn" aria-pressed="false">Auto random</button></div>
     <div id="g_a"></div>
     <p class="keys">Makes up a new random look every so often instead of going through presets, so it stops a playlist that plays. Locked sliders keep their place: Lock all, at the top, locks every one of them, and then you can unlock just the few it may change. Locks don't hold back presets.</p>
-    <h2>New, copy or rename</h2>
-    <form id="plForm" class="row"><input type="text" id="plName" placeholder="Playlist name" maxlength="40" aria-label="Playlist name" autocomplete="off"><button type="submit">New</button></form>
-    <div class="row"><button id="plCopy">Save as a copy</button><button id="plRen">Rename</button><button id="plDel">Delete playlist</button></div>
-    <p class="keys">Every change to a playlist is saved right away, in this browser on this device. New starts an empty one under the name you type, Save as a copy keeps this one as it is and goes on in a copy, and Rename gives this one the name you type. Back up all, under Presets, has your playlists in it too.</p>
   </section>
   <section class="pane" id="t_input" role="tabpanel" hidden>
     <h2>Sound source</h2>
@@ -413,7 +417,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 115</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 116</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -775,17 +779,22 @@ $('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1
 $('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button type="button" data-p="${n}">${n}</button>`).join('');
 
 // ---------- tabs ----------
-const TABS=[['presets','Presets'],['lists','Playlists'],['input','Input'],['motion','Transform'],['copies','Copies'],['look','Look'],['timing','Timing'],['gallery','Gallery']];
+const TABS=[['presets','Presets'],['input','Input'],['motion','Transform'],['copies','Copies'],['look','Look'],['timing','Timing'],['gallery','Gallery']];
 let tab='presets',ctab=1;
 try{tab=localStorage.getItem('fbviz-tab')||tab}catch(e){}
-if(!TABS.some(t=>t[0]===tab))tab='presets';
+if(tab!=='lists'&&!TABS.some(t=>t[0]===tab))tab='presets';
 $('tabs').innerHTML=TABS.map(([k,n])=>`<button type="button" role="tab" id="tb_${k}" aria-controls="t_${k}">${n}</button>`).join('');
+// Playlists are the other half of Presets, which opens on the half you had last.
+let phalf=tab==='lists'?'lists':'presets';
 function showTab(k){
- tab=k;TABS.forEach(([t])=>{$('t_'+t).hidden=t!==k;$('tb_'+t).setAttribute('aria-selected',t===k)});
- const b=$('tb_'+k),n=$('tabs');n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2;
+ const top=k==='lists'?'presets':k;tab=k;if(top==='presets')phalf=k;
+ TABS.forEach(([t])=>{$('t_'+t).hidden=t!==k;$('tb_'+t).setAttribute('aria-selected',t===top)});
+ $('t_lists').hidden=k!=='lists';$('ptabs').hidden=top!=='presets';[...$('ptabs').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));
+ const b=$('tb_'+top),n=$('tabs');n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2;
  try{localStorage.setItem('fbviz-tab',k)}catch(e){}
 }
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.id.slice(3))});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.id==='tb_presets'?phalf:b.id.slice(3))});
+$('ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 function copyTabs(){
  const n=Math.round(S.views);if(ctab>n)ctab=1;
  $('ctabs').innerHTML=[1,2,3].filter(i=>i<=n).map(i=>`<button type="button" role="tab" data-c="${i}" aria-selected="${i===ctab}">Copy ${i}</button>`).join('');
@@ -917,8 +926,10 @@ function builtLook(n){
   if(au.ghost)S.gtime=S.au.ghost.g;
  }
 }
+// Each preset is a step for Undo, even when the next one comes before the last has settled.
+function lookStep(){if(TW){twAt(1);TW=null}if(HIST.wait)histStep()}
 function applyPreset(n){
- TW=null;builtLook(n);plWait();
+ lookStep();builtLook(n);plWait();
  for(const k in PH)delete PH[k];
  resize();lastLook=n;BUILT.at[n]=lookStr();sync();save();say(n);
 }
@@ -1191,7 +1202,7 @@ function savedLook(n,more){
 }
 function applySaved(n){
  const p=mine[n];if(!p)return;
- TW=null;savedLook(n);plWait();
+ lookStep();savedLook(n);plWait();
  for(const k in PH)delete PH[k];
  lastLook='m:'+n;sync();save();resize();say('Loaded '+n);
  if(p.input)restoreInput(p.input,n);
@@ -1214,11 +1225,11 @@ $('mine').addEventListener('click',e=>{
 });
 // ---------- playlists ----------
 // A playlist is a list of presets, each by the name lastLook has for it, and how to play them: every is
-// seconds for each, glide seconds to change over. Presets that are gone are left out. on: it's playing.
-// kept is false until the first change to the playlist that is there from the start. done and past: what
-// Shuffle already played this time round, and the way back.
-const QKEY='fbviz-lists',PLNAME='My playlist';
-const PL={on:false,cur:PLNAME,lists:{},kept:false,done:new Set(),past:[],at:'',lock:null};
+// seconds for each, glide seconds to change over. Presets that are gone are left out. all is how to play
+// every preset there is, which is what's open while cur is empty. on: it's playing. kept is false until the
+// first change to any of this. done and past: what Shuffle already played this time round, and the way back.
+const QKEY='fbviz-lists',PLNAME='My playlist',PLALL='All presets';
+const PL={on:false,cur:'',all:null,lists:{},kept:false,done:new Set(),past:[],at:'',lock:null};
 const owns=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function plClean(l){
  if(!l||typeof l!=='object'||!Array.isArray(l.items))return null;
@@ -1227,27 +1238,33 @@ function plClean(l){
 }
 const plNew=items=>plClean({items});
 function plLoad(){
- try{const o=JSON.parse(localStorage.getItem(QKEY)||'{}');for(const [n,l] of Object.entries(o.lists||{})){const c=plClean(l);if(c)PL.lists[n]=c}PL.cur=o.cur}catch(e){}
- PL.kept=Object.keys(PL.lists).length>0;
- if(!PL.kept)PL.lists={[PLNAME]:plNew(Object.keys(PRESETS))};
- if(!owns(PL.lists,PL.cur))PL.cur=Object.keys(PL.lists)[0];
- S.plt=PL.lists[PL.cur].every;S.plg=PL.lists[PL.cur].glide;
+ PL.all=plNew([]);
+ try{
+  const o=JSON.parse(localStorage.getItem(QKEY)||'{}');for(const [n,l] of Object.entries(o.lists||{})){const c=plClean(l);if(c)PL.lists[n]=c}
+  PL.kept=!!o.all||Object.keys(PL.lists).length>0;
+  // Version 115 had no All presets. It comes up first then, with the timing of the playlist that was open.
+  if(o.all){PL.all=plClean({...o.all,items:[]});PL.cur=owns(PL.lists,o.cur)?o.cur:''}
+  else if(owns(PL.lists,o.cur))PL.all={...PL.lists[o.cur],items:[]};
+ }catch(e){}
+ S.plt=plOpen().every;S.plg=plOpen().glide;
 }
-function plStore(){PL.kept=true;try{localStorage.setItem(QKEY,JSON.stringify({cur:PL.cur,lists:PL.lists}));return true}catch(e){say('This browser would not save the playlist (storage is blocked or full)');return false}}
-const plOpen=()=>PL.lists[PL.cur];
+const plKeep=()=>({cur:PL.cur,all:{every:PL.all.every,glide:PL.all.glide,shuffle:PL.all.shuffle},lists:PL.lists});
+function plStore(){PL.kept=true;try{localStorage.setItem(QKEY,JSON.stringify(plKeep()));return true}catch(e){say('This browser would not save the playlist (storage is blocked or full)');return false}}
+const plOpen=()=>PL.cur?PL.lists[PL.cur]:PL.all,plTitle=()=>PL.cur||PLALL;
+const everyLook=()=>[...(renderMine.names||[]).map(n=>'m:'+n),...Object.keys(PRESETS)];
 const plHas=id=>id.startsWith('m:')?owns(mine,id.slice(2)):owns(PRESETS,id);
-const plIds=()=>plOpen().items.filter(plHas);
+const plIds=()=>PL.cur?plOpen().items.filter(plHas):everyLook();
 const lookName=id=>id.startsWith('m:')?id.slice(2):id;
 // Where it is: the preset on screen, or else the last one it played.
 const plAt=ids=>ids.includes(lastLook)?lastLook:ids.includes(PL.at)?PL.at:'';
+const plLit=ids=>PL.on||ids.includes(lastLook)?plAt(ids):'';
 // Whatever else changes the look gets its full time before the next one.
 function plWait(){if(PL.on)lastAuto=performance.now()}
 // A preset comes on with its sliders gliding there from where they are, for sec seconds. Only the look:
 // where picture and sound come from, the frame and the locks stay.
 function plShow(id,sec){
  const was={};for(const [k] of P)was[k]=k!=='ghost'&&moving(k)?+$('r_'+k).value:S[k];
- // Each preset is a step for Undo, even when the next one comes before the last has settled.
- if(TW){twAt(1);TW=null}if(HIST.wait)histStep();
+ lookStep();
  if(id.startsWith('m:'))savedLook(id.slice(2),{aspect:S.aspect,lock:S.lock,autot:S.autot});else builtLook(id);
  for(const k in PH)delete PH[k];
  resize();lastLook=PL.at=id;BUILT.at[id]=lookStr();
@@ -1272,7 +1289,7 @@ function plShow(id,sec){
 // On to the next preset (by 1) or back to the one before (-1).
 function plGo(by,auto){
  const l=plOpen(),ids=plIds(),cur=plAt(ids);let id;
- if(!ids.length){plStop();say(`${PL.cur} is empty. Add presets to it first`);return}
+ if(!ids.length){plStop();say(`${plTitle()} is empty. Add presets to it first`);return}
  lastAuto=performance.now();
  if(l.shuffle&&by>0){
   if(cur)PL.done.add(cur);
@@ -1287,10 +1304,10 @@ function plGo(by,auto){
 }
 function plStart(){
  const ids=plIds();
- if(!ids.length){say(`${PL.cur} is empty. Add presets to it first`);return}
+ if(!ids.length){say(`${plTitle()} is empty. Add presets to it first`);return}
  S.auto=0;PL.on=true;PL.done.clear();PL.past=[];lastAuto=performance.now();
  if(!ids.includes(lastLook)||settled()!==S)plGo(1);else sync();
- plAwake();deckSync();say(`Playing ${PL.cur}: ${ids.length===1?'1 preset':ids.length+' presets'}, ${show('plt',S.plt)} each`);
+ plAwake();deckSync();say(`Playing ${PL.cur?PL.cur+': '+(ids.length===1?'1 preset':ids.length+' presets'):`all ${ids.length} presets`}, ${show('plt',S.plt)} each`);
 }
 function plStop(){if(!PL.on)return;PL.on=false;plAwake();deckSync()}
 // Nobody touches the screen while a playlist plays, so it's asked to stay on.
@@ -1312,39 +1329,40 @@ function plTick(now){
 }
 // Another playlist comes up. If one is playing, this one goes on instead.
 function plPick(n){
- if(!owns(PL.lists,n)||n===PL.cur)return;
+ if(n===PL.cur||n&&!owns(PL.lists,n))return;
  PL.cur=n;S.plt=plOpen().every;S.plg=plOpen().glide;PL.done.clear();PL.past=[];PL.at='';plStore();
  if(PL.on&&!plAt(plIds()))plGo(1);
  sync();save();
 }
-function plFree(n){n=String(n).trim().slice(0,40).replace(/^__proto__$/,'proto')||PLNAME;let f=n,i=2;while(owns(PL.lists,f))f=`${n.slice(0,34)} (${i++})`;return f}
+function plFree(n){n=String(n).trim().slice(0,40).replace(/^__proto__$/,'proto')||PLNAME;let f=n,i=2;while(f===PLALL||owns(PL.lists,f))f=`${n.slice(0,34)} (${i++})`;return f}
 function plPut(n,l){PL.lists[n]=l;plPick(n);$('plName').value=''}
 function plEditItems(items){plOpen().items=items;plStore();deckSync()}
 // ---- its page in the settings
 function plDraw(){
- const l=plOpen(),ids=plIds(),at=plAt(ids),names=Object.keys(PL.lists),put=(id,html)=>{if(plDraw[id]!==html){plDraw[id]=html;$(id).innerHTML=html;return true}};
- put('plSel',names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''));$('plSel').value=PL.cur;
+ const l=plOpen(),ids=plIds(),at=plLit(ids),names=Object.keys(PL.lists),put=(id,html)=>{if(plDraw[id]!==html){plDraw[id]=html;$(id).innerHTML=html;return true}};
+ $('plOwn').hidden=$('plRen').hidden=$('plDel').hidden=!PL.cur;$('plEvery').hidden=!!PL.cur;$('plMake').textContent=PL.cur?'New, copy or rename':'New playlist';
+ put('plSel',`<option value="">${PLALL}</option>`+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''));$('plSel').value=PL.cur;
  const b=$('plPlay');b.textContent=PL.on?'Stop':'Play';b.classList.toggle('on',PL.on);b.setAttribute('aria-pressed',PL.on);
  $('plMix').classList.toggle('on',!!l.shuffle);$('plMix').setAttribute('aria-pressed',!!l.shuffle);
  $('plHead').textContent=`In ${PL.cur}${ids.length?' · '+ids.length:''}`;
- if(!plGrab){
+ if(PL.cur&&!plGrab){
   const f=$('plItems').contains(document.activeElement)?document.activeElement:null,key=f&&[f.className,f.closest('.pr').dataset.id];
   if(put('plItems',ids.length?ids.map(id=>{const n=esc(lookName(id));return `<div class="pr" data-id="${esc(id)}"><button type="button" class="grip" aria-label="Move ${n}: drag, or use the arrow keys">${icon('grip')}</button><button type="button" class="nm">${n}</button><button type="button" class="cut" aria-label="Take ${n} out">${icon('x')}</button></div>`}).join(''):'<p class="empty">Nothing in here yet. Tap the presets below to add them.</p>')&&key){
    const r=[...$('plItems').children].find(r=>r.dataset.id===key[1]);if(r)r.querySelector('.'+key[0]).focus({preventScroll:true});
   }
   [...$('plItems').children].forEach(r=>r.classList.toggle('on',r.dataset.id===at));
  }
- const all=[...(renderMine.names||[]).map(n=>'m:'+n),...Object.keys(PRESETS)];
+ const all=everyLook();
  put('plAdd',all.map(id=>`<button type="button" data-id="${esc(id)}">${esc(lookName(id))}</button>`).join(''));
  [...$('plAdd').children].forEach(b=>{const on=ids.includes(b.dataset.id);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  $('plAll').textContent=all.every(id=>ids.includes(id))?'Take all out':'Add all';
  const sure=armed&&armed.a==='pl';$('plDel').textContent=sure?'Sure?':'Delete playlist';$('plDel').style.minWidth=sure?armed.w+'px':'';
 }
-$('plSel').onchange=e=>{plPick(e.target.value);say('Playlist: '+PL.cur)};
+$('plSel').onchange=e=>{plPick(e.target.value);say('Playlist: '+plTitle())};
 $('plPlay').onclick=()=>{if(PL.on){plStop();say('Playlist stopped')}else plStart()};
 $('plPrev').onclick=()=>plGo(-1);$('plNext').onclick=()=>plGo(1);
 $('plMix').onclick=()=>{const l=plOpen();l.shuffle=l.shuffle?0:1;PL.done.clear();PL.past=[];plStore();deckSync();say(l.shuffle?'Playlist shuffle on: every preset once before any comes back':'Playlist shuffle off: in the order of the list')};
-$('plEdit').onclick=()=>openSheet('lists');
+$('plEdit').onclick=()=>{openSheet('lists');if(!PL.cur)$('plName').focus()};
 $('plAdd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id,ids=plIds();plEditItems(ids.includes(id)?ids.filter(i=>i!==id):[...ids,id])};
 $('plAll').onclick=()=>{const ids=plIds(),all=[...$('plAdd').children].map(b=>b.dataset.id),more=all.filter(i=>!ids.includes(i));plEditItems(more.length?[...ids,...more]:[])};
 $('plItems').addEventListener('click',e=>{
@@ -1358,7 +1376,7 @@ $('plForm').addEventListener('submit',e=>{
  if(!n)do n='Playlist '+ ++i;while(owns(PL.lists,n));
  plStop();plPut(plFree(n),plNew([]));say(`${PL.cur} is ready. Tap presets to add them`);
 });
-$('plCopy').onclick=()=>{plPut(plFree($('plName').value.trim()||PL.cur),JSON.parse(JSON.stringify(plOpen())));say('Saved a copy: '+PL.cur)};
+$('plCopy').onclick=()=>{plPut(plFree($('plName').value.trim()||PL.cur),JSON.parse(JSON.stringify({...plOpen(),items:plIds()})));say('Saved a copy: '+PL.cur)};
 $('plRen').onclick=()=>{
  const n=$('plName').value.trim(),was=PL.cur;
  if(!n){say('Type the new name first');$('plName').focus();return}
@@ -1369,8 +1387,7 @@ $('plRen').onclick=()=>{
 $('plDel').onclick=e=>{
  const n=PL.cur;if(!sure('l:'+n,'pl',e.currentTarget)){plDraw();return}
  plStop();delete PL.lists[n];
- if(!Object.keys(PL.lists).length)PL.lists[PLNAME]=plNew([]);
- plPick(Object.keys(PL.lists)[0]);say('Deleted '+n);
+ plPick('');say('Deleted '+n);
 };
 // The two sliders belong to the playlist that's open.
 for(const k of ['plt','plg'])$('r_'+k).addEventListener('input',()=>{const l=plOpen();l.every=S.plt;l.glide=S.plg;plStore()});
@@ -1412,10 +1429,12 @@ function plImport(o,as){
  for(const [name,x] of Object.entries(o&&o.lists||{})){
   const l=plClean(x);if(!l)continue;l.items=[...new Set(l.items.map(i=>as[i]||i))];
   if(Object.values(PL.lists).some(m=>JSON.stringify(m)===JSON.stringify(l))){had++;continue}
-  if(!PL.kept){PL.lists={};PL.cur='';PL.kept=true}
   PL.lists[plFree(name)]=l;n++;
  }
- if(!owns(PL.lists,PL.cur)){const k=owns(PL.lists,o.cur)?o.cur:Object.keys(PL.lists)[0];PL.cur='';plPick(k)}else if(n)plStore();
+ // On a phone that has none yet, it all comes up the way it was.
+ const fresh=!PL.kept;if(fresh&&o&&o.all){PL.all=plClean({...o.all,items:[]});S.plt=PL.all.every;S.plg=PL.all.glide}
+ if(n||fresh&&o&&o.all)plStore();
+ if(fresh&&n)plPick(owns(PL.lists,o.cur)?o.cur:'');
  return [n,had];
 }
 plLoad();
@@ -1570,7 +1589,7 @@ function fromHash(){const m=location.hash.match(LINKP);if(m){history.replaceStat
 fromHash();addEventListener('hashchange',fromHash);
 
 $('exp').onclick=()=>{
- const txt=JSON.stringify({app:'feedback-visualizer',presets:mine,...(Object.keys(EDIT).length?{builtin:EDIT}:{}),...(PL.kept?{playlists:{cur:PL.cur,lists:PL.lists}}:{})},null,1);
+ const txt=JSON.stringify({app:'feedback-visualizer',presets:mine,...(Object.keys(EDIT).length?{builtin:EDIT}:{}),...(PL.kept?{playlists:plKeep()}:{})},null,1);
  if(APP){appSave(new Blob([txt],{type:'application/json'}),'kaleidolon-presets.json').then(()=>say("Presets saved to the phone's Download folder"),err=>say(err.message));return}
  let done=[];
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='kaleidolon-presets.json';document.body.appendChild(a);a.click();a.remove();done.push('downloaded kaleidolon-presets.json')}catch(e){}
@@ -3410,12 +3429,12 @@ const ICON={
  open:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 6.9-.8"/>'
 };
 const icon=n=>`<svg class="i" viewBox="0 0 24 24">${ICON[n]}</svg>`;
-// Each control: [kind, id, name, icon]. Kinds: r slider, s menu of choices, b button.
+// Each control: [kind, id, name, icon]. Kinds: r slider, s menu of choices, b button, a something else to do.
 const copyCtl=()=>[...(Math.round(S.views)>1?[['c','copy','Copy '+ctab,'layers']]:[]),
  ['r','c'+ctab+'s','Size','size'],['r','c'+ctab+'r','Rotate','rot'],['r','c'+ctab+'x','Shift X','sx'],['r','c'+ctab+'y','Shift Y','sy']];
 const MODES=[
- ['looks','Presets'],
- ['list','Playlist',()=>[['b','plPlay',PL.on?'Stop':'Play',PL.on?'stop':'play'],['b','plPrev','Previous','prev'],['b','plNext','Next','next'],['b','plMix','Shuffle','shuffle'],['s','plSel','Playlist','list'],['b','plEdit','Edit','pen'],['r','plt','Time','gtime'],['r','plg','Morph','morph'],['b','autoBtn','Auto random','dice'],...(S.auto?[['r','autot','New look','gtime']]:[]),['b','lockAll',locked()?'Unlock all':'Lock all',locked()?'lock':'open']]],
+ ['looks','Presets',()=>[['a','save','Save','plus'],...(BUILT.new?[['a','up','Update','update']]:[]),['s','plSel',esc(plTitle()),'list'],['b','plPlay',PL.on?'Stop':'Play',PL.on?'stop':'play'],['b','plPrev','Previous','prev'],['b','plNext','Next','next'],['b','plMix','Shuffle','shuffle'],
+  PL.cur?['b','plEdit','Edit','pen']:['b','plEdit','New list','plus'],['r','plt','Time','gtime'],['r','plg','Morph','morph'],['b','autoBtn','Auto random','dice'],...(S.auto?[['r','autot','New look','gtime']]:[]),['b','lockAll',locked()?'Unlock all':'Lock all',locked()?'lock':'open']]],
  ['motion','Transform',()=>[['r','zoom','Zoom','zoom'],['r','rot','Rotate','rot'],['r','sx','Shift X','sx'],['r','sy','Shift Y','sy'],['r','fric','Friction','fric']]],
  ['copies','Copies',()=>[['s','blend','Blend','blend'],['r','views','Copies','views'],...copyCtl()]],
  ['shape','Shape',()=>[['r','kal','Kaleido','kal'],['b','mirror','Mirror','mirror'],['s','aspect','Frame','aspect'],['r','fade','Edge fade','fade'],['r','fcirc','Fade shape','fcirc']]],
@@ -3437,7 +3456,7 @@ const centre=(box,el)=>{if(el)box.scrollTo({left:el.offsetLeft-box.offsetLeft-(b
 // The spot over the menu holds one thing at a time: the shutter, the open mode's controls, or a dial.
 // Above it, in place of photo or video: how the dial's control moves, or everything that moves.
 function deckUp(){
- const tune=!!dial&&dial.kind==='r'&&hasMot(dial.key),lst=deckMode==='list'&&!dial,snd=deckMode==='mixer',rows=tune||snd||lst;
+ const tune=!!dial&&dial.kind==='r'&&hasMot(dial.key),lst=deckMode==='looks'&&!dial,snd=deckMode==='mixer',rows=tune||snd||lst;
  roll('shoot',!deckMode&&!dial);roll('strip',!!deckMode&&!dial);roll('dial',!!dial);
  const own=!!dial&&dial.part==='hz',spec=own||!!dial&&(dial.key==='lowhz'||dial.key==='hihz');
  roll('tune',tune);roll('over',snd||own||lst);if(!lst||!$('lvl').hidden)$('lvl').hidden=lst;$('spec').hidden=!spec;$('spec').classList.toggle('own',own);$('ctl').classList.toggle('open',rows);$('deck').classList.toggle('rows',rows);
@@ -3457,18 +3476,14 @@ const moving=k=>{const a=S.au[k];return a&&a.on?a.t==='audio'?'au':'on':''};
 // Draw the open mode's strip, but only when something in it has changed.
 function tiles(){
  if(!deckMode)return;
- const box=$('tiles');let html;
- if(deckMode==='looks'){
-  const chip=(d,t,on,ic,ed)=>`<button type="button" class="chip${on?' on':''}${ed?' ed':''}" ${d}>${ic?icon(ic):''}${t}</button>`;
-  html=chip('data-a="save"','Save',0,'plus')+(BUILT.new?chip('data-a="up"','Update '+lastLook,0,'update'):'')+(renderMine.names||[]).map((n,i)=>chip(`data-mine="${i}"`,esc(n),lastLook==='m:'+n)).join('')+Object.keys(PRESETS).map(n=>chip(`data-p="${n}"`,n,lastLook===n,'',!!EDIT[n])).join('');
- }else html=MODES.find(m=>m[0]===deckMode)[2]().map(([t,k,n,ic])=>{
+ const box=$('tiles'),html=MODES.find(m=>m[0]===deckMode)[2]().map(([t,k,n,ic])=>{
   const mv=t==='r'?moving(k):'',on=t==='b'&&$(k).classList.contains('on');
-  return `<button type="button" class="tile${on?' on':''}" data-t="${t}" data-k="${k}" ${t==='b'?`aria-pressed="${on}"`:`aria-expanded="${dialFor(k)}"`}><span class="ic">${icon(ic)}${mv?`<i class="mv ${mv}"></i>`:''}</span><span class="nm">${n}</span></button>`}).join('');
+  return `<button type="button" class="tile${on?' on':''}" data-t="${t}" data-k="${k}" ${t==='a'?'':t==='b'?`aria-pressed="${on}"`:`aria-expanded="${dialFor(k)}"`}><span class="ic">${icon(ic)}${mv?`<i class="mv ${mv}"></i>`:''}</span><span class="nm">${n}</span></button>`}).join('');
  drawLive();queueDraw();
  if(html===tiles.sig)return;
  // Keep the scroll position and the keyboard focus across a redraw.
  const f=box.contains(document.activeElement)?[...box.children].indexOf(document.activeElement):-1,x=box.scrollLeft;
- tiles.sig=html;box.classList.toggle('chips',deckMode==='looks');box.innerHTML=html;box.scrollLeft=x;
+ tiles.sig=html;box.innerHTML=html;box.scrollLeft=x;
  if(f>=0&&box.children[f])box.children[f].focus({preventScroll:true});
 }
 // The Mixer's row of everything that moves right now, first what follows the sound and then what moves
@@ -3500,10 +3515,10 @@ function liveTick(){
   el.style.transform=`scaleY(${Math.min(1,Math.max(0,v)).toFixed(3)})`;
  }
 }
-// The open playlist's presets, above its controls. A tap goes to one.
+// The presets, above what plays them: all of them, or the open playlist's. A tap goes to one.
 function queueDraw(){
- const box=$('queue');box.hidden=deckMode!=='list'||!!dial;if(box.hidden)return;
- const ids=plIds(),at=plAt(ids),html=ids.map(id=>`<button type="button" class="chip${id===at?' on':''}" data-id="${esc(id)}"${id===at?' aria-current="true"':''}>${esc(lookName(id))}${id===at&&PL.on?'<span class="pg" aria-hidden="true"><i></i></span>':''}</button>`).join('')||'<p>This playlist is empty. Tap Edit to add presets</p>';
+ const box=$('queue');box.hidden=deckMode!=='looks'||!!dial;if(box.hidden)return;
+ const ids=plIds(),at=plLit(ids),html=ids.map(id=>`<button type="button" class="chip${id===at?' on':''}${EDIT[id]?' ed':''}" data-id="${esc(id)}"${id===at?' aria-current="true"':''}>${esc(lookName(id))}${id===at&&PL.on?'<span class="pg" aria-hidden="true"><i></i></span>':''}</button>`).join('')||'<p>This playlist is empty. Tap Edit to add presets</p>';
  if(html!==queueDraw.sig){
   const f=box.contains(document.activeElement)?document.activeElement.dataset.id:null,x=box.scrollLeft;
   queueDraw.sig=html;box.innerHTML=html;box.scrollLeft=x;
@@ -3511,17 +3526,18 @@ function queueDraw(){
  }
  if(at!==queueDraw.at){queueDraw.at=at;centre(box,box.querySelector('.on'))}
 }
-$('queue').onclick=e=>{const b=e.target.closest('button');if(b)plJump(b.dataset.id)};
+$('queue').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
+ if(PL.on)plJump(id);else if(id.startsWith('m:'))applySaved(id.slice(2));else applyPreset(id);
+};
 $('live').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
  openDial(k,'r');if(!e.detail)$('ruler').focus({preventScroll:true});
 };
 $('tiles').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.a==='save'){openSheet('presets');$('pname').focus();return}
- if(d.a==='up'){builtUp();return}
- if(d.p){applyPreset(d.p);return}
- if(d.mine!=null){applySaved(renderMine.names[+d.mine]);return}
+ if(d.k==='save'){openSheet('presets');$('pname').focus();return}
+ if(d.k==='up'){builtUp();return}
  if(d.t==='b'){$(d.k).click();setTimeout(tiles,50);return}
  openDial(d.k,d.t||'r');
  // From the keyboard, the focus goes along to the dial.
@@ -3772,7 +3788,7 @@ deckTick=()=>{
   const t=performance.now(),hit=(k,at)=>{const b=$('tiles').querySelector(`[data-k=${k}] .ic`);if(b)b.classList.toggle('hit',t-(at||-999)<120)};
   hit('lowhz',readWave.fB);hit('hihz',readWave.fT);
  }
- if(deckMode==='list'&&PL.on&&!dial){const i=$('queue').querySelector('.pg i');if(i)i.style.transform=`scaleX(${Math.min(1,Math.max(0,((paused?pausedAt:performance.now())-lastAuto)/S.plt/1e3)).toFixed(3)})`}
+ if(deckMode==='looks'&&PL.on&&!dial){const i=$('queue').querySelector('.pg i');if(i)i.style.transform=`scaleX(${Math.min(1,Math.max(0,((paused?pausedAt:performance.now())-lastAuto)/S.plt/1e3)).toFixed(3)})`}
  if(deckMode&&frame.n%15===0)tiles();
 };
 {const m=$('modes');m.scrollLeft=(m.scrollWidth-m.clientWidth)/2}
