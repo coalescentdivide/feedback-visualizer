@@ -381,6 +381,9 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div id="g_s"></div>
     <details class="info"><summary>About background</summary><p class="keys">Background puts the camera or video behind everything, as large as the frame whatever the Source size is. It fades in where the pattern has left the picture empty, and the pattern itself stays the same. Presets saved without it turn it off, and Shuffle leaves it alone.</p></details>
     <details class="info"><summary>About clear center</summary><p class="keys">Clear center opens a soft round window in the middle of the picture, where the camera or video shows as it is, on top of all the copies. The higher it is, the clearer and wider the window gets, until the whole source shows. It's only added to what you see, so the pattern around it stays the same. Source size sets how big the source itself is. Presets saved without it turn it off, and Shuffle leaves it alone.</p></details>
+    <h2>Drops</h2>
+    <p class="keys">Each drop cuts a part out of the source, and the copies show there instead. Dark and Bright go by brightness. Gray drops whatever has little color. Static drops what isn't moving, so only movement gets in. Flat drops smooth areas and leaves the outlines. Color drops one color, like a green screen. They work together: whatever one of them drops is gone. Background and Clear center still show the whole source.</p>
+    <div id="g_d"></div>
   </section>
   <section class="pane" id="t_motion" role="tabpanel" hidden><div id="g_m"></div>
     <details class="info"><summary>About friction</summary><p class="keys">Friction puts a limit on how fast the picture can move. Whatever moves the transform, the copies or the source size still starts at the same moment and still goes all the way from Min to Max. Only what is faster than the limit slows down: it takes longer to get there, and spins and sweeps turn slower. When beats come faster than it can travel, it lets some go by. It is one setting for everything, so it stays put when you change presets.</p></details></section>
@@ -417,7 +420,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="autoDl">Also download each capture: off</button></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 116</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 117</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -536,7 +539,13 @@ const P=[
  ['back','Background',0,1,.01,0,'s'],
  ['cam','Source strength',0,1,.01,.85,'s'],
  ['csize','Source size',.15,3,.01,.5,'s'],
- ['ckey','Source key (drop dark parts)',0,.8,.01,0,'s'],
+ ['ckey','Drop dark parts',0,.8,.01,0,'d'],
+ ['kbri','Drop bright parts',0,.8,.01,0,'d'],
+ ['kgry','Drop gray parts',0,1,.01,0,'d'],
+ ['kmov','Drop static parts',0,1,.01,0,'d'],
+ ['kflt','Drop flat parts',0,1,.01,0,'d'],
+ ['kcol','Drop a color',0,1,.01,0,'d'],
+ ['khue','Which color to drop',0,360,1,120,'d'],
  ['echo','Echo delay',0,2,.01,0,'t'],
  ['look','Lookahead ms (file)',0,80,1,25,'t'],
  ['lev','Sound level',0,4,.05,1,'v'],
@@ -547,6 +556,8 @@ const P=[
  ['plt','Time for each preset',3,300,1,30,'p'],
  ['plg','Morph from one to the next',0,10,.5,2,'p']
 ];
+// The drops cut parts out of the source, so the copies show there instead. The color to drop only matters while that one is on.
+const DROPS=['ckey','kbri','kgry','kmov','kflt','kcol'];
 const GROUPS=[['m','Transform'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
 // The Mixer's cutoff for the band that a follows: 1 bass, 2 treble.
@@ -563,7 +574,7 @@ const isAng=k=>/^c\dr$/.test(k)||k==='rot';
 const S={steps:2,fit:1,trailMode:0,hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,atk:.03,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
-const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,c2s:.5,c2r:0,c2x:-.5,c2y:0,c3s:.5,c3r:0,c3x:.5,c3y:0,blend:0,layer:1,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0,clr:0,back:0,echo:0,gnum:2,gsize:1.4,gtime:.6,trailMode:0,fit:1};
+const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,c2s:.5,c2r:0,c2x:-.5,c2y:0,c3s:.5,c3r:0,c3x:.5,c3y:0,blend:0,layer:1,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0,kbri:0,kgry:0,kcol:0,khue:120,kmov:0,kflt:0,clr:0,back:0,echo:0,gnum:2,gsize:1.4,gtime:.6,trailMode:0,fit:1};
 // Recursive copies: each copy is the whole previous frame, shrunk, turned and placed,
 // layered over the source so every change travels down the spiral one level per pass.
 const IFS={blend:1,layer:0,cam:1,csize:1,steps:1,decay:.99,con:1,hue:.01};
@@ -706,9 +717,11 @@ const save=()=>{try{localStorage.setItem('fbviz2',JSON.stringify(settled()))}cat
 
 const fmt=(v,st)=>st>=1?String(Math.round(v)):(+v).toFixed(st<.001?4:3);
 // Each value in the unit it means: degrees, times, percent, hertz or seconds.
-const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',cam:'pc',layer:'pc',ckey:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',lev:'pc',fric:'pc',clr:'pc',back:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',echo:'s',autot:'s',plt:'s',plg:'s'};
+const UNIT={hue:'deg',zoom:'x3',csize:'x',gsize:'x',cam:'pc',layer:'pc',ckey:'pc',kbri:'pc',kgry:'pc',kcol:'pc',kmov:'pc',kflt:'pc',fade:'pc',fcirc:'pc',trail:'pc',ghost:'pc',res:'pc',lev:'pc',fric:'pc',clr:'pc',back:'pc',decay:'pc1',blur:'x1',lowhz:'Hz',hihz:'Hz',look:'ms',echo:'s',autot:'s',plt:'s',plg:'s'};
+const HUES=['Red','Orange','Yellow','Lime','Green','Mint','Cyan','Sky','Blue','Purple','Magenta','Pink'];
 const show=(k,v)=>{
- v=+v;const u=UNIT[k]||(isAng(k)?k==='rot'?'deg':'deg0':/^c\ds$/.test(k)?'x':'');
+ v=+v;if(k==='khue')return HUES[Math.round(v/30)%12]+' '+Math.round(v)+'°';
+ const u=UNIT[k]||(isAng(k)?k==='rot'?'deg':'deg0':/^c\ds$/.test(k)?'x':'');
  if(u==='deg'||u==='deg0')return (v*180/Math.PI).toFixed(u==='deg'?1:0).replace(/^-(0(\.0)?)$/,'$1')+'°';
  if(u==='x3')return v.toFixed(3)+'×';if(u==='x')return v.toFixed(2)+'×';if(u==='x1')return v.toFixed(2);
  if(u==='pc')return Math.round(v*100)+'%';if(u==='pc1')return (v*100).toFixed(1)+'%';
@@ -774,6 +787,7 @@ $('g_p').innerHTML=byG('p');
 $('g_v').innerHTML=byG('v');
 $('g_b').innerHTML=byG('b');
 $('g_s').innerHTML=byG('s');
+$('g_d').innerHTML=byG('d');
 $('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option><option value="9">Wraparound add (rainbow)</option><option value="10">Liquid (layers push each other)</option><option value="11">Color only (copies tint)</option><option value="12">Exclusion (soft pastels)</option><option value="13">XOR (digital glitch)</option></select><button type="button" class="au" id="l_blend" aria-pressed="false" aria-label="Lock blend against Randomize">Lock</button></label>`+byG('c');
 [1,2,3].forEach(i=>$('g_c'+i).innerHTML=byG('c'+i));
 $('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button type="button" data-p="${n}">${n}</button>`).join('');
@@ -807,6 +821,8 @@ showTab(tab);
 // close together and you can watch them move).
 const OPEN={};
 // The ghost pulse needs both a strength and something to set it off.
+// Whether a color is dropped from the source, now or on the next beat.
+const colorOn=()=>S.kcol>0||!!(S.au.kcol&&S.au.kcol.on);
 const ghostOn=()=>!!(S.ghost>0&&S.au.ghost&&S.au.ghost.on);
 function foldHelp(){
  const skip=new Set(['galInfo','micNote']);
@@ -845,7 +861,7 @@ function sync(){
    if(gh)$('ms_ghost').hidden=true;
   }else b.textContent='Motion';
  });
- $('mirror').classList.toggle('on',!!S.mirror);$('trailMode').value=String(S.trailMode|0);$('g_h').hidden=!ghostOn();$('autoBtn').classList.toggle('on',!!S.auto);$('shufBtn').classList.toggle('on',!!S.auto);$('statBtn').setAttribute('aria-pressed',!!S.hud);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
+ $('mirror').classList.toggle('on',!!S.mirror);$('trailMode').value=String(S.trailMode|0);$('g_h').hidden=!ghostOn();$('r_khue').closest('.sl').hidden=!colorOn();$('autoBtn').classList.toggle('on',!!S.auto);$('shufBtn').classList.toggle('on',!!S.auto);$('statBtn').setAttribute('aria-pressed',!!S.hud);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
  $('blend').value=String(S.blend);for(const k of ['blend','mirror']){const lk=!!S.lock[k],lb=$('l_'+k);lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}
  copyTabs();deckSync();
 }
@@ -858,7 +874,9 @@ P.forEach(([k,,mn,mx,st])=>{
   if(TW&&TW.list){twAt(1);TW=null;sync()}
   const a=S.au[k];
   if(a&&a.on){const w=a.hi-a.lo;a.lo=v;a.hi=Math.min(mx,v+w)}
-  S[k]=v;$('v_'+k).textContent=show(k,v);
+  const was=S[k];S[k]=v;$('v_'+k).textContent=show(k,v);
+  // The first of a drop, and the last of it: its dot, and the color to drop, come and go.
+  if(DROPS.includes(k)&&(was>0)!==(v>0))sync();
   if(k==='ghost'){if(v>0&&!(a&&a.on))(S.au[k]=a||newAu(k)).on=1;sync()}
   if(k==='echo')S.steps=Math.min(2,S.steps);
   if(k==='res')resize();if(k==='lowhz'||k==='hihz')setBands(k==='hihz');if(k==='views'||(a&&a.on))sync();save();
@@ -1018,10 +1036,16 @@ function randomize(glide){
   hue:r(0,ifs?.06:.1), decay:ifs?r(.96,.995):r(.94,.985), con:ifs?r(1,1.3):r(1.05,1.5),
   chroma:r(0,.012), blur:r(0,ifs?.5:1), kal:pick(.5,0,Math.floor(r(2,9))),
   layer:ifs?pick(.5,0,r(.05,.6)):pick(.5,1,r(.3,1)),
-  cam:r(.5,1), csize:r(.4,1), ckey:pick(.5,0,r(0,.5)), trail:pick(.7,0,r(.3,.9)), echo:pick(.75,0,r(.08,.6)),
+  cam:r(.5,1), csize:r(.4,1), ckey:0,kbri:0,kgry:0,kcol:0,khue:Math.floor(r(0,360)),kmov:0,kflt:0, trail:pick(.7,0,r(.3,.9)), echo:pick(.75,0,r(.08,.6)),
   ghost:pick(ghAudio?0:.7,0,r(.35,.75)), gnum:Math.floor(r(1,5)), gsize:r(1.15,1.8)
  };
  for(let i=1;i<=3;i++)Object.assign(o,{['c'+i+'s']:r(.35,.85),['c'+i+'r']:r(-2,2),['c'+i+'x']:r(-.7,.7),['c'+i+'y']:r(-.6,.6)});
+ // At most one drop at a time, dark parts most often, because several can leave nothing. Never static parts: a phone on
+ // a table would see nothing at all.
+ const dr=Math.random();
+ if(!DROPS.some(k=>S.lock[k]&&(S[k]>0||(S.au[k]&&S.au[k].on)))){
+  if(dr<.4)o.ckey=r(.05,.5);else if(dr<.48)o.kbri=r(.2,.6);else if(dr<.53)o.kgry=r(.08,.25);else if(dr<.6)o.kcol=r(.2,.6);else if(dr<.66)o.kflt=r(.08,.25);
+ }
  put(o);S.steps=Math.min(2,S.steps);
  // A ghost pulse that Randomize turns on beats at a steady speed; one set to Audio stays on it.
  if(!S.lock.ghost&&!ghAudio)S.au.ghost=Object.assign(newAu('ghost'),S.au.ghost,{on:S.ghost>0?1:0,t:'speed',at:'speed',sp:Math.round(r(40,110))},ghFade(S.gtime=r(.35,.9)));
@@ -1049,7 +1073,7 @@ function randomMotion(keys,before){
   const [mn,mx,st]=RANGE[k],old=S.au[k],shown=+$('r_'+k).value;
   if(old&&old.on&&old.t==='audio')continue;
   // A slider that stops moving starts its glide from where it is on screen, not where it rested.
-  if(!(Math.random()<.18)){if(old&&old.on){old.on=0;before[k]=shown;delete PH[k]}continue}
+  if(!(Math.random()<.18)||(DROPS.includes(k)&&!S[k])||(k==='khue'&&!S.kcol)){if(old&&old.on){old.on=0;before[k]=shown;delete PH[k]}continue}
   const t=Math.random()<.6?'glide':'speed';
   // Keep the slider's own audio settings for when the user switches it to Audio.
   const a=S.au[k]=Object.assign(newAu(k),old,{on:1,t,at:t,sp:t==='speed'?r(2,20):r(4,24),y:wrapDef(k)?(Math.random()<.5?1:2):0,lo:0,hi:0});
@@ -1463,6 +1487,7 @@ c3s .1 1.2 .0025 .5|c3r -3.15 3.15 .0025 0|c3x -1.5 1.5 .0025 .5|c3y -1 1 .0025 
 hue 0 .3 .0005 .02|decay .8 1 .0005 .99|con .8 1.7 .005 1|chroma 0 .03 .00025 0|blur 0 2 .025 0
 kal 0 12 1 0|fade 0 .5 .0025 0|fcirc 0 1 .005 1|trail 0 .97 .005 0|ghost 0 1 .005 0|gnum 1 6 1 2|gsize 1.05 3 .005 1.4
 layer 0 1 .005 1|clr 0 1 .005 0|back 0 1 .005 0|cam 0 1 .005 .85|csize .15 3 .005 .5|ckey 0 .8 .005 0|echo 0 2 .005 0`.split(/[|\n]/).map(t=>t.split(' ').map((v,i)=>i?+v:v));
+const LINKED2=`kbri 0 .8 .005 0|kgry 0 1 .005 0|kcol 0 1 .005 0|khue 0 360 1 120|kmov 0 1 .005 0|kflt 0 1 .005 0`.split('|').map(t=>t.split(' ').map((v,i)=>i?+v:v));
 const LFRAME=['auto','fill','source','1:1','4:3','3:4','3:2','2:3','16:9','9:16'],LWAY=['glide','speed','audio'],LPIC=['none','camera','video'],LSND=['demo','mic','file','video','phone'],LHZ={1:[40,400,5],2:[1000,12000,100]};
 function walk(io,p,write){
  const bit=v=>io(v?1:0,1),one=(list,v,w)=>{const i=list.indexOf(v);if(write&&i<0)throw 0;return list[io(i,w)]};
@@ -1483,12 +1508,9 @@ function walk(io,p,write){
  p.fit=bit(!p.fit)?0:1;p.blend=io(p.blend|0,5);p.mirror=bit(p.mirror);p.steps=num(p.steps,0,15,1,2);
  p.aspect=bit(p.aspect!=='auto')?one(LFRAME,p.aspect,4):'auto';
  const show=()=>p.ghost>0&&!!p.au.ghost;
- for(const [k,lo,hi,u,d] of LINKED){
-  const gh=k==='ghost';
-  // A copy that isn't there, or the shape of a ghost that's off.
-  if((/^c[23].$/.test(k)&&+k[1]>p.views)||(/^g(num|size)$/.test(k)&&!show())){p[k]=d;continue}
+ const slider=([k,lo,hi,u,d],gh)=>{
   const a=au[k]||{};
-  if(k==='views'||!bit(a.on&&(!gh||p.ghost>0))){p[k]=num(p[k],lo,hi,u,d);continue}
+  if(k==='views'||!bit(a.on&&(!gh||p.ghost>0))){p[k]=num(p[k],lo,hi,u,d);return}
   const o=p.au[k]=newAu(k);o.on=1;o.t=one(LWAY,a.t,2);const snd=o.t==='audio';o.at=snd?(gh?'speed':'glide'):o.t;
   if(snd){
    o.trig=io(a.trig|0,2);o.f=io(a.f|0,2);o.s=num(a.s,0,4,.01,1);
@@ -1500,6 +1522,12 @@ function walk(io,p,write){
   // The ghost has a strength and one that keeps turning a place to start. The rest go from lo to hi.
   if(gh||(goes&&isAng(k)&&o.y)){p[k]=o.lo=num(p[k],lo,hi,u);o.hi=gh?o.lo:Math.min(hi,o.lo+(hi-lo)*.15)}
   else{const e=u<1?u:u/4;p[k]=o.lo=num(a.lo,lo,hi,e);o.hi=num(a.hi,lo,hi,e)}
+ };
+ for(const l of LINKED){
+  const k=l[0];
+  // A copy that isn't there, or the shape of a ghost that's off.
+  if((/^c[23].$/.test(k)&&+k[1]>p.views)||(/^g(num|size)$/.test(k)&&!show())){p[k]=l[4];continue}
+  slider(l,k==='ghost');
  }
  p.trailMode=p.trail>0||p.au.trail?bit(p.trailMode):0;p.autot=num(p.autot,2,120,1,15);
  p.gtime=show()?Math.min(3,Math.max(.1,p.au.ghost.atk+p.au.ghost.hld+p.au.ghost.g)):.6;
@@ -1507,7 +1535,15 @@ function walk(io,p,write){
  const lock=p.lock||{};p.lock={};if(bit(Object.keys(lock).length))for(const k of [...LINKED.map(l=>l[0]),'blend','mirror'])if(bit(lock[k]))p.lock[k]=1;
  // Version 113: cutoffs of their own. A look without any stops here, so its link is what it was before.
  const heard=LINKED.map(l=>l[0]).filter(k=>p.au[k]&&p.au[k].t==='audio'&&LHZ[p.au[k].f]),own=k=>au[k]&&au[k].hz;
- if((!write||heard.some(own))&&bit(1))for(const k of heard)if(bit(own(k)))p.au[k].hz=num(own(k),...LHZ[p.au[k].f]);
+ // Version 117: the drops, and what goes with them.
+ const isNew=LINKED2.some(([k,,,,d])=>p[k]!=null&&p[k]!==d||(au[k]&&au[k].on)||lock[k]);
+ const cuts=ks=>{for(const k of ks)if(bit(own(k)))p.au[k].hz=num(own(k),...LHZ[p.au[k].f])};
+ if((!write||isNew||heard.some(own))&&bit(heard.some(own)))cuts(heard);
+ if((!write||isNew)&&bit(1)){
+  for(const l of LINKED2)slider(l);
+  cuts(LINKED2.map(l=>l[0]).filter(k=>p.au[k]&&p.au[k].t==='audio'&&LHZ[p.au[k].f]));
+  if(bit(LINKED2.some(l=>lock[l[0]])))for(const l of LINKED2)if(bit(lock[l[0]]))p.lock[l[0]]=1;
+ }else for(const [k,,,,d] of LINKED2)p[k]=d;
  return p;
 }
 const L64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -1646,9 +1682,9 @@ const VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
 const FB=`#version 300 es
 precision highp float;
-uniform sampler2D P,C;
+uniform sampler2D P,C,MV;
 uniform vec2 R,S;
-uniform float Z,A,H,D,K,M,X,B,T,Q,CM,HC,CA,MI,V,SZ,KY,BL,LY,EF,FC;
+uniform float Z,A,H,D,K,M,X,B,T,Q,CM,HC,CA,MI,V,SZ,KY,KB,KG,KC,KU,KM,KF,BL,LY,EF,FC;
 uniform vec4 CV[3];
 out vec4 o;
 vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
@@ -1698,6 +1734,24 @@ vec2 flow(vec2 p,float l){
  float a=l*3.;
  return 2.2*(.25+l)*vec2(sin(4.5*p.y+T*.7+a)+.5*sin(8.*p.x-T*.9),cos(4.5*p.x-T*.6+a)+.5*cos(7.*p.y+T));
 }
+// The drops: how much of the source c, from the spot u of the camera or video, is left. Each one starts
+// from nothing dropped, so a slider that comes up from 0 doesn't jump.
+float drops(vec3 c,vec2 u){
+ float k=1.,l=lum(c),hi=max(c.r,max(c.g,c.b)),ch=hi-min(c.r,min(c.g,c.b));
+ if(KY>0.)k*=smoothstep(KY,KY+.08,l);
+ if(KB>0.)k*=1.-smoothstep(1.-KB,1.08-KB,l);
+ if(KG>0.){float g=KG*.6;k*=smoothstep(g-.08,g,ch);}
+ // One color: how far the hue is from KU, 0 to 1. Close to gray there is no telling, so that stays.
+ if(KC>0.&&ch>0.){
+  float h=(hi==c.r?(c.g-c.b)/ch:hi==c.g?2.+(c.b-c.r)/ch:4.+(c.r-c.g)/ch)/6.,d=abs(fract(h-KU+.5)-.5)*2.,w=KC*.5,q=mix(.2,.04,KC);
+  k*=1.-smoothstep(q,q+.1,ch)*(1.-smoothstep(w-.06,w,d));}
+ if(KM>0.){float t=KM*.3;k*=smoothstep(t-.06,t,texture(MV,u).a);}
+ // Flat parts: where the brightness hardly changes from one side of the spot to the other.
+ if(KF>0.){vec2 e=vec2(1./CA,1.)/300.;
+  float x=lum(texture(C,u+vec2(e.x,0)).rgb)-lum(texture(C,u-vec2(e.x,0)).rgb),y=lum(texture(C,u+vec2(0,e.y)).rgb)-lum(texture(C,u-vec2(0,e.y)).rgb),t=KF*.5;
+  k*=smoothstep(t-.06,t,length(vec2(x,y)));}
+ return k;
+}
 void main(){
  float sa=R.x/R.y;int bm=int(BL+.5);
  vec2 q=(gl_FragCoord.xy/R*2.-1.)*vec2(sa,1.);
@@ -1713,7 +1767,7 @@ void main(){
  if(HC>.5){vec2 w=q/vec2(sa,1.)/SZ*.5+.5;
   cu=.5+(w-.5)*(CA>sa?vec2(sa/CA,1.):vec2(1.,CA/sa));if(MI>.5)cu.x=1.-cu.x;
   cc=texture(C,cu).rgb;m=soft(w,max(.015,EF))*CM;
-  if(KY>0.)m*=smoothstep(KY,KY+.08,dot(cc,vec3(.299,.587,.114)));}
+  if(m>0.)m*=drops(cc,cu);}
  // The source is split between a layer behind the copies and one on top of them (LY: 0 all
  // behind, 1 all on top). The two parts always add up to the source's own strength, so where no
  // copy is in the way it looks the same at every setting; only how it mixes with the copies moves.
@@ -1802,6 +1856,15 @@ void main(){vec2 u=gl_FragCoord.xy/R;vec4 p=pic(u);
  if(BG>0.)c+=cam(u)*BG*(1.-clamp(p.a,0.,1.));
  if(CL.x>0.)c=clearing(c,u);
  float v=1.-.35*dot(u-.5,u-.5)*2.;o=vec4(pow(c,vec3(.9))*v,1.);}`;
+// What moves in the source, for Drop static parts, small and soft. rgb: how it looked over the last half second or
+// so, a: how far it is from that now. New frames count for K, and the movement comes up by U and goes down by F.
+const MS=`#version 300 es
+precision highp float;
+uniform sampler2D C,A;uniform vec2 R;uniform float K,U,F;out vec4 o;
+void main(){vec2 u=gl_FragCoord.xy/R,d=.25/R;
+ vec3 c=.25*(texture(C,u+d).rgb+texture(C,u-d).rgb+texture(C,u+vec2(d.x,-d.y)).rgb+texture(C,u+vec2(-d.x,d.y)).rgb);
+ vec4 a=texelFetch(A,ivec2(gl_FragCoord.xy),0);vec3 e=abs(c-a.rgb);float m=max(e.r,max(e.g,e.b));
+ o=vec4(mix(a.rgb,c,K),K>=1.?0.:mix(a.a,m,m>a.a?U:F));}`;
 // Flash guard step, per region. Steady change (a pan, a fade, something moving through) travels
 // in one direction, so the region's path length matches how far it actually got. Strobing goes
 // back and forth: a long path that gets nowhere. When path far exceeds progress the region is
@@ -1827,7 +1890,7 @@ function prog(fs){
  for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}
  return {p,u};
 }
-const fbP=prog(FB),dsP=prog(DS),gsP=prog(GS);
+const fbP=prog(FB),dsP=prog(DS),gsP=prog(GS),msP=prog(MS);
 gl.bindVertexArray(gl.createVertexArray());
 function tex(fmt,w,h,type,ifmt,filter){
  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -2775,9 +2838,26 @@ function loopSet(E,t,w,h){
  gl.uniform1f(u.X,E.chroma);gl.uniform1f(u.B,E.blur*z);gl.uniform1f(u.Q,E.con);
  gl.uniform1f(u.T,t);
  gl.uniform1f(u.CM,E.cam);gl.uniform1f(u.HC,hasCam);gl.uniform1f(u.CA,camAspect);gl.uniform1f(u.MI,camMirror);gl.uniform1f(u.SZ,E.csize);gl.uniform1f(u.KY,E.ckey);
+ gl.uniform1f(u.KB,E.kbri);gl.uniform1f(u.KG,E.kgry);gl.uniform1f(u.KC,E.kcol);gl.uniform1f(u.KU,E.khue/360);gl.uniform1f(u.KF,E.kflt);
+ gl.uniform1i(u.MV,6);gl.uniform1f(u.KM,MO.b?E.kmov:0);
  // A little of the source on top goes a long way, because every pass adds it again, so the low
  // end of the slider is stretched out.
  gl.uniform1f(u.BL,S.blend);gl.uniform1f(u.LY,Math.pow(Math.min(1,Math.max(0,E.layer)),1.5));gl.uniform1f(u.EF,E.fade);gl.uniform1f(u.FC,Math.min(1,Math.max(0,E.fcirc)));
+}
+// ---------- what moves in the source ----------
+// Only kept while Drop static parts is on, one step for each new frame of the camera or video. MO.at: when the last one
+// came, 0 to start over.
+const MO={w:192,h:128,b:null,c:0,at:0};
+function moveStep(){
+ const a=S.au.kmov;if(!(S.kmov>0||(a&&a.on))){MO.at=0;return}
+ gl.activeTexture(gl.TEXTURE6);
+ if(!MO.b)MO.b=[loopBuf(MO.w,MO.h),loopBuf(MO.w,MO.h)];
+ const now=performance.now(),dt=(now-MO.at)/1000,by=t=>1-Math.exp(-dt/t),u=msP.u,on=MO.at&&dt<1;MO.at=now;
+ gl.useProgram(msP.p);gl.viewport(0,0,MO.w,MO.h);gl.bindFramebuffer(gl.FRAMEBUFFER,MO.b[1-MO.c].f);
+ gl.bindTexture(gl.TEXTURE_2D,MO.b[MO.c].t);gl.uniform1i(u.C,2);gl.uniform1i(u.A,6);gl.uniform2f(u.R,MO.w,MO.h);
+ gl.uniform1f(u.K,on?by(.5):1);gl.uniform1f(u.U,on?by(.06):1);gl.uniform1f(u.F,on?by(.25):1);
+ gl.drawArrays(gl.TRIANGLES,0,3);MO.c=1-MO.c;gl.bindTexture(gl.TEXTURE_2D,MO.b[MO.c].t);
+ gl.activeTexture(gl.TEXTURE0);
 }
 function frame(now){
  requestAnimationFrame(frame);
@@ -2789,7 +2869,7 @@ function frame(now){
  if(hasCam&&vid.readyState>=2&&(newFrame||!vid.requestVideoFrameCallback)){
   // Re-read the shape every frame: phones report or change it late (rotation, portrait streams).
   if(vid.videoWidth&&vid.videoHeight){const ca=vid.videoWidth/vid.videoHeight;if(Math.abs(ca-camAspect)>.001){camAspect=srcAsp=ca;if(S.aspect==='source')resize()}}
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vid);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);newFrame=false;
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vid);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);newFrame=false;moveStep();
   if(frameArrive){const w=performance.now()-frameArrive;if(w>=0&&w<500)LAT.wait=LAT.wait*.9+w*.1}
  }
  autoTick(performance.now());
@@ -3002,7 +3082,7 @@ function wandMove(k,d){
 function* wandSearch(){
  // The source by itself says what can be asked for: a dark room never makes a bright picture.
  WD.maxW=.2;WD.maxB=.8;WD.minV=.06;
- const src=yield* wandPass(Object.assign({},S,{views:0,cam:1,csize:1,layer:1,ckey:0,fade:0,fcirc:1,trail:0,steps:1}),1);
+ const src=yield* wandPass(Object.assign({},S,{views:0,cam:1,csize:1,layer:1,...Object.fromEntries(DROPS.map(k=>[k,0])),fade:0,fcirc:1,trail:0,steps:1}),1);
  WD.maxW=Math.min(.5,Math.max(.2,src.white+.1));WD.maxB=Math.min(.9,Math.max(.8,src.black+.08));
  WD.minV=Math.min(.1,Math.max(.05,src.vary*.4));
  const shown=wandSee(trOn&&TR.length?TR[trC].t:ping[cur].t),now=yield* wandTry({});
@@ -3011,7 +3091,7 @@ function* wandSearch(){
  if(performance.now()>wandAgain&&(now.bad<1||(yield* wandTry({},1)).bad<1))return {mv:{}};
  const free=k=>!S.lock[k],V=Math.round(S.views),t0=performance.now(),all=[];
  const first=['cam','layer','fade'].filter(free);
- const rest=['decay','con','ckey','csize','zoom','c1s','c2s','c3s','trail','views','hue','blur','fcirc'].filter(k=>free(k)
+ const rest=[...DROPS.slice(1).filter(k=>S[k]||moving(k)),'decay','con','ckey','csize','zoom','c1s','c2s','c3s','trail','views','hue','blur','fcirc'].filter(k=>free(k)
   &&!((k==='c2s'&&V<2)||(k==='c3s'&&V<3)||(k==='trail'&&!S[k])));
  const ok=(mv,k,d)=>{const m=wandMove(k,d);return m&&Object.assign({},mv,{[k]:m})};
  // Every one of the keys moved both ways, on top of the moves mv: a little, then half its length,
@@ -3404,6 +3484,7 @@ const ICON={
  cam:'<path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
  vid:'<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>',
  sun:'<circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/>',
+ cut:'<circle cx="6.5" cy="6.8" r="2.6"/><circle cx="6.5" cy="17.2" r="2.6"/><path d="M8.8 8.2L20 16.6M8.8 15.8L20 7.4"/>',
  moon:'<path d="M19.5 14A8 8 0 1 1 10 4.5a6.5 6.5 0 0 0 9.5 9.5z"/>',
  mic:'<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',
  note:'<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
@@ -3440,11 +3521,18 @@ const MODES=[
  ['shape','Shape',()=>[['r','kal','Kaleido','kal'],['b','mirror','Mirror','mirror'],['s','aspect','Frame','aspect'],['r','fade','Edge fade','fade'],['r','fcirc','Fade shape','fcirc']]],
  ['color','Color',()=>[['r','hue','Hue shift','hue'],['r','con','Contrast','con'],['r','decay','Persist','decay'],['r','chroma','Fringe','chroma'],['r','blur','Blur','blur']]],
  ['effects','Effects',()=>[['r','trail','Trails','trail'],['s','trailMode','Trail style','trailMode'],['r','echo','Echo delay','echo'],['r','ghost','Ghost pulse','ghost'],['s','guardSel','Flash guard','guard']]],
- ['source','Source',()=>[['b','camBtn','Camera','cam'],['b','vidBtn','Video file','vid'],['r','csize','Size','size'],['r','clr','Clear center','center'],['r','back','Background','back'],['r','cam','Strength','sun'],['r','layer','Layer','layers'],['r','ckey','Drop dark','moon']]],
+ ['source','Source',()=>[['b','camBtn','Camera','cam'],['b','vidBtn','Video file','vid'],['r','csize','Size','size'],['r','clr','Clear center','center'],['r','back','Background','back'],['r','cam','Strength','sun'],['r','layer','Layer','layers'],['r','ckey','Drops','cut']]],
  ['mixer','Mixer',()=>[['b','srcPhone','Phone','phone'],['b','srcVid','Video','speaker'],['b','srcMic','Mic','mic'],['b','srcFile','Audio file','note'],['r','lev','Level','level'],['r','lowhz','Bass','bass'],['r','hihz','Treble','treble']].filter(c=>c[0]!=='b'||($(c[1])&&!$(c[1]).hidden))]
 ];
 // Controls that belong to another one: its dial gets a row of tabs, one for each.
-const NEST={ghost:[['ghost','Strength'],['gnum','Pulses'],['gsize','Pulse size']]};
+const NEST={ghost:[['ghost','Strength'],['gnum','Pulses'],['gsize','Pulse size']],
+ ckey:[['ckey','Dark'],['kbri','Bright'],['kgry','Gray'],['kmov','Static'],['kflt','Flat'],['kcol','Color'],['khue','Which color']]};
+const NESTN={ghost:'Ghost pulse',ckey:'Drops'};
+// One that does nothing right now: the shape of a ghost that's off, or the color to drop while none is.
+const idle=k=>nestOf(k)==='ghost'&&k!=='ghost'?!ghostOn():k==='khue'&&!colorOn();
+// The Drops open on the one that was up last, or else on the first one in use.
+let dropAt='';
+const nestTo=k=>k!=='ckey'?k:dropAt&&!idle(dropAt)?dropAt:DROPS.find(k=>S[k]>0||moving(k))||k;
 const nestOf=k=>Object.keys(NEST).find(n=>NEST[n].some(c=>c[0]===k));
 let deckMode=null,dial=null,lastLook=null;
 try{const [n,at,v]=JSON.parse(localStorage.getItem(LKEY)||'[]');if(PRESETS[n]||(/^m:/.test(n)&&mine[n.slice(2)])){lastLook=n;BUILT.at[n]=v===2?at:lookStr()}}catch(e){}
@@ -3477,7 +3565,7 @@ const moving=k=>{const a=S.au[k];return a&&a.on?a.t==='audio'?'au':'on':''};
 function tiles(){
  if(!deckMode)return;
  const box=$('tiles'),html=MODES.find(m=>m[0]===deckMode)[2]().map(([t,k,n,ic])=>{
-  const mv=t==='r'?moving(k):'',on=t==='b'&&$(k).classList.contains('on');
+  const mv=t==='r'?k==='ckey'?NEST.ckey.map(n=>idle(n[0])?'':moving(n[0])).sort().pop():moving(k):'',on=t==='b'&&$(k).classList.contains('on');
   return `<button type="button" class="tile${on?' on':''}" data-t="${t}" data-k="${k}" ${t==='a'?'':t==='b'?`aria-pressed="${on}"`:`aria-expanded="${dialFor(k)}"`}><span class="ic">${icon(ic)}${mv?`<i class="mv ${mv}"></i>`:''}</span><span class="nm">${n}</span></button>`}).join('');
  drawLive();queueDraw();
  if(html===tiles.sig)return;
@@ -3488,13 +3576,13 @@ function tiles(){
 }
 // The Mixer's row of everything that moves right now, first what follows the sound and then what moves
 // by itself: a tap opens one on the dial.
-const LNAME={autot:'New look',plt:'Next preset',csize:'Source size',cam:'Source strength'};
+const LNAME={autot:'New look',plt:'Next preset',csize:'Source size',cam:'Source strength',ckey:'Drop dark',kbri:'Drop bright',kgry:'Drop gray',kcol:'Drop color',khue:'Color to drop',kmov:'Drop static',kflt:'Drop flat'};
 const LCTL=Object.fromEntries(MODES.flatMap(m=>m[2]&&m[0]!=='copies'?m[2]().filter(c=>c[0]==='r').map(c=>[c[1],c]):[]));
 const LCOPY={s:'size',r:'rot',x:'sx',y:'sy'};
 const lname=k=>LNAME[k]||(LCTL[k]?LCTL[k][2]:nestOf(k)?NEST[nestOf(k)].find(c=>c[0]===k)[1]:dialName(k));
-const licon=k=>icon(LCTL[k]?LCTL[k][3]:{gsize:'size',autot:'dice'}[k]||nestOf(k)||(/^c\d.$/.test(k)?LCOPY[k[2]]:ICON[k]?k:'views'));
+const licon=k=>icon(LCTL[k]?LCTL[k][3]:{gsize:'size',autot:'dice'}[k]||{ghost:'ghost',ckey:'cut'}[nestOf(k)]||(/^c\d.$/.test(k)?LCOPY[k[2]]:ICON[k]?k:'views'));
 // Leaves out what has nothing to move: a copy that isn't there, the shape of a ghost that's off.
-const movers=()=>P.map(p=>p[0]).filter(k=>moving(k)&&!(/^c\d.$/.test(k)&&+k[1]>Math.round(S.views))&&(k==='ghost'||nestOf(k)!=='ghost'||ghostOn()));
+const movers=()=>P.map(p=>p[0]).filter(k=>moving(k)&&!(/^c\d.$/.test(k)&&+k[1]>Math.round(S.views))&&!idle(k));
 function drawLive(){
  const box=$('live');box.hidden=deckMode!=='mixer'||!!dial;if(box.hidden)return;
  const ks=movers(),snd=ks.filter(k=>moving(k)==='au'),own=ks.filter(k=>!snd.includes(k));if(S.auto)own.push('autot');if(PL.on)own.push('plt');
@@ -3539,19 +3627,19 @@ $('tiles').onclick=e=>{
  if(d.k==='save'){openSheet('presets');$('pname').focus();return}
  if(d.k==='up'){builtUp();return}
  if(d.t==='b'){$(d.k).click();setTimeout(tiles,50);return}
- openDial(d.k,d.t||'r');
+ openDial(nestTo(d.k),d.t||'r');
  // From the keyboard, the focus goes along to the dial.
  if(!e.detail)$(dial.kind==='r'?'ruler':'dBack').focus({preventScroll:true});
 };
 
 // ---- the dial ----
-const NAME={zoom:'Zoom per pass',rot:'Rotate per pass',hue:'Hue shift per pass',decay:'Persistence',kal:'Kaleidoscope slices',ckey:'Drop dark parts of the source',layer:'Source layer: behind to on top',clr:'Clear center: the source shows through',back:'Background: the source fills the empty spots',echo:'Echo delay: each copy is this much later',fcirc:'Fade shape: circle to edges only',cam:'Source strength',csize:'Source size',con:'Contrast',chroma:'Color fringe',autot:'New look every',plt:'Time for each preset',plg:'Morph from one preset to the next'};
+const NAME={zoom:'Zoom per pass',rot:'Rotate per pass',hue:'Hue shift per pass',decay:'Persistence',kal:'Kaleidoscope slices',ckey:'Drop dark parts of the source',kbri:'Drop bright parts of the source',kgry:'Drop gray parts, keep the colorful',kcol:'Drop one color of the source',khue:'Which color to drop',kmov:'Drop static parts, keep what moves',kflt:'Drop flat parts, keep the outlines',layer:'Source layer: behind to on top',clr:'Clear center: the source shows through',back:'Background: the source fills the empty spots',echo:'Echo delay: each copy is this much later',fcirc:'Fade shape: circle to edges only',cam:'Source strength',csize:'Source size',con:'Contrast',chroma:'Color fringe',autot:'New look every',plt:'Time for each preset',plg:'Morph from one preset to the next'};
 const dialName=k=>{const m=k.match(/^c([123])([srxy])$/);return m?`Copy ${m[1]} ${{s:'size',r:'rotate',x:'shift X',y:'shift Y'}[m[2]]}`:NAME[k]||P.find(p=>p[0]===k)[1]};
 // The part of a control the dial turns: the slider itself, or one of its motion settings.
 const dialInput=()=>$(dial.part?`q_${dial.part}_${dial.key}`:'r_'+dial.key);
 function openDial(key,kind){
  dial={key,kind,part:'',sig:'',psig:'',nest:nestOf(key)};
- $('nest').hidden=!dial.nest;$('nest').innerHTML='';
+ $('nest').hidden=!dial.nest;$('nest').innerHTML='';if(dial.nest)$('nest').setAttribute('aria-label',NESTN[dial.nest]);if(dial.nest==='ckey')dropAt=key;$('dVal').style.color='';
  $('ruler').hidden=kind!=='r';$('mot').hidden=kind!=='r'||!hasMot(key);$('parts').hidden=true;$('opts').hidden=kind==='r';
  if(kind==='r')dialPart('');
  dialSync();deckUp();$('resBtn').setAttribute('aria-expanded',key==='res');tiles();
@@ -3572,7 +3660,7 @@ function dialDraw(){
  $('ticks').style.transform=`translateX(${-(v-dial.mn)/(dial.mx-dial.mn)*dial.len}px)`;
  const t=$(dial.part?`w_${dial.part}_${dial.key}`:'v_'+dial.key).textContent;
  envDraw();if(!$('spec').hidden)specDraw();
- $('dVal').textContent=t;const r=$('ruler');r.setAttribute('aria-valuemin',dial.mn);r.setAttribute('aria-valuemax',dial.mx);r.setAttribute('aria-valuenow',v);r.setAttribute('aria-valuetext',t);
+ $('dVal').textContent=t;$('dVal').style.color=dial.key==='khue'&&!dial.part?`hsl(${v} 90% 68%)`:'';const r=$('ruler');r.setAttribute('aria-valuemin',dial.mn);r.setAttribute('aria-valuemax',dial.mx);r.setAttribute('aria-valuenow',v);r.setAttribute('aria-valuetext',t);
 }
 // The envelope's picture: a third each for Attack, Sustain and Release, 300 by 100. Every time is as
 // wide as its place on the dial, with Sustain in the middle. The part the dial turns is drawn in yellow.
@@ -3605,7 +3693,7 @@ function meterTick(){
  if(!adjusting()||!dial)return;
  const k=dial.key,m=$('dMeter'),[lo,bar,hi]=m.children,snd={lev:level,lowhz:bass,hihz:treb}[k];
  // Pulse size and the like have no level of their own while they stand still: the ghost's says it.
- const g=nestOf(k)&&!moving(k)?'ghost':k,a=S.au[g],st=PH[g],now=performance.now();
+ const g=nestOf(k)==='ghost'&&!moving(k)?'ghost':k,a=S.au[g],st=PH[g],now=performance.now();
  const on=snd!=null||!!moving(g)&&(g!=='ghost'||ghostOn());m.classList.toggle('on',on);if(!on)return;
  const v=Math.min(1,Math.max(0,snd!=null?snd:g==='ghost'?ghostLevel():st&&st.at||0)),ends=snd==null&&g!=='ghost'&&!(st&&st.spin&&a.y);
  lo.textContent=ends?show(g,a.lo):'';hi.textContent=ends?show(g,a.hi):'';
@@ -3640,8 +3728,8 @@ function dialSync(){
  }
  $('dLabel').textContent=dialName(k);
  if(dial.nest){
-  // The rest only shape a ghost that is there.
-  html=NEST[dial.nest].map(([j,t])=>{const mv=j!==dial.nest&&moving(j);return `<button type="button" class="chip tg" role="tab" data-n="${j}" aria-selected="${j===k}"${j!==k&&j!=='ghost'&&!ghostOn()?' disabled':''}>${t}${mv?`<i class="mv ${mv}"></i>`:''}</button>`}).join('');
+  // A dot marks a drop that is on.
+  html=NEST[dial.nest].map(([j,t])=>{const mv=j!=='ghost'&&!idle(j)&&moving(j),on=!mv&&DROPS.includes(j)&&S[j]>0;return `<button type="button" class="chip tg${on?' ed':''}" role="tab" data-n="${j}" aria-selected="${j===k}"${j!==k&&idle(j)?' disabled':''}>${t}${mv?`<i class="mv ${mv}"></i>`:''}</button>`}).join('');
   if(html!==dial.nsig){const x=$('nest').scrollLeft;dial.nsig=html;$('nest').innerHTML=html;$('nest').scrollLeft=x}
  }
  if(k==='autot'){

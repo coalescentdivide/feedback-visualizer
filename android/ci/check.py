@@ -492,6 +492,22 @@ for _ in range(12):
         break
     page.run("undoBtn.click()")
 check("undo goes back to before the playlist", page.run(LOOK) == before, page.run(LOOK))
+# The drops: the menu has them under one tile, and with all that's flat cut out of the source, or all that stands
+# still, little of the room is left.
+page.run("document.querySelector('#modes [data-m=source]').click();document.querySelector('#tiles [data-k=ckey]').click()")
+tabs = page.run("[...document.querySelectorAll('#nest button')].map(b=>b.textContent.trim()).join()")
+page.run("dBack.click()")
+bright = [page.brightness()]
+for k in ("kflt", "kmov"):
+    page.run(f"r_kflt.value=0;r_kflt.dispatchEvent(new Event('input'));r_{k}.value=1;r_{k}.dispatchEvent(new Event('input'))")
+    time.sleep(8)  # until the old picture has faded, on a slow virtual phone
+    bright.append(page.brightness())
+    photo_in_log(page, k)
+page.run("r_kmov.value=0;r_kmov.dispatchEvent(new Event('input'))")
+time.sleep(8)
+bright.append(page.brightness())
+check("the drops cut the source out and let it back in", tabs == "Dark,Bright,Gray,Static,Flat,Color,Which color"
+      and max(bright[1:3]) < bright[0] / 2 and bright[3] > 2 * max(bright[1:3]), f"{tabs}, brightness {' '.join(f'{b:.1f}' for b in bright)}")
 # The magic wand: with the camera turned all the way down the picture goes dark, and the wand brings it back.
 # It makes the smallest move that does, so how far it turns the camera up depends on the scene.
 page.run("r_cam.value=.01;r_cam.dispatchEvent(new Event('input'))")
