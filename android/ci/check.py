@@ -534,7 +534,7 @@ time.sleep(2)
 size = page.run("""(()=>{const c=document.getElementById('c').getBoundingClientRect();
     return JSON.stringify([c.left,c.top,c.right-innerWidth,c.bottom-innerHeight].map(Math.round))})()""")
 check("Full fills the whole screen", size == "[0,0,0,0]", size)
-page.run("document.querySelector('#modes [data-m=motion]').click()")
+page.run("document.querySelector('#modes [data-m=copies]').click()")
 page.run("document.querySelector('#tiles [data-k=zoom]').click()")
 time.sleep(2)
 photo_in_log(page, "picture")
@@ -575,6 +575,18 @@ if front:
     now = page.run("[...document.querySelectorAll('video')].map(v=>v.srcObject&&v.srcObject.getVideoTracks()[0].label).join()")
     check("opens the camera it remembers by name", now == front[0], f"{now}, wanted {front[0]}")
     page.run("delete localStorage['fbviz-lens']")
+
+# A link to another site opens outside the app, tapped like a finger does. The next start brings the app back.
+page.run("toggle.click();tb_general.click();about.open=true;document.querySelector('#about a').scrollIntoView({block:'center'})")
+time.sleep(2)
+x, y = json.loads(page.run("""(()=>{const r=document.querySelector('#about a').getBoundingClientRect(),d=devicePixelRatio;
+    return JSON.stringify([(r.left+r.width/2)*d,(r.top+r.height/2)*d].map(Math.round))})()"""))
+photo_in_log(page, "about")
+adb("logcat", "-c")
+adb("shell", "input", "tap", str(x), str(y))
+time.sleep(5)
+sent = re.findall(r"START u0 \{act=android.intent.action.VIEW [^}]*", adb("logcat", "-d", "-s", "ActivityTaskManager:I"))
+check("the GitHub link opens outside the app", any("https://github.com" in i for i in sent), f"tapped {x},{y}: {sent}")
 
 # Every start after the first one has no prompts to wait for, so the page and the window race each other.
 for start in 2, 3:
