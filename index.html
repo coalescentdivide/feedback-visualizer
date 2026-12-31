@@ -436,7 +436,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(25
     <div class="sl op" data-ic="bolt"><div class="top"><span class="nm">Direct-to-screen drawing</span><button id="lowlat" class="sw" aria-label="Direct-to-screen drawing" aria-pressed="false"></button></div></div>
     <details class="info"><summary>About direct-to-screen drawing</summary><p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p></details>
     <details class="info"><summary>Keys</summary><p class="keys">Keys: 1–9 built-in presets, N next in the playlist, Shift+N previous, space randomize, C clear, F full screen, H settings, B full view, P pause, Ctrl+Z undo, Ctrl+Shift+Z redo.</p></details>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 118</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, the frame's shape, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings: the same menus, with every control of one at once. From an open menu it goes straight to that one.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 119</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, the frame's shape, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings: the same menus, with every control of one at once. From an open menu it goes straight to that one.</p></details>
   </section>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
@@ -589,7 +589,7 @@ const P=[
  ['con','Contrast',.8,1.7,.01,1.15,'con'],
  ['chroma','Fringe',0,.03,.0005,.006,'chroma'],
  ['blur','Blur',0,2,.05,.5,'blur'],
- ['kal','Kaleido',0,12,1,0,'kal'],
+ ['kal','Kaleido',1,12,1,1,'kal'],
  ['fade','Edge fade',0,.5,.005,0,'fade'],
  ['fcirc','Fade shape',0,1,.01,1,'fcirc'],
  ['trail','Trails',0,.97,.01,0,'trail'],
@@ -636,7 +636,7 @@ const isAng=k=>/^c\dr$/.test(k)||k==='rot';
 const S={steps:2,fit:1,trailMode:0,hud:0,auto:0,lock:{},aspect:'auto',mirror:0,blend:0,layer:1,au:{zoom:{on:1,s:1,g:1.2,atk:.03,lo:1.03,hi:1.07,f:1}}};
 P.forEach(p=>S[p[0]]=p[5]);
 // Base every preset starts from, so nothing from the last preset leaks in.
-const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,c2s:.5,c2r:0,c2x:-.5,c2y:0,c3s:.5,c3r:0,c3x:.5,c3y:0,blend:0,layer:1,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:0,mirror:0,hue:.02,chroma:0,blur:0,ckey:0,kbri:0,kgry:0,kcol:0,khue:120,kmov:0,kflt:0,clr:0,back:0,echo:0,gnum:2,gsize:1.4,gtime:.6,trailMode:0,fit:1};
+const BASE={trail:0,ghost:0,views:1,c1s:1,c1r:0,c1x:0,c1y:0,c2s:.5,c2r:0,c2x:-.5,c2y:0,c3s:.5,c3r:0,c3x:.5,c3y:0,blend:0,layer:1,fade:0,fcirc:1,steps:2,cam:.85,csize:.5,zoom:1,rot:0,sx:0,sy:0,kal:1,mirror:0,hue:.02,chroma:0,blur:0,ckey:0,kbri:0,kgry:0,kcol:0,khue:120,kmov:0,kflt:0,clr:0,back:0,echo:0,gnum:2,gsize:1.4,gtime:.6,trailMode:0,fit:1};
 // Recursive copies: each copy is the whole previous frame, shrunk, turned and placed,
 // layered over the source so every change travels down the spiral one level per pass.
 const IFS={blend:1,layer:0,cam:1,csize:1,steps:1,decay:.99,con:1,hue:.01};
@@ -755,6 +755,8 @@ function tidy(o=S){
  delete o.lock.steps;
  // White lines around the copies, gone since Version 108.
  delete o.border;delete o.lock.border;
+ // The kaleidoscope started at 0 slices up to Version 118, which was the same picture as 1.
+ if(o.kal<1)o.kal=1;if(o.au.kal)for(const j of ['lo','hi'])if(o.au.kal[j]<1)o.au.kal[j]=1;
  for(const k in o.au){
   if(!RANGE[k]){delete o.au[k];continue}
   const a=o.au[k];if(a.g==null)a.g=1.2;if(!a.t)a.t='audio';if(a.sp==null)a.sp=12;if(a.y==null)a.y=wrapDef(k);if(a.atk==null)a.atk=.03;
@@ -1095,7 +1097,7 @@ function randomize(glide){
   sx:ifs?r(-.05,.05):r(-.03,.03), sy:ifs?r(-.05,.05):r(-.03,.03),
   fade:pick(.5,0,r(.05,.35)), fcirc:pick(.7,1,r(.4,.95)),
   hue:r(0,ifs?.06:.1), decay:ifs?r(.96,.995):r(.94,.985), con:ifs?r(1,1.3):r(1.05,1.5),
-  chroma:r(0,.012), blur:r(0,ifs?.5:1), kal:pick(.5,0,Math.floor(r(2,9))),
+  chroma:r(0,.012), blur:r(0,ifs?.5:1), kal:pick(.5,1,Math.floor(r(2,9))),
   layer:ifs?pick(.5,0,r(.05,.6)):pick(.5,1,r(.3,1)),
   cam:r(.5,1), csize:r(.4,1), ckey:0,kbri:0,kgry:0,kcol:0,khue:Math.floor(r(0,360)),kmov:0,kflt:0, trail:pick(.7,0,r(.3,.9)), echo:pick(.75,0,r(.08,.6)),
   ghost:pick(ghAudio?0:.7,0,r(.35,.75)), gnum:Math.floor(r(1,5)), gsize:r(1.15,1.8)
@@ -1612,6 +1614,8 @@ const L64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function pack(p){
  try{
   const q=Object.assign(Object.fromEntries(P.map(p=>[p[0],p[5]])),BASE,{fit:0,aspect:'auto',lock:{},au:{}},JSON.parse(JSON.stringify(p))),out=[];tidy(q);
+  // One slice is as usual, and in a link that has always been a 0.
+  if(q.kal===1)q.kal=0;
   walk((v,w)=>{for(let i=w;i--;)out.push(v>>i&1);return v},q,true);
   // A 1 marks the end. What a chat app might not take for part of the link can't be the last letter.
   out.push(1);while(out.length%6)out.push(0);
@@ -3382,7 +3386,7 @@ let dropAt='';
 const nestTo=k=>k!=='ckey'?(NEST[k]&&NEST[k][ctab]&&isCopy(NEST[k][1][0])?NEST[k][ctab][0]:k):dropAt&&!idle(dropAt)?dropAt:DROPS.find(k=>S[k]>0||moving(k))||k;
 const nestOf=k=>Object.keys(NEST).find(n=>NEST[n].some(c=>c[0]===k));
 let deckMode=null,dial=null,lastLook=null;
-try{const [n,at,v]=JSON.parse(localStorage.getItem(LKEY)||'[]');if(PRESETS[n]||(/^m:/.test(n)&&mine[n.slice(2)])){lastLook=n;BUILT.at[n]=v===2?at:lookStr()}}catch(e){}
+try{const [n,at,v]=JSON.parse(localStorage.getItem(LKEY)||'[]');if(PRESETS[n]||(/^m:/.test(n)&&mine[n.slice(2)])){lastLook=n;BUILT.at[n]=v===2?at.replace('["kal",0]','["kal",1]'):lookStr()}}catch(e){}
 // Has a row that says how it moves. For Auto random that's just off and on.
 const hasMot=k=>k==='autot'||!NOAU.includes(k);
 $('modes').innerHTML=MODES.map(([k,n])=>`<button type="button" data-m="${k}" aria-expanded="false" aria-controls="tiles">${n}</button>`).join('');
