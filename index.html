@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#000;--sheet:#17171a;--tile:rgba(255,255,255,.12);--ink:#f4f4f6;--dim:#b4b4ba;--acc:#ffd046;--glow:rgba(255,208,70,.18);--line:rgba(255,255,255,.12);--sh:0 0 1px rgba(0,0,0,.8),0 0 2px rgba(0,0,0,.85),0 0 5px rgba(0,0,0,.6),0 1px 10px rgba(0,0,0,.5);--head:calc(50px + env(safe-area-inset-top));--deck:calc(200px + env(safe-area-inset-bottom));--ease:cubic-bezier(.2,0,0,1)}
+:root{color-scheme:dark;--bg:#000;--tile:rgba(255,255,255,.12);--ink:#f4f4f6;--dim:#b4b4ba;--acc:#ffd046;--glow:rgba(255,208,70,.18);--line:rgba(255,255,255,.12);--sh:0 0 1px rgba(0,0,0,.8),0 0 2px rgba(0,0,0,.85),0 0 5px rgba(0,0,0,.6),0 1px 10px rgba(0,0,0,.5);--head:calc(50px + env(safe-area-inset-top));--deck:calc(200px + env(safe-area-inset-bottom));--ease:cubic-bezier(.2,0,0,1)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 Roboto,system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;object-fit:contain;touch-action:none}
@@ -204,53 +204,68 @@ body.clean #cleanBtn:hover,body.clean #cleanBtn:focus-visible{opacity:1}
 body.clean #cleanBtn .open{display:none}body.clean #cleanBtn .shut{display:inline}
 body.clean.recording #recTime{opacity:.6}
 
-/* ---- settings sheet ---- */
-#panel{position:fixed;z-index:5;left:0;right:0;bottom:0;height:58vh;height:58dvh;background:var(--sheet);border-radius:28px 28px 0 0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(24px + env(safe-area-inset-bottom));transition:transform .3s var(--ease),visibility 0s}
+/* ---- settings: the menus again, with every control of one at once ---- */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#panel{position:fixed;z-index:5;left:0;right:0;bottom:0;height:58vh;height:58dvh;background:#000;overflow-y:auto;overscroll-behavior:contain;padding:0 18px calc(24px + env(safe-area-inset-bottom));transition:transform .3s var(--ease),visibility 0s}
 #panel.hide{transform:translateY(102%);visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s}
-#sheetTop{position:sticky;top:0;z-index:2;background:var(--sheet);margin:0 -16px;padding:10px 16px 8px;touch-action:none}
-#sheetTop::before{content:'';display:block;width:36px;height:4px;border-radius:2px;background:#77777d;margin:0 auto 4px}
-#sheetTop .hd{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
-#sheetTop h1{grid-column:2;text-align:center}
-#quick{display:flex;justify-content:space-around;padding:6px 0 10px}
-#quick .tile{text-shadow:none}#quick .tile .ic{width:48px;height:48px;background:var(--tile)}#quick .tile.on .ic{background:var(--glow)}
-h1{font-size:18px;line-height:1.2;margin:0;font-weight:500}
-h2{font-size:14px;font-weight:500;color:var(--acc);margin:20px 0 8px}
+#sheetTop{position:sticky;top:0;z-index:2;background:#000;margin:0 -18px;padding:8px 6px 4px 0;touch-action:none;display:grid;grid-template-columns:1fr 44px;align-items:center}
+#sheetTop::before{content:'';display:block;width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.4);margin:0 auto 4px;grid-column:1/-1;transform:translateX(3px)}
+#panel .tl,#quick{display:flex;flex-wrap:wrap;justify-content:space-around;gap:4px;padding:6px 0 10px}
+#panel .tile .ic svg.i{filter:none}
+h1{margin:0}
+h2{font-size:13px;font-weight:500;color:rgba(255,255,255,.62);margin:22px 0 6px}
 p.sub{margin:0 0 12px;color:var(--dim);font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row+.row,.row+form,form+.row{margin-top:8px}
-nav.tabs{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 6px 6px;touch-action:pan-x}
+nav.tabs{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;padding:0 0 0 6px;touch-action:pan-x;-webkit-mask:linear-gradient(to left,transparent,#000 18px);mask:linear-gradient(to left,transparent,#000 18px)}
 nav.tabs::-webkit-scrollbar{display:none}
-nav.tabs button{flex:none;min-height:40px;padding:0 12px;background:none;color:rgba(255,255,255,.82)}
+nav.tabs button{flex:none;min-height:40px;padding:0 12px;background:none;color:rgba(255,255,255,.86);font-size:13px;letter-spacing:.35px;text-transform:uppercase}
+nav.tabs button:last-child{margin-right:16px}
 nav.tabs button[aria-selected=true]{color:var(--acc);-webkit-text-stroke:.4px currentColor}
-.seg button[aria-selected=true]{background:var(--glow);color:var(--acc)}
-.seg{display:flex;gap:4px;margin:12px 0 4px}.seg button{flex:1;padding:8px 4px;font-size:13px}
-.seg.sub{margin:6px 0 2px}.seg.sub button{padding:5px 4px;font-size:12px;min-height:34px}
+/* Words to pick one of, like the ones over the dial */
+.seg{display:flex;gap:2px;margin:6px 0 2px -12px}.seg button{flex:none;min-height:38px;padding:0 12px;font-size:13.5px;background:none;color:rgba(255,255,255,.86)}
+.seg button[aria-selected=true]{color:var(--acc);-webkit-text-stroke:.4px currentColor}
+.seg.sub{margin-top:0}.seg.sub button{font-size:13px;min-height:34px}
 .pane{padding-top:4px}
 .pane h2:first-child{margin-top:8px}
 details>summary::-webkit-details-marker{display:none}
 details.info{margin:6px 0}
 details.info summary{font-size:13px;color:var(--dim);cursor:pointer;padding:6px 0;list-style:none}
 details.info summary::before{content:'ⓘ ';}details.info[open] summary{color:var(--ink)}
-#about{margin-top:18px;border-top:1px solid var(--line);padding-top:8px}
-.sl{margin:0 0 4px;padding:10px 14px;border-radius:6px;background:#232327}
-.sl:first-child,:not(.sl)+.sl{border-top-left-radius:18px;border-top-right-radius:18px}
-.sl:last-child{border-bottom-left-radius:18px;border-bottom-right-radius:18px;margin-bottom:10px}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
-.top span:first-child{flex:1}
-.val{color:var(--dim);font-variant-numeric:tabular-nums}
-button.au{min-height:32px;padding:3px 12px;font-size:12px;border-radius:16px;background:rgba(255,255,255,.1)}
-button.au.on{background:var(--glow)}
+.sl{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px}
+.sl>.top{min-height:36px}.top>svg.i{flex:none;margin-right:6px}
+.top>span:first-child,.top>.nm{flex:1 1 auto}
+.val{color:#fff;font-weight:500;font-variant-numeric:tabular-nums}
+.lk{flex:none;width:36px;height:36px;min-height:0;padding:0;background:none;display:grid;place-items:center;color:rgba(255,255,255,.55)}
+.lk svg.i{width:19px;height:19px;grid-area:1/1}.lk:not(.on) svg+svg,.lk.on svg:first-child{display:none}
+button.lk.on,button.mo.on{background:none;color:var(--acc)}
+/* How a control moves, and the way to its settings */
+.mo{flex:none;min-height:36px;padding:0 0 0 4px;background:none;font-size:13px;color:rgba(255,255,255,.86);display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;min-width:62px}
+.mo svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.mo[aria-expanded=true] svg{transform:rotate(180deg)}
+button.au{min-height:34px;padding:3px 12px;font-size:12.5px;background:rgba(255,255,255,.1)}
+button.au.on{background:rgba(255,255,255,.1);color:var(--acc)}
+.sw{flex:none;position:relative;width:46px;height:40px;min-height:0;padding:0;border-radius:14px;background:none}
+.sw::before{content:'';position:absolute;inset:6px 0;border-radius:14px;background:rgba(255,255,255,.22);transition:background .18s}
+.sw::after{content:'';position:absolute;left:3px;top:9px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .18s}
+button.sw.on{background:none}.sw.on::before{background:var(--acc)}.sw.on::after{transform:translateX(18px)}
+.op>.top{flex-wrap:nowrap}.op select{flex:0 1 auto;max-width:none;field-sizing:content}.op .nm{white-space:nowrap}
+#panel select{appearance:none;min-height:34px;padding:4px 26px 4px 12px;font-size:13.5px;border-radius:10px;text-overflow:ellipsis;background:rgba(255,255,255,.1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 7px center/15px}
+#panel select option{background:#1b1a1d;color:#fff}
 div.row.inv{align-items:center;gap:8px;margin:2px 0 4px}
-button.au.exp{padding:3px 7px;display:inline-grid;place-items:center}
-button.au.exp svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
-button.au.exp.open svg{transform:rotate(180deg)}
-.rw{touch-action:pan-y;padding:6px 0}
-input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0;display:block}
+.rw{touch-action:pan-y;padding:4px 0 0}.sl>.rw{padding-left:38px}
+/* The dial's ruler, small: the marks stand still and the yellow one moves */
+input[type=range]{--rule:repeating-linear-gradient(to right,rgba(255,255,255,.9) 0 1.5px,transparent 1.5px calc((100% - 1.5px)/4)) center/100% 14px no-repeat,repeating-linear-gradient(to right,rgba(255,255,255,.42) 0 1.5px,transparent 1.5px calc((100% - 1.5px)/40)) center/100% 10px no-repeat;appearance:none;width:100%;height:30px;margin:0;display:block;background:none;border-radius:6px}
+input[type=range]::-webkit-slider-runnable-track{height:30px;background:var(--rule)}
+input[type=range]::-moz-range-track{height:30px;background:var(--rule)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:3px;height:30px;border-radius:1.5px;background:var(--acc);box-shadow:0 0 0 2.5px #000}
+input[type=range]::-moz-range-thumb{width:3px;height:30px;border:0;border-radius:1.5px;background:var(--acc);box-shadow:0 0 0 2.5px #000}
 @media(pointer:coarse){input[type=range]{pointer-events:none}}
-.aux{margin:4px 0 6px 4px;padding-left:12px;border-left:2px solid var(--acc)}
-.aux .top{font-size:12px;color:var(--dim)}
-.aux select,label.sel select{min-height:38px;font-size:13px;padding:4px 10px;margin:4px 0}
+.aux{margin:4px 0 0;padding-left:38px}
+.aux .top{margin-top:8px;font-size:13px;color:var(--dim)}
+.aux select{margin:4px 4px 4px 0}
 label.sel{display:flex;align-items:center;gap:10px;font-size:14px;margin:4px 0 8px}
-input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327;border:1px solid #55555c;border-radius:14px;padding:8px 14px;min-height:44px;flex:1}
+input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.1);border:0;border-radius:14px;padding:8px 14px;min-height:44px;flex:1}
 .pr{display:flex;gap:6px;align-items:center;margin:6px 0}
 .pr .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:14px}
 .pr button:not(.nm){font-size:12px;padding:6px 11px;min-height:38px}
@@ -288,16 +303,16 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
  body.full:not(.adj) #deck.rows::before{opacity:1}#ctl::before,body.full #topbar::before{display:none}
  #modes{height:auto;flex-wrap:wrap;justify-content:center;padding:2px 4px 4px}#modes>*{margin:0!important}#modes button{padding:0 7px}
  :root{--head:env(safe-area-inset-top)}
- #topbar{left:auto;width:320px;height:calc(50px + env(safe-area-inset-top));padding-left:20px;padding-right:calc(20px + env(safe-area-inset-right))}
+ #topbar{left:auto;width:320px;height:calc(50px + env(safe-area-inset-top));padding-left:4px;padding-right:calc(4px + env(safe-area-inset-right))}
  #tags{right:320px}
  #hud{max-width:calc(100vw - 364px)}
- #panel{left:auto;top:0;width:320px;height:auto;border-radius:28px 0 0 28px}
+ #panel{left:auto;top:0;width:320px;height:auto}.sl>.top{gap:4px}.mo{min-width:0}
  #panel.hide{transform:translateX(102%)}
  #sheetTop::before{display:none}
  body.clean #recTime{margin-right:-320px}
 }
 @media(max-height:430px){#spec{height:66px;margin-top:4px}.tile .ic{width:38px;height:38px}#tiles{padding:6px 12px}#dName b{font-size:17px}#ruler{margin-top:0}#parts,#mot,#nest{padding-top:4px}#parts+#mot{padding-top:0}#slot{height:88px}}
-@media(max-width:330px){.side{width:46px;height:46px}#cap button{width:50px}#quick .tile{width:58px}}
+@media(max-width:330px){.side{width:46px;height:46px}#cap button{width:50px}#panel .tile{width:58px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 </style>
 </head>
@@ -305,14 +320,9 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
 <canvas id="c"></canvas>
 <aside id="panel" class="hide" aria-label="Settings">
   <div id="sheetTop">
-    <div class="hd"><h1>Settings</h1><button id="sheetX" class="ib" aria-label="Close settings"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h1 class="vh">Settings</h1>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Settings"></nav>
-  </div>
-  <div id="quick">
-    <button id="rand" class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 16.5h2.8c5.2 0 6.2-9 11.4-9h2.8M3.5 7.5h2.8c1.9 0 3.2 1.1 4.3 2.7M13.4 13.8c1.1 1.6 2.4 2.7 4.3 2.7h2.8M17.6 4.4l3.1 3.1-3.1 3.1M17.6 13.4l3.1 3.1-3.1 3.1"/></svg></span>Randomize</button>
-    <button id="lockAll" class="tile" aria-pressed="false"></button>
-    <button id="clear" class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 14l7.5-7.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 18H9zM9 18h11M9.5 9.5l6 6"/></svg></span>Clear</button>
-    <button id="fs" class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15"/></svg></span>Full screen</button>
+    <button id="sheetX" class="ib" aria-label="Close settings"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="seg" id="ptabs" role="tablist" aria-label="Presets"><button type="button" role="tab" data-t="presets" aria-controls="t_presets">Presets</button><button type="button" role="tab" data-t="lists" aria-controls="t_lists">Playlists</button></div>
   <section class="pane" id="t_presets" role="tabpanel">
@@ -328,11 +338,10 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <form id="linkForm" class="row"><input type="text" id="linkIn" placeholder="Paste a shared preset link" aria-label="Shared preset link" autocomplete="off"><button type="submit">Add</button></form>
     <div class="row"><button id="imp">Import file…</button><button id="exp">Back up all to a file</button></div>
     <p class="keys">Your presets live in this browser on this device, never on the website. Back up all to a file to move every preset and playlist at once, built-in presets you changed included; saving with a name you already use replaces that preset.</p>
-    <p class="keys">Keys: 1–9 built-in presets, N next in the playlist, Shift+N previous, space randomize, C clear, F full screen, H settings, B full view, P pause, Ctrl+Z undo, Ctrl+Shift+Z redo.</p>
   </section>
   <section class="pane" id="t_lists" role="tabpanel" hidden>
-    <label class="sel">Playlist <select id="plSel" aria-label="Playlist"></select></label>
-    <div class="row"><button id="plPlay" aria-pressed="false">Play</button><button id="plPrev">Previous</button><button id="plNext">Next</button><button id="plMix" aria-pressed="false">Shuffle</button></div>
+    <div class="sl op" data-ic="list"><div class="top"><span class="nm">Playlist</span><select id="plSel" aria-label="Playlist"></select></div></div>
+    <div class="tl"><button id="plPlay" class="tile" data-ic="play" aria-pressed="false">Play</button><button id="plPrev" class="tile" data-ic="prev">Previous</button><button id="plNext" class="tile" data-ic="next">Next</button><button id="plMix" class="tile" data-ic="shuffle" aria-pressed="false">Shuffle</button></div>
     <button id="plEdit" hidden>Edit</button>
     <p class="empty" id="plEvery">Every preset you have, yours first. For a list of your own, type a name and tap New. Or tap Save as a copy, and take out what you don't want.</p>
     <div id="plOwn">
@@ -347,78 +356,88 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
     <div class="row"><button id="plCopy">Save as a copy</button><button id="plRen">Rename</button><button id="plDel">Delete playlist</button></div>
     <p class="keys">Every change to a playlist is saved right away, in this browser on this device. New starts an empty one under the name you type, Save as a copy keeps this one as it is and goes on in a copy, and Rename gives this one the name you type. Back up all, under Presets, has your playlists in it too.</p>
     <h2>Timing</h2>
-    <div id="g_p"></div>
+    <div data-g="plt plg"></div>
     <details class="info"><summary>How playlists work</summary><p class="keys">A playlist goes through its presets one after another and starts over at the end. With Shuffle on, every preset comes once, in a random order, before any comes back. While music plays, a change waits for the next beat, for two seconds at most. Morph moves the sliders over from one preset to the next; at 0 the change is instant. Turning a dial starts the time over, so your change isn't swept away at once.</p><p class="keys">Only the look changes: your sound and picture source, the frame's shape, locks and the Mixer stay as you have them. A playlist holds the presets themselves, so when you update one, it's updated in every playlist it's in.</p></details>
-    <h2>Auto random</h2>
-    <div class="row"><button id="autoBtn" aria-pressed="false">Auto random</button></div>
-    <div id="g_a"></div>
-    <p class="keys">Makes up a new random look every so often instead of going through presets, so it stops a playlist that plays. Locked sliders keep their place: Lock all, at the top, locks every one of them, and then you can unlock just the few it may change. Locks don't hold back presets.</p>
+    <div class="sl op" data-ic="dice"><div class="top"><span class="nm">Auto random</span><button id="autoBtn" class="sw" aria-label="Auto random" aria-pressed="false"></button></div></div>
+    <div id="g_a" data-g="autot"></div>
+    <p class="keys">Makes up a new random look every so often instead of going through presets, so it stops a playlist that plays. Locked sliders keep their place: Lock all, in the Presets menu, locks every one of them, and then you can unlock just the few it may change. Locks don't hold back presets.</p>
   </section>
-  <section class="pane" id="t_input" role="tabpanel" hidden>
-    <h2>Sound source</h2>
-    <div class="row">
-      <button id="srcVid" hidden>Video's sound</button>
-      <button id="srcFile">Audio file…</button>
-      <button id="srcMic">Microphone</button>
-    </div>
-    <div class="mrow"><div class="meter" aria-hidden="true"><i id="mtrL"></i></div><span class="bd" id="beatDot" title="Lights up on each beat it hears">beat</span><span class="bd" id="bdB" title="Lights up on each bass beat">bass</span><span class="bd" id="bdT" title="Lights up on each treble hit">treble</span><span class="bd" id="bdC" title="Lights up on a hard cut: a sudden stop, drop or comeback">cut</span></div>
-    <div id="g_v"></div>
-    <p class="keys" id="mtrTxt">The bar shows how strongly the picture hears the sound right now: a full bar takes a slider that follows it all the way to its max. Sound level makes the picture hear every source louder or softer, without changing what you hear. Set it so the loud parts nearly fill the bar. The microphone, and in the app the phone's own audio, are brought to the same level by themselves, however loud the music is, so you only have to set it once.</p>
-    <label class="sel" id="micRow" hidden>Mic <select id="micSel" aria-label="Which microphone"></select></label>
-    <details class="info" id="micNote" hidden><summary>Using a car or Bluetooth?</summary><p class="keys">In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p></details>
-    <h2>Bass and treble</h2>
-    <div id="g_b"></div>
-    <details class="info"><summary>How these work</summary><p class="keys">Sliders set to follow bass hear only the sound below the bass cutoff, and sliders set to follow treble hear only the sound above the treble cutoff. Watch the bass and treble lights above while music plays. If bass lights up on voices or claps, lower the bass cutoff. If treble lights up on everything, raise the treble cutoff. These stay as you set them when you switch presets. They count for every slider, except one with a cutoff of its own: turn on Own cutoff in its Motion settings, and it hears another part of the music than the rest. That one is saved with the preset.</p></details>
-    <h2>Picture source</h2>
-    <div class="row">
-      <button id="camBtn">Camera</button>
-      <button id="flipBtn">Front/back</button>
-      <button id="vidBtn">Video file…</button>
-    </div>
-    <h2>Mixing</h2>
-    <div id="g_s"></div>
+  <section class="pane" id="t_source" role="tabpanel" hidden>
+    <div class="tl"><button id="camBtn" class="tile" data-ic="cam">Camera</button><button id="vidBtn" class="tile" data-ic="vid">Video file</button><button id="flipBtn" class="tile" data-ic="flip">Front/back</button></div>
+    <div data-g="csize"></div>
+    <h2>Drops</h2>
+    <div id="g_d" data-g="ckey kbri kgry kmov kflt kcol khue"></div>
+    <details class="info"><summary>About drops</summary><p class="keys">Each drop cuts a part out of the source, and the copies show there instead. Dark and Bright go by brightness. Gray drops whatever has little color. Static drops what isn't moving, so only movement gets in. Flat drops smooth areas and leaves the outlines. Color drops one color, like a green screen. They work together: whatever one of them drops is gone. Background and Clear center still show the whole source.</p></details>
+  </section>
+  <section class="pane" id="t_copies" role="tabpanel" hidden>
+    <div data-g="views"></div>
+    <div class="seg" id="ctabs" role="tablist" aria-label="Which copies"></div>
+    <div id="g_c0" data-g="zoom rot sx sy"></div>
+    <div id="g_c1" data-g="c1s c1r c1x c1y" hidden></div>
+    <div id="g_c2" data-g="c2s c2r c2x c2y" hidden></div>
+    <div id="g_c3" data-g="c3s c3r c3x c3y" hidden></div>
+    <div data-g="decay echo"></div>
+    <details class="info"><summary>About all copies and each copy</summary><p class="keys">All moves every copy at once, again and again: each new picture is the one before it, zoomed, turned and shifted by this much, and that is what makes tunnels and spirals. Copy 1, 2 and 3 set where each copy sits inside the picture. Persist is how much of the picture is left each time around, so how many copies you see before they fade out.</p></details>
+    <details class="info"><summary>About echo delay</summary><p class="keys">Every copy is a picture of the picture before it. Normally that is the frame just before, so all the copies seem to move at once. With an echo delay each copy shows the picture as it was that long ago: the first copy is one delay behind you, the next one two delays, and so on, so you can watch a movement travel down the spiral. After a change it takes a few delays before the whole picture has caught up. It works best where the copies are clearly apart. Long delays are a little softer, to save memory.</p></details>
+  </section>
+  <section class="pane" id="t_blend" role="tabpanel" hidden>
+    <div class="sl op" data-ic="blend"><div class="top"><span class="nm">Blend mode</span><select id="blend" aria-label="Blend mode"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option><option value="9">Wraparound add (rainbow)</option><option value="10">Liquid (layers push each other)</option><option value="11">Color only (copies tint)</option><option value="12">Exclusion (soft pastels)</option><option value="13">XOR (digital glitch)</option></select><button type="button" class="lk" id="l_blend" aria-pressed="false" aria-label="Lock Blend mode against Randomize"></button></div></div>
+    <div data-g="layer cam fade fcirc back clr"></div>
+    <details class="info"><summary>About layer, strength and edges</summary><p class="keys">Blend mode is how the source and its copies are put together. Layer sets whether the source lies behind the copies, at 0%, or on top of them, at 100%. Strength is how solid the source is. Edge fade softens the edges of every picture, so they melt into each other, and Fade shape rounds that off, down to a circle at 0%.</p></details>
     <details class="info"><summary>About background</summary><p class="keys">Background puts the camera or video behind everything, as large as the frame whatever the Source size is. It fades in where the pattern has left the picture empty, and the pattern itself stays the same. Presets saved without it turn it off, and Shuffle leaves it alone.</p></details>
     <details class="info"><summary>About clear center</summary><p class="keys">Clear center opens a soft round window in the middle of the picture, where the camera or video shows as it is, on top of all the copies. The higher it is, the clearer and wider the window gets, until the whole source shows. It's only added to what you see, so the pattern around it stays the same. Source size sets how big the source itself is. Presets saved without it turn it off, and Shuffle leaves it alone.</p></details>
-    <h2>Drops</h2>
-    <p class="keys">Each drop cuts a part out of the source, and the copies show there instead. Dark and Bright go by brightness. Gray drops whatever has little color. Static drops what isn't moving, so only movement gets in. Flat drops smooth areas and leaves the outlines. Color drops one color, like a green screen. They work together: whatever one of them drops is gone. Background and Clear center still show the whole source.</p>
-    <div id="g_d"></div>
   </section>
-  <section class="pane" id="t_motion" role="tabpanel" hidden><div id="g_m"></div>
-    <details class="info"><summary>About friction</summary><p class="keys">Friction puts a limit on how fast the picture can move. Whatever moves the transform, the copies or the source size still starts at the same moment and still goes all the way from Min to Max. Only what is faster than the limit slows down: it takes longer to get there, and spins and sweeps turn slower. When beats come faster than it can travel, it lets some go by. It is one setting for everything, so it stays put when you change presets.</p></details></section>
-  <section class="pane" id="t_copies" role="tabpanel" hidden>
-    <div id="g_c"></div>
-    <div class="seg" id="ctabs" role="tablist" aria-label="Copy"></div>
-    <div id="g_c1"></div><div id="g_c2" hidden></div><div id="g_c3" hidden></div>
+  <section class="pane" id="t_color" role="tabpanel" hidden>
+    <div data-g="hue con chroma"></div>
   </section>
-  <section class="pane" id="t_look" role="tabpanel" hidden>
-    <label class="sel">Frame <select id="aspect" aria-label="Frame shape">
-      <option value="auto">Snap to nearest shape</option><option value="fill">Full</option><option value="source">Match the source</option>
-      <option value="1:1">1:1 square</option><option value="4:3">4:3</option><option value="3:4">3:4 tall</option><option value="3:2">3:2</option><option value="2:3">2:3 tall</option><option value="16:9">16:9 wide</option><option value="9:16">9:16 tall</option>
-    </select></label>
-    <div class="row"><button id="mirror">Mirror</button><button class="au" id="l_mirror" aria-pressed="false" aria-label="Lock Mirror against Randomize">Lock</button></div>
-    <label class="sel">Flash guard <select id="guardSel" aria-label="Flash guard"></select></label>
-    <p class="keys">Watches every part of the picture for fast flashing or strobing (a photosensitive seizure risk) and slows it down there, leaving steady motion alone. Strong catches slower flicker too. Off shows the raw loop.</p>
-    <div id="g_l"></div>
-    <label class="sel">Trail style <select id="trailMode" aria-label="Trail style"><option value="0">Afterglow: bright parts linger</option><option value="1">Smear: everything blends</option></select></label>
-    <details class="info"><summary>About motion trails</summary><p class="keys">Trails are added to what you see, after the loop, so they don't feed back into it or blur the copies. Higher leaves longer trails. Afterglow keeps light streaks on a dark background; Smear blends every frame into the next, like a slow camera shutter.</p></details>
-    <h2>Ghost pulse</h2>
-    <div id="g_g"></div><div id="g_h"></div>
-    <details class="info"><summary>About the ghost pulse</summary><p class="keys">A see-through copy of the whole picture swells outward from the centre and fades away, like a heartbeat in anime. Ghost pulse sets how solid the copy starts (0 is off), and its Motion button sets what makes it pulse: a steady speed, or the beats in the sound. Number of pulses is how many follow each other each time, each a little fainter than the last. Pulse size is how far they swell. Attack, Sustain and Release are how long each one takes to appear, stays solid, and takes to fade away. It is added to what you see and doesn't feed back into the loop.</p></details></section>
-  <section class="pane" id="t_timing" role="tabpanel" hidden>
-    <div id="g_t"></div>
-    <details class="info"><summary>About echo delay</summary><p class="keys">Every copy is a picture of the picture before it. Normally that is the frame just before, so all the copies seem to move at once. With an echo delay each copy shows the picture as it was that long ago: the first copy is one delay behind you, the next one two delays, and so on, so you can watch a movement travel down the spiral. After a change it takes a few delays before the whole picture has caught up. It works best where the copies are clearly apart. Long delays are a little softer, to save memory.</p></details>
-    <div class="row" style="margin-top:8px"><button id="hudBtn">On-screen stats</button><button id="lowlat">Direct-to-screen drawing: off</button></div>
-    <p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p>
-    <p class="keys">Each slider's Motion button moves it between its own min and max. Auto moves it on its own (Glide drifts to random spots, Speed sweeps steadily). Audio follows the sound: beats, loudness or hard cuts, in the bass, the treble or all of it. Own cutoff gives a slider its own idea of where the bass ends or the treble starts, so that one can follow the kick drum and another the bass line. It goes all the way from min to max each time, or only as far as the sound is loud. Attack is how long it takes to get from min to max, Sustain how long it stays up there, and Release how long it takes to get back. Randomize only ever sets up Auto motion and leaves sliders on Audio alone. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p>
+  <section class="pane" id="t_effects" role="tabpanel" hidden>
+    <div data-g="kal"></div>
+    <div class="sl op" data-ic="mirror"><div class="top"><span class="nm">Mirror</span><button id="mirror" class="sw" aria-label="Mirror" aria-pressed="false"></button><button type="button" class="lk" id="l_mirror" aria-pressed="false" aria-label="Lock Mirror against Randomize"></button></div></div>
+    <div data-g="blur trail"></div>
+    <div class="sl op" data-ic="trailMode"><div class="top"><span class="nm">Trail style</span><select id="trailMode" aria-label="Trail style"><option value="0">Afterglow: bright parts linger</option><option value="1">Smear: everything blends</option></select></div></div>
+    <div id="g_g" data-g="ghost"></div>
+    <div id="g_h" data-g="gnum gsize"></div>
+    <div class="sl op" data-ic="guard"><div class="top"><span class="nm">Flash guard</span><select id="guardSel" aria-label="Flash guard"></select></div></div>
+    <details class="info"><summary>About trails</summary><p class="keys">Trails are added to what you see, after the loop, so they don't feed back into it or blur the copies. Higher leaves longer trails. Afterglow keeps light streaks on a dark background; Smear blends every frame into the next, like a slow camera shutter.</p></details>
+    <details class="info"><summary>About the ghost pulse</summary><p class="keys">A see-through copy of the whole picture swells outward from the centre and fades away, like a heartbeat in anime. Ghost pulse sets how solid the copy starts (0 is off), and Auto or Sound sets what makes it pulse: a steady speed, or the beats in the sound. Pulses is how many follow each other each time, each a little fainter than the last. Pulse size is how far they swell. Attack, Sustain and Release are how long each one takes to appear, stays solid, and takes to fade away. It is added to what you see and doesn't feed back into the loop.</p></details>
+    <details class="info"><summary>About the flash guard</summary><p class="keys">Watches every part of the picture for fast flashing or strobing (a photosensitive seizure risk) and slows it down there, leaving steady motion alone. Strong catches slower flicker too. Off shows the raw loop.</p></details>
+  </section>
+  <section class="pane" id="t_mixer" role="tabpanel" hidden>
+    <div class="tl"><button id="srcVid" class="tile" data-ic="speaker" hidden>Video</button><button id="srcMic" class="tile" data-ic="mic">Mic</button><button id="srcFile" class="tile" data-ic="note">Audio file</button></div>
+    <div class="mrow"><div class="meter" aria-hidden="true"><i id="mtrL"></i></div><span class="bd" id="beatDot" title="Lights up on each beat it hears">beat</span><span class="bd" id="bdB" title="Lights up on each bass beat">bass</span><span class="bd" id="bdT" title="Lights up on each treble hit">treble</span><span class="bd" id="bdC" title="Lights up on a hard cut: a sudden stop, drop or comeback">cut</span></div>
+    <label class="sel" id="micRow" hidden>Mic <select id="micSel" aria-label="Which microphone"></select></label>
+    <details class="info" id="micNote" hidden><summary>Using a car or Bluetooth?</summary><p class="keys">In a car or with Bluetooth headphones, pick the phone's own microphone: a car's hands-free mic is built for calls and filters the music out.</p></details>
+    <div data-g="lev lowhz hihz fric look"></div>
+    <details class="info"><summary>About the level</summary><p class="keys" id="mtrTxt">The bar shows how strongly the picture hears the sound right now: a full bar takes a slider that follows it all the way to its max. Level makes the picture hear every source louder or softer, without changing what you hear. Set it so the loud parts nearly fill the bar. The microphone, and in the app the phone's own audio, are brought to the same level by themselves, however loud the music is, so you only have to set it once.</p></details>
+    <details class="info"><summary>About bass and treble</summary><p class="keys">Sliders set to follow bass hear only the sound below the bass cutoff, and sliders set to follow treble hear only the sound above the treble cutoff. Watch the bass and treble lights above while music plays. If bass lights up on voices or claps, lower the bass cutoff. If treble lights up on everything, raise the treble cutoff. These stay as you set them when you switch presets. They count for every slider, except one with a cutoff of its own: turn on Own cutoff where you set it to Sound, and it hears another part of the music than the rest. That one is saved with the preset.</p></details>
+    <details class="info"><summary>About friction</summary><p class="keys">Friction puts a limit on how fast the picture can move. Whatever moves the copies or the source size still starts at the same moment and still goes all the way from Min to Max. Only what is faster than the limit slows down: it takes longer to get there, and spins and sweeps turn slower. When beats come faster than it can travel, it lets some go by. It is one setting for everything, so it stays put when you change presets.</p></details>
+    <details class="info"><summary>About Still, Auto and Sound</summary><p class="keys">Every control stands still, moves by itself or follows the sound, between its own min and max: tap Still beside it to change that. Auto moves it on its own (Glide drifts to random spots, Sweep goes back and forth steadily). Sound follows the music: beats, loudness or hard cuts, in the bass, the treble or all of it. Own cutoff gives a slider its own idea of where the bass ends or the treble starts, so that one can follow the kick drum and another the bass line. It goes all the way from min to max each time, or only as far as the sound is loud. Attack is how long it takes to get from min to max, Sustain how long it stays up there, and Release how long it takes to get back. Randomize only ever sets up Auto motion and leaves controls set to Sound alone. On a touchscreen, swipe sideways along a slider to change it, so scrolling past won't move it.</p></details>
   </section>
   <section class="pane" id="t_gallery" role="tabpanel" hidden>
     <p class="keys" id="galInfo"></p>
     <div id="gal"></div>
     <div class="row" style="margin-top:10px"><button id="galAll">Save all</button><button id="galClear">Delete all</button></div>
-    <div class="row"><button id="autoDl">Also download each capture: off</button></div>
+    <div class="sl op" data-ic="save"><div class="top"><span class="nm">Also download each capture</span><button id="autoDl" class="sw" aria-label="Also download each capture" aria-pressed="false"></button></div></div>
     <p class="keys" id="galNote"></p>
   </section>
-  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 117</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings.</p></details>
+  <section class="pane" id="t_general" role="tabpanel" hidden>
+  <div id="quick">
+    <button id="rand" class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 16.5h2.8c5.2 0 6.2-9 11.4-9h2.8M3.5 7.5h2.8c1.9 0 3.2 1.1 4.3 2.7M13.4 13.8c1.1 1.6 2.4 2.7 4.3 2.7h2.8M17.6 4.4l3.1 3.1-3.1 3.1M17.6 13.4l3.1 3.1-3.1 3.1"/></svg></span>Randomize</button>
+    <button id="lockAll" class="tile" aria-pressed="false"></button>
+    <button id="clear" class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 14l7.5-7.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 18H9zM9 18h11M9.5 9.5l6 6"/></svg></span>Clear</button>
+    <button id="fs" class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15"/></svg></span>Full screen</button>
+  </div>
+    <div class="sl op" data-ic="aspect"><div class="top"><span class="nm">Frame</span><select id="aspect" aria-label="Frame shape">
+      <option value="auto">Snap to nearest shape</option><option value="fill">Full</option><option value="source">Match the source</option>
+      <option value="1:1">1:1 square</option><option value="4:3">4:3</option><option value="3:4">3:4 tall</option><option value="3:2">3:2</option><option value="2:3">2:3 tall</option><option value="16:9">16:9 wide</option><option value="9:16">9:16 tall</option>
+    </select></div></div>
+    <div data-g="res"></div>
+    <div class="sl op" data-ic="stat"><div class="top"><span class="nm">On-screen stats</span><button id="hudBtn" class="sw" aria-label="On-screen stats" aria-pressed="false"></button></div></div>
+    <div class="sl op" data-ic="bolt"><div class="top"><span class="nm">Direct-to-screen drawing</span><button id="lowlat" class="sw" aria-label="Direct-to-screen drawing" aria-pressed="false"></button></div></div>
+    <details class="info"><summary>About direct-to-screen drawing</summary><p class="keys">Direct-to-screen drawing cuts one frame of delay, but on many phones you can see the GPU drawing the picture in small tiles, which show up as flickering little rectangles. Turning it on or off reloads the page. Your settings are kept.</p></details>
+    <details class="info"><summary>Keys</summary><p class="keys">Keys: 1–9 built-in presets, N next in the playlist, Shift+N previous, space randomize, C clear, F full screen, H settings, B full view, P pause, Ctrl+Z undo, Ctrl+Shift+Z redo.</p></details>
+  <details class="info" id="about"><summary>About Kaleidolon · <span style="opacity:.7">Version 118</span></summary><p class="keys">A camera pointed at its own monitor, in a shader. The menu at the very bottom opens in the shutter's place. Tap a control there and its dial takes the same spot, with how it moves above it. The arrow beside the dial goes back to the controls; the menu's own name, or a tap on the picture, brings the shutter back. While you turn it, or hold it, everything else but a sound's envelope or spectrum fades so you can see the picture, and a control that moves by itself or follows the sound shows its level. The Mixer lists everything that moves right now, with its level, and has the sound input; its Bass and Treble dials show the sound as a live spectrum, with the part they let through in yellow. The bar at the top has the camera light, render quality, the frame's shape, on-screen stats, undo, redo, the magic wand and shuffle. The magic wand brings back a picture that has gone all white or all black: it moves as few sliders as it can, and never touches the sound settings or a locked slider. Tap the picture to pause it. The button with two sliders, beside Photo and Video, opens these settings: the same menus, with every control of one at once. From an open menu it goes straight to that one.</p></details>
+  </section>
   <input type="file" id="presetIn" accept=".json,application/json" hidden>
   <input type="file" id="fileIn" accept="audio/*" hidden>
   <input type="file" id="vidIn" accept="video/*" hidden>
@@ -428,6 +447,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#232327
 <div id="topbar" role="toolbar" aria-label="Quick controls">
   <button id="lightBtn" class="ib" aria-label="Camera light" aria-pressed="false" title="Camera light"><svg class="i" viewBox="0 0 24 24"><path d="M13.2 3L5.5 13.4h5.3L9.9 21l8.6-11.2h-5.6z"/><path class="slash" d="M4 4l16 16"/></svg></button>
   <button id="resBtn" class="ib" aria-label="Render quality" aria-expanded="false" aria-controls="dial" title="Render quality"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M6.8 9v6M10.8 9v6M6.8 12h4M14 9v6h1.2a2.4 2.4 0 0 0 2.4-2.4v-1.2A2.4 2.4 0 0 0 15.2 9z"/></svg></button>
+  <button id="aspBtn" class="ib" aria-label="Frame shape" aria-expanded="false" aria-controls="dial" title="Frame shape"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M7 11.5V9h2.5M17 12.5V15h-2.5"/></svg></button>
   <button id="statBtn" class="ib" aria-label="On-screen stats" aria-pressed="false" title="On-screen stats"><svg class="i" viewBox="0 0 24 24"><path d="M5.5 19v-6M12 19V5M18.5 19V9.5" stroke-width="2.6"/></svg></button>
   <button id="undoBtn" class="ib" aria-label="Undo" title="Undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
   <button id="redoBtn" class="ib" aria-label="Redo" title="Redo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15.5 4.5L20 9l-4.5 4.5"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h3"/></svg></button>
@@ -487,57 +507,120 @@ let srcAsp=0;
 // Wide screens, and phones held sideways: the controls stand on the right instead of below.
 const WIDE=matchMedia('(min-width:541px) and (min-aspect-ratio:1/1)');
 
+// ---------- pictures ----------
+const ICON={
+ zoom:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/>',
+ rot:'<path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M17.5 3v4.2h-4.2"/>',
+ sx:'<path d="M3.5 12h17M7 8.5L3.5 12 7 15.5M17 8.5l3.5 3.5-3.5 3.5"/>',
+ sy:'<path d="M12 3.5v17M8.5 7L12 3.5 15.5 7M8.5 17l3.5 3.5 3.5-3.5"/>',
+ blend:'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>',
+ views:'<rect x="4" y="8" width="12" height="12" rx="2.5"/><path d="M8.5 4.5H17A3 3 0 0 1 20 7.5V16"/>',
+ layers:'<path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 13l8 4.5L20 13"/>',
+ size:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
+ kal:'<path d="M12 3.5l7.4 4.25v8.5L12 20.5l-7.4-4.25v-8.5z"/><path d="M12 3.5v17M4.6 7.75l14.8 8.5M19.4 7.75L4.6 16.25"/>',
+ mirror:'<path d="M12 3.5v17" stroke-dasharray="2 3"/><path d="M8.5 7L3.5 17h5zM15.5 7l5 10h-5z"/>',
+ aspect:'<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M7 11.5V9h2.5M17 12.5V15h-2.5"/>',
+ fade:'<rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke-dasharray="2.5 3.2"/><circle cx="12" cy="12" r="3.5"/>',
+ fcirc:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="12" cy="12" r="5"/>',
+ hue:'<path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.6-2.1-.5-1.4.3-2.4 1.7-2.4H17a3 3 0 0 0 3-3C20 7.5 16.5 4 12 4z"/><path d="M8 11.5v.01M11 8v.01M15 8.5v.01" stroke-width="2.6"/>',
+ con:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+ decay:'<path d="M7 4h10M7 20h10M8 4c0 5 8 5 8 8s-8 3-8 8M16 4c0 5-8 5-8 8s8 3 8 8"/>',
+ chroma:'<circle cx="12" cy="8.5" r="4.5"/><circle cx="8.5" cy="14.5" r="4.5"/><circle cx="15.5" cy="14.5" r="4.5"/>',
+ blur:'<path d="M12 3.5c3.5 4 6 6.8 6 10a6 6 0 0 1-12 0c0-3.2 2.5-6 6-10z"/>',
+ trail:'<circle cx="15.5" cy="12" r="4.5"/><path d="M8.5 8H5M8 12H3M8.5 16H5"/>',
+ trailMode:'<path d="M4 7c3-3 5 3 8 0s5 3 8 0M4 12c3-3 5 3 8 0s5 3 8 0M4 17c3-3 5 3 8 0s5 3 8 0"/>',
+ ghost:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="5.7" opacity=".7"/><circle cx="12" cy="12" r="9" opacity=".4"/>',
+ back:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M4 16l5-5 4 4 2.5-2.5L20 17"/><path d="M14.5 8h.01"/>',
+ echo:'<circle cx="8" cy="12" r="4.5"/><path d="M13.8 7.8a4.5 4.5 0 0 1 0 8.4"/><path d="M18 7.8a4.5 4.5 0 0 1 0 8.4" opacity=".55"/>',
+ center:'<circle cx="12" cy="12" r="3.6"/><circle cx="12" cy="12" r="8.2" stroke-dasharray="2.4 2.75"/>',
+ fric:'<path d="M5 18a9 9 0 1 1 14 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1"/>',
+ gtime:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+ guard:'<path d="M12 3.5l7 2.5v5.5c0 4.3-3 7.5-7 9-4-1.5-7-4.7-7-9V6z"/><path d="M12.8 8l-2.6 4.3h3.6L11.2 16.5"/>',
+ cam:'<path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ vid:'<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>',
+ sun:'<circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/>',
+ cut:'<circle cx="6.5" cy="6.8" r="2.6"/><circle cx="6.5" cy="17.2" r="2.6"/><path d="M8.8 8.2L20 16.6M8.8 15.8L20 7.4"/>',
+ hd:'<rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M6.8 9v6M10.8 9v6M6.8 12h4M14 9v6h1.2a2.4 2.4 0 0 0 2.4-2.4v-1.2A2.4 2.4 0 0 0 15.2 9z"/>',
+ stat:'<path d="M5.5 19v-6M12 19V5M18.5 19V9.5" stroke-width="2.6"/>',
+ bolt:'<path d="M13.2 3L5.5 13.4h5.3L9.9 21l8.6-11.2h-5.6z"/>',
+ save:'<path d="M12 4.5v11M7.8 11.3l4.2 4.2 4.2-4.2"/><path d="M4.5 14.5v5h15v-5"/>',
+ flip:'<path d="M19.5 11A7.6 7.6 0 0 0 6 7.2L4.5 9M4.5 13A7.6 7.6 0 0 0 18 16.8l1.5-1.8"/><path d="M4.5 4.8V9h4.2M19.5 19.2V15h-4.2"/>',
+ mic:'<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',
+ note:'<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+ speaker:'<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+ phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+ level:'<path d="M6.3 18.2a8.2 8.2 0 1 1 11.4 0"/><path d="M12 12.5l3.4-4.2"/><circle cx="12" cy="12.5" r="1.2"/>',
+ bass:'<path d="M3 12c3-9 6-9 9 0s6 9 9 0"/>',
+ treble:'<path d="M3 12c1-7 2-7 3 0s2 7 3 0 2-7 3 0 2 7 3 0 2-7 3 0 2 7 3 0"/>',
+ shuffle:'<path d="M3.5 16.5h2.8c5.2 0 6.2-9 11.4-9h2.8M3.5 7.5h2.8c1.9 0 3.2 1.1 4.3 2.7M13.4 13.8c1.1 1.6 2.4 2.7 4.3 2.7h2.8M17.6 4.4l3.1 3.1-3.1 3.1M17.6 13.4l3.1 3.1-3.1 3.1"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ play:'<path d="M8 5.5v13l10.5-6.5z"/>',
+ stop:'<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
+ prev:'<path d="M18 6v12l-8.5-6zM6.5 6v12"/>',
+ next:'<path d="M6 6v12l8.5-6zM17.5 6v12"/>',
+ list:'<path d="M4 6.5h12M4 11.5h12M4 16.5h6"/><path d="M18 20v-7.5c0 1.5 2.5 1.5 2.5 3.5"/><circle cx="16.2" cy="20" r="1.8"/>',
+ pen:'<path d="M5 19l1-4.2L15.8 5l3.2 3.2L9.2 18z"/><path d="M13.5 7.3l3.2 3.2"/>',
+ morph:'<rect x="3.5" y="4" width="8" height="8" rx="2"/><circle cx="16.5" cy="16" r="4"/><path d="M15 5.5h1.5a3 3 0 0 1 3 3V9M9 18.5H7.5a3 3 0 0 1-3-3V15"/>',
+ dice:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.7 8.7v.01M15.3 8.7v.01M12 12v.01M8.7 15.3v.01M15.3 15.3v.01" stroke-width="2.6"/>',
+ grip:'<path d="M5 8.5h14M5 12h14M5 15.5h14"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ update:'<path d="M12 15.5V4.5M7.8 8.7L12 4.5l4.2 4.2"/><path d="M4.5 14.5v5h15v-5"/>',
+ lock:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+ open:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 6.9-.8"/>'
+};
+const icon=n=>`<svg class="i" viewBox="0 0 24 24">${ICON[n]}</svg>`;
+
 // ---------- parameters ----------
-// key, label, min, max, step, default, group
+// key, name, min, max, step, default, icon
 const P=[
- ['zoom','Zoom per pass',.5,1.15,.001,1.03,'m'],
- ['rot','Rotate per pass',-.6,.6,.001,.02,'m'],
- ['sx','Shift X',-.3,.3,.001,0,'m'],
- ['sy','Shift Y',-.3,.3,.001,0,'m'],
- ['fric','Friction',0,1,.01,0,'m'],
- ['views','Number of copies',1,3,1,1,'c'],
+ ['zoom','Zoom',.5,1.15,.001,1.03,'zoom'],
+ ['rot','Rotate',-.6,.6,.001,.02,'rot'],
+ ['sx','Shift X',-.3,.3,.001,0,'sx'],
+ ['sy','Shift Y',-.3,.3,.001,0,'sy'],
+ ['fric','Friction',0,1,.01,0,'fric'],
+ ['views','Number',1,3,1,1,'views'],
  ...[1,2,3].flatMap(i=>[
-  ['c'+i+'s','Size',.1,1.2,.005,i>1?.5:1,'c'+i],
-  ['c'+i+'r','Rotate',-3.1416,3.1416,.005,0,'c'+i],
-  ['c'+i+'x','Shift X',-1.5,1.5,.005,[0,-.5,.5][i-1],'c'+i],
-  ['c'+i+'y','Shift Y',-1,1,.005,0,'c'+i]]),
- ['hue','Hue shift per pass',0,.3,.001,.03,'l'],
- ['decay','Persistence',.8,1,.001,.965,'l'],
- ['con','Contrast (CRT curve)',.8,1.7,.01,1.15,'l'],
- ['chroma','Chroma fringe',0,.03,.0005,.006,'l'],
- ['blur','Lens blur',0,2,.05,.5,'l'],
- ['kal','Kaleidoscope slices',0,12,1,0,'l'],
- ['fade','Edge fade',0,.5,.005,0,'l'],
- ['fcirc','Fade shape (0% circle, 100% edges only)',0,1,.01,1,'l'],
- ['trail','Motion trails',0,.97,.01,0,'l'],
- ['ghost','Ghost pulse',0,1,.01,0,'g'],
- ['gnum','Number of pulses',1,6,1,2,'h'],
- ['gsize','Pulse size',1.05,3,.01,1.4,'h'],
- ['layer','Source layer (0% behind, 100% on top)',0,1,.01,1,'s'],
- ['clr','Clear center',0,1,.01,0,'s'],
- ['back','Background',0,1,.01,0,'s'],
- ['cam','Source strength',0,1,.01,.85,'s'],
- ['csize','Source size',.15,3,.01,.5,'s'],
- ['ckey','Drop dark parts',0,.8,.01,0,'d'],
- ['kbri','Drop bright parts',0,.8,.01,0,'d'],
- ['kgry','Drop gray parts',0,1,.01,0,'d'],
- ['kmov','Drop static parts',0,1,.01,0,'d'],
- ['kflt','Drop flat parts',0,1,.01,0,'d'],
- ['kcol','Drop a color',0,1,.01,0,'d'],
- ['khue','Which color to drop',0,360,1,120,'d'],
- ['echo','Echo delay',0,2,.01,0,'t'],
- ['look','Lookahead ms (file)',0,80,1,25,'t'],
- ['lev','Sound level',0,4,.05,1,'v'],
- ['lowhz','Bass cutoff (Hz)',40,400,5,110,'b'],
- ['hihz','Treble cutoff (Hz)',1000,12000,100,4000,'b'],
- ['res','Render quality',.3,1,.05,.75,'t'],
- ['autot','Seconds between randoms',2,120,1,15,'a'],
- ['plt','Time for each preset',3,300,1,30,'p'],
- ['plg','Morph from one to the next',0,10,.5,2,'p']
+  ['c'+i+'s','Size',.1,1.2,.005,i>1?.5:1,'size'],
+  ['c'+i+'r','Rotate',-3.1416,3.1416,.005,0,'rot'],
+  ['c'+i+'x','Shift X',-1.5,1.5,.005,[0,-.5,.5][i-1],'sx'],
+  ['c'+i+'y','Shift Y',-1,1,.005,0,'sy']]),
+ ['hue','Hue shift',0,.3,.001,.03,'hue'],
+ ['decay','Persist',.8,1,.001,.965,'decay'],
+ ['con','Contrast',.8,1.7,.01,1.15,'con'],
+ ['chroma','Fringe',0,.03,.0005,.006,'chroma'],
+ ['blur','Blur',0,2,.05,.5,'blur'],
+ ['kal','Kaleido',0,12,1,0,'kal'],
+ ['fade','Edge fade',0,.5,.005,0,'fade'],
+ ['fcirc','Fade shape',0,1,.01,1,'fcirc'],
+ ['trail','Trails',0,.97,.01,0,'trail'],
+ ['ghost','Ghost pulse',0,1,.01,0,'ghost'],
+ ['gnum','Pulses',1,6,1,2,'views'],
+ ['gsize','Pulse size',1.05,3,.01,1.4,'size'],
+ ['layer','Layer',0,1,.01,1,'layers'],
+ ['clr','Clear center',0,1,.01,0,'center'],
+ ['back','Background',0,1,.01,0,'back'],
+ ['cam','Strength',0,1,.01,.85,'sun'],
+ ['csize','Size',.15,3,.01,.5,'size'],
+ ['ckey','Drop dark',0,.8,.01,0,'cut'],
+ ['kbri','Drop bright',0,.8,.01,0,'cut'],
+ ['kgry','Drop gray',0,1,.01,0,'cut'],
+ ['kmov','Drop static',0,1,.01,0,'cut'],
+ ['kflt','Drop flat',0,1,.01,0,'cut'],
+ ['kcol','Drop color',0,1,.01,0,'cut'],
+ ['khue','Which color',0,360,1,120,'hue'],
+ ['echo','Echo delay',0,2,.01,0,'echo'],
+ ['look','File lookahead',0,80,1,25,'gtime'],
+ ['lev','Level',0,4,.05,1,'level'],
+ ['lowhz','Bass',40,400,5,110,'bass'],
+ ['hihz','Treble',1000,12000,100,4000,'treble'],
+ ['res','Render quality',.3,1,.05,.75,'hd'],
+ ['autot','New look',2,120,1,15,'gtime'],
+ ['plt','Time',3,300,1,30,'gtime'],
+ ['plg','Morph',0,10,.5,2,'morph']
 ];
+const PN=Object.fromEntries(P.map(p=>[p[0],p]));
 // The drops cut parts out of the source, so the copies show there instead. The color to drop only matters while that one is on.
 const DROPS=['ckey','kbri','kgry','kmov','kflt','kcol'];
-const GROUPS=[['m','Transform'],['c','Camera copies'],['l','Look'],['s','Source'],['t','Timing and quality']];
 const RANGE=Object.fromEntries(P.map(p=>[p[0],[p[2],p[3],p[4]]]));
 // The Mixer's cutoff for the band that a follows: 1 bass, 2 treble.
 const ownCut=a=>a.f===1?'lowhz':'hihz';
@@ -724,8 +807,8 @@ const auxFmt=(j,v,k)=>{
  v=+v;if(j==='hz')return Math.round(v)+' Hz';if(j==='sp')return v.toFixed(v<10?1:0)+' / min';
  return CURVE[j]?v<1?Math.round(v*1000)+' ms':v.toFixed(v<10?2:1)+' s':AUXR[j]?v.toFixed(2):show(k,v);
 };
-// Two kinds of motion: Auto (moves on its own: Glide or Speed) and Audio (follows the sound).
-const MT=[['auto','Auto'],['audio','Audio']],MTA=[['glide','Glide'],['speed','Speed']];
+// A control stands still, or moves in one of two ways: Auto (on its own: Glide or Sweep) and Sound (follows it).
+const MT=[['off','Still'],['auto','Auto'],['audio','Sound']],MTA=[['glide','Glide'],['speed','Sweep']];
 const MTHINT={glide:'Drifts on its own to a new random spot between min and max, easing in and out.',speed:'Sweeps on its own between min and max at a steady speed.'};
 const BEATS='Turn Sensitivity up to catch softer beats too, down for only the loudest; at 0 there are none.';
 const CUTTING='Hard cuts set it off: the music suddenly stops, drops to something much quieter, or slams back in. Ordinary beats do nothing.',CUTS2='Turn Sensitivity up to catch smaller cuts, down for only the big ones.';
@@ -741,11 +824,11 @@ const envHint=(a,spin)=>`${TRHINT[a.trig][a.full]} Attack is how long it takes t
 const TOG=[['fl','Flip on beats','flip'],['iv','Invert','inv'],['oc','Own cutoff','hz']];
 const slHTML=([k,l,mn,mx,st])=>{
  const au=!NOAU.includes(k);
- return `<div class="sl"><div class="top"><span>${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="au" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize">Lock</button>`}${au?`<button class="au" id="a_${k}" aria-pressed="false" aria-label="Motion for ${l}">Motion</button><button class="au exp" id="e_${k}" aria-expanded="false" aria-controls="x_${k}" aria-label="${l} motion settings" hidden><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`:''}</div>
+ return `<div class="sl"><div class="top">${icon(PN[k][6])}<span class="nm">${l}</span><span class="val" id="v_${k}"></span>${NOLOCK.includes(k)?'':`<button class="lk" id="l_${k}" aria-pressed="false" aria-label="Lock ${l} against Randomize"></button>`}${au?`<button class="mo" id="e_${k}" aria-expanded="false" aria-controls="x_${k}"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button id="a_${k}" hidden></button>`:''}</div>
  <div class="rw"><input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${st}" aria-label="${l}"></div>
  ${au?`<div class="aux" id="x_${k}" hidden>
  <div class="seg" id="mt_${k}" role="radiogroup" aria-label="${l} motion">${MT.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
- <div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
+ <div id="xb_${k}"><div class="seg sub" id="ms_${k}" role="radiogroup" aria-label="${l} auto motion">${MTA.map(([t,n])=>`<button type="button" role="radio" data-t="${t}">${n}</button>`).join('')}</div>
  <details class="info"><summary>How this works</summary><p class="keys" id="h_${k}"></p><p class="keys" id="ivt_${k}"></p></details>
  <div id="xa_${k}"><select id="tr_${k}" aria-label="What sets it off"><option value="1">Set off by beats</option>${k==='ghost'?'':'<option value="0">Set off by loudness</option>'}<option value="2">Set off by hard cuts</option></select>
  <select id="f_${k}" aria-label="Sound it follows"><option value="0">Follows all sound</option><option value="1">Follows bass</option><option value="2">Follows treble</option></select>
@@ -753,27 +836,21 @@ const slHTML=([k,l,mn,mx,st])=>{
  <select id="vl_${k}" aria-label="What it moves"><option value="0">Moves its place</option><option value="1">Moves its speed</option></select>
  <div class="row inv">${TOG.map(([j,t])=>`<button type="button" class="au" id="${j}_${k}" aria-pressed="false">${t}</button>`).join('')}</div></div>
  <div id="xs_${k}"><select id="y_${k}" aria-label="At the ends"><option value="1">Spin clockwise forever</option><option value="2">Spin counter-clockwise forever</option><option value="0">Bounce between min and max</option></select></div>
- ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div>`:''}</div>`;
+ ${Object.keys(AUX).map(j=>`<div id="z_${j}_${k}"><div class="top"><span>${AUX[j]}</span><span class="val" id="w_${j}_${k}"></span></div><div class="rw"><input type="range" id="q_${j}_${k}" min="${AUXR[j]?AUXR[j][0]:mn}" max="${AUXR[j]?AUXR[j][1]:mx}" step="${AUXR[j]?AUXR[j][2]:st}" aria-label="${l} motion ${AUX[j]}"></div></div>`).join('')}</div></div>`:''}</div>`;
 };
-const byG=g=>P.filter(p=>p[6]===g).map(slHTML).join('');
-$('g_m').innerHTML=byG('m');
-$('g_l').innerHTML=byG('l');
-$('g_g').innerHTML=byG('g');
-$('g_h').innerHTML=byG('h');
-$('g_t').innerHTML=byG('t');
-$('g_a').innerHTML=byG('a');
-$('g_p').innerHTML=byG('p');
-$('g_v').innerHTML=byG('v');
-$('g_b').innerHTML=byG('b');
-$('g_s').innerHTML=byG('s');
-$('g_d').innerHTML=byG('d');
-$('g_c').innerHTML=`<label class="sel">Blend <select id="blend"><option value="1">Copies layer over</option><option value="0">Brightest wins</option><option value="2">Screen</option><option value="3">Add (glow)</option><option value="4">Half see-through</option><option value="5">Difference</option><option value="6">Multiply</option><option value="7">Darkest wins</option><option value="8">Overlay</option><option value="9">Wraparound add (rainbow)</option><option value="10">Liquid (layers push each other)</option><option value="11">Color only (copies tint)</option><option value="12">Exclusion (soft pastels)</option><option value="13">XOR (digital glitch)</option></select><button type="button" class="au" id="l_blend" aria-pressed="false" aria-label="Lock blend against Randomize">Lock</button></label>`+byG('c');
-[1,2,3].forEach(i=>$('g_c'+i).innerHTML=byG('c'+i));
+document.querySelectorAll('#panel [data-g]').forEach(d=>d.innerHTML=d.dataset.g.split(' ').map(k=>slHTML(PN[k])).join(''));
+const tileIn=(i,n)=>`<span class="ic">${icon(i)}</span><span class="nm">${n}</span>`;
+document.querySelectorAll('#panel .tile[data-ic]').forEach(b=>b.innerHTML=tileIn(b.dataset.ic,b.textContent));
+document.querySelectorAll('#panel .op').forEach(r=>r.firstElementChild.insertAdjacentHTML('afterbegin',icon(r.dataset.ic)));
+document.querySelectorAll('#panel .lk').forEach(b=>b.innerHTML=icon('open')+icon('lock'));
+// A tap on the name works a switch too.
+$('panel').addEventListener('click',e=>{const r=e.target.closest('.op'),b=r&&r.querySelector('.sw');if(b&&!e.target.closest('button,select'))b.click()});
 $('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button type="button" data-p="${n}">${n}</button>`).join('');
 
 // ---------- tabs ----------
-const TABS=[['presets','Presets'],['input','Input'],['motion','Transform'],['copies','Copies'],['look','Look'],['timing','Timing'],['gallery','Gallery']];
-let tab='presets',ctab=1;
+// The menus' own names, in their order. ctab: the copies that the Zoom, Rotate and Shift controls move, 0 for all.
+const TABS=[['presets','Presets'],['source','Source'],['copies','Copies'],['blend','Blend'],['color','Color'],['effects','Effects'],['mixer','Mixer'],['gallery','Gallery'],['general','General']];
+let tab='presets',ctab=0;
 try{tab=localStorage.getItem('fbviz-tab')||tab}catch(e){}
 if(tab!=='lists'&&!TABS.some(t=>t[0]===tab))tab='presets';
 $('tabs').innerHTML=TABS.map(([k,n])=>`<button type="button" role="tab" id="tb_${k}" aria-controls="t_${k}">${n}</button>`).join('');
@@ -788,10 +865,12 @@ function showTab(k){
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.id==='tb_presets'?phalf:b.id.slice(3))});
 $('ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
+// Copies that can be moved on their own. With only one that sits where it always does, there's nothing to choose.
+const copyOwn=()=>{const n=Math.round(S.views);return n>1||['s','r','x','y'].some(j=>Math.abs(S['c1'+j]-PN['c1'+j][5])>PN['c1'+j][4]||(S.au['c1'+j]&&S.au['c1'+j].on))?n:0};
 function copyTabs(){
- const n=Math.round(S.views);if(ctab>n)ctab=1;
- $('ctabs').innerHTML=[1,2,3].filter(i=>i<=n).map(i=>`<button type="button" role="tab" data-c="${i}" aria-selected="${i===ctab}">Copy ${i}</button>`).join('');
- [1,2,3].forEach(i=>$('g_c'+i).hidden=i!==ctab);
+ const n=copyOwn();if(ctab>n)ctab=0;
+ $('ctabs').hidden=!n;$('ctabs').innerHTML=[0,1,2,3].filter(i=>i<=n).map(i=>`<button type="button" role="tab" data-c="${i}" aria-selected="${i===ctab}">${i?'Copy '+i:'All'}</button>`).join('');
+ [0,1,2,3].forEach(i=>$('g_c'+i).hidden=i!==ctab);
 }
 $('ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ctab=+b.dataset.c;copyTabs()}});
 showTab(tab);
@@ -814,19 +893,19 @@ function sync(){
  if(!S.lock||typeof S.lock!=='object')S.lock={};
  P.forEach(([k])=>{
   $('r_'+k).value=S[k];$('v_'+k).textContent=show(k,S[k]);
-  const lb=$('l_'+k);if(lb){const lk=!!S.lock[k];lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}
+  const lb=$('l_'+k);if(lb){const lk=!!S.lock[k];lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk)}
   const b=$('a_'+k);if(!b)return;
   const a=S.au[k],on=!!(a&&a.on);
-  b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);const op=on&&!!OPEN[k],eb=$('e_'+k);$('x_'+k).hidden=!op;eb.hidden=!on;eb.setAttribute('aria-expanded',op);eb.classList.toggle('open',op);
+  const op=!!OPEN[k],eb=$('e_'+k),how=on?a.t==='audio'?'Sound':'Auto':'Still',sel=(id,v)=>$(id).querySelectorAll('button').forEach(x=>{x.setAttribute('aria-checked',x.dataset.t===v);x.setAttribute('aria-selected',x.dataset.t===v)});
+  $('x_'+k).hidden=!op;$('xb_'+k).hidden=!on;eb.setAttribute('aria-expanded',op);eb.classList.toggle('on',on);eb.firstElementChild.textContent=how;eb.setAttribute('aria-label',`${PN[k][1]}: ${how}. How it moves`);
+  sel('mt_'+k,on?a.t==='audio'?'audio':'auto':'off');
   if(a){
    const t=a.t||'audio',au=t==='audio';
-   const sel=(id,v)=>$(id).querySelectorAll('button').forEach(x=>{x.setAttribute('aria-checked',x.dataset.t===v);x.setAttribute('aria-selected',x.dataset.t===v)});
-   sel('mt_'+k,au?'audio':'auto');sel('ms_'+k,t);$('ms_'+k).hidden=au;$('xa_'+k).hidden=!au;
+   sel('ms_'+k,t);$('ms_'+k).hidden=au;$('xa_'+k).hidden=!au;
    const vel=au&&!!a.vel,steady=t==='speed'||vel,spin=steady&&!!a.y&&isAng(k),gh=k==='ghost',env=au&&!gh,shape=env||gh;
    $('xs_'+k).hidden=!steady||!isAng(k);
    $('f_'+k).value=String(a.f||0);$('hw_'+k).value=String(a.full|0);$('tr_'+k).value=String(a.trig);$('vl_'+k).value=String(a.vel|0);$('y_'+k).value=String(a.y??wrapDef(k));
    $('hw_'+k).hidden=$('vl_'+k).hidden=gh;
-   b.textContent=on?(au?'Audio':'Auto'):'Motion';
    const tog={fl:env&&vel,iv:env&&!spin,oc:au&&a.f>0};
    TOG.forEach(([j,,p])=>{const x=$(j+'_'+k);x.hidden=!tog[j];x.classList.toggle('on',!!a[p]);x.setAttribute('aria-pressed',!!a[p])});
    $('ivt_'+k).textContent=!tog.iv?'':a.inv?'Invert is on: sound moves it from max down toward min, and it rests at max.':'Invert flips it: sound would move it from max down toward min instead.';
@@ -838,10 +917,10 @@ function sync(){
    $('h_'+k).textContent=gh?(au?a.trig===1?'Every beat sets it off, and the louder the beat, the more solid its pulse. '+BEATS:CUTTING+' '+CUTS2:'Pulses at a steady speed, with no sound needed.')+' Attack is how long each pulse takes to appear, Sustain how long it stays solid, and Release how long it takes to fade away. It swells all the while.'
     :au?envHint(a,spin):spin?`Keeps turning ${a.y===2?'counter-clockwise':'clockwise'}, smoothly, forever.`:MTHINT[t];
    if(gh)$('ms_ghost').hidden=true;
-  }else b.textContent='Motion';
+  }
  });
  $('mirror').classList.toggle('on',!!S.mirror);$('trailMode').value=String(S.trailMode|0);$('g_h').hidden=!ghostOn();$('r_khue').closest('.sl').hidden=!colorOn();$('autoBtn').classList.toggle('on',!!S.auto);$('shufBtn').classList.toggle('on',!!S.auto);$('statBtn').setAttribute('aria-pressed',!!S.hud);$('hudBtn').classList.toggle('on',!!S.hud);$('hudBtn').setAttribute('aria-pressed',!!S.hud);hud.hidden=!S.hud;$('autoBtn').setAttribute('aria-pressed',!!S.auto);$('g_a').hidden=!S.auto;$('aspect').value=S.aspect||'auto';
- $('blend').value=String(S.blend);for(const k of ['blend','mirror']){const lk=!!S.lock[k],lb=$('l_'+k);lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk);lb.textContent=lk?'Locked':'Lock'}
+ $('blend').value=String(S.blend);for(const k of ['blend','mirror']){const lk=!!S.lock[k],lb=$('l_'+k);lb.classList.toggle('on',lk);lb.setAttribute('aria-pressed',lk)}
  copyTabs();deckSync();
 }
 // Keep each audio band sitting on the slider's resting value after a preset or randomize.
@@ -884,7 +963,10 @@ P.forEach(([k,,mn,mx,st])=>{
  $('y_'+k).onchange=e=>{S.au[k].y=+e.target.value;delete PH[k];sync();save()};
  // Switching type carries on from where the slider is now, so nothing jumps.
  const setT=t=>{const a=S.au[k],old=PH[k];if(a.t!=='audio')a.at=a.t;a.t=t;if(t!=='audio')a.at=t;PH[k]={x:old?old.x:0,v:0};sync();save()};
- $('mt_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t==='audio'?'audio':(S.au[k].at||'glide'))});
+ $('mt_'+k).addEventListener('click',e=>{
+  const x=e.target.closest('button'),on=!!(S.au[k]&&S.au[k].on);if(!x)return;
+  if(on!==(x.dataset.t!=='off'))b.click();if(x.dataset.t!=='off')setT(x.dataset.t==='audio'?'audio':(S.au[k].at||'glide'));
+ });
  $('ms_'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(x)setT(x.dataset.t)});
  Object.keys(AUX).forEach(j=>$(`q_${j}_${k}`).addEventListener('input',e=>{
   const a=S.au[k],v=a[j]=auxVal(j,+e.target.value,j==='sp'&&spTop(k,a));if(k==='ghost')S.gtime=Math.min(3,Math.max(.1,a.atk+a.hld+a.g));$(`w_${j}_${k}`).textContent=auxFmt(j,v,k);save();
@@ -905,7 +987,7 @@ document.querySelectorAll('.rw').forEach(w=>{
    return;
   }
   const mn=+inp.min,mx=+inp.max;
-  inp.value=Math.min(mx,Math.max(mn,st.v+dx/w.clientWidth*(mx-mn)));
+  inp.value=Math.min(mx,Math.max(mn,st.v+dx/inp.clientWidth*(mx-mn)));
   inp.dispatchEvent(new Event('input'));
  });
  const end=()=>{st=null;dragging=false};
@@ -1147,7 +1229,8 @@ function setClean(on){
 }
 $('cleanBtn').onclick=()=>setClean(!document.body.classList.contains('clean'));
 addEventListener('keydown',e=>{if((e.key==='b'||e.key==='B')&&!e.target.closest('input,select,textarea'))setClean(!document.body.classList.contains('clean'))});
-$('toggle').onclick=()=>{const h=$('panel').classList.toggle('hide');$('toggle').setAttribute('aria-label',h?'Show settings':'Hide settings');resize()};
+// From an open menu, Settings opens on the page of that menu.
+$('toggle').onclick=()=>{const h=$('panel').classList.toggle('hide');if(!h&&deckMode)showTab(deckMode==='looks'?phalf:deckMode);$('toggle').setAttribute('aria-label',h?'Show settings':'Hide settings');resize()};
 $('aspect').onchange=e=>{S.aspect=e.target.value;save();resize();say('Frame: '+e.target.selectedOptions[0].textContent)};
 // ---------- my presets (stored only in this browser) ----------
 const PKEY='fbviz-presets';
@@ -1344,7 +1427,7 @@ function plDraw(){
  const l=plOpen(),ids=plIds(),at=plLit(ids),names=Object.keys(PL.lists),put=(id,html)=>{if(plDraw[id]!==html){plDraw[id]=html;$(id).innerHTML=html;return true}};
  $('plOwn').hidden=$('plRen').hidden=$('plDel').hidden=!PL.cur;$('plEvery').hidden=!!PL.cur;$('plMake').textContent=PL.cur?'New, copy or rename':'New playlist';
  put('plSel',`<option value="">${PLALL}</option>`+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''));$('plSel').value=PL.cur;
- const b=$('plPlay');b.textContent=PL.on?'Stop':'Play';b.classList.toggle('on',PL.on);b.setAttribute('aria-pressed',PL.on);
+ put('plPlay',tileIn(PL.on?'stop':'play',PL.on?'Stop':'Play'));const b=$('plPlay');b.classList.toggle('on',PL.on);b.setAttribute('aria-pressed',PL.on);
  $('plMix').classList.toggle('on',!!l.shuffle);$('plMix').setAttribute('aria-pressed',!!l.shuffle);
  $('plHead').textContent=`In ${PL.cur}${ids.length?' · '+ids.length:''}`;
  if(PL.cur&&!plGrab){
@@ -1649,7 +1732,7 @@ say('Tap Source to turn on the camera or load a video.');
 // frame. On tile-based phone GPUs it can draw straight to the visible buffer, so the GPU's tiles
 // show mid-render as small flickering rectangles that never appear in screenshots. Off by default.
 let LOWLAT=false;try{LOWLAT=localStorage.getItem('fbviz-lowlat')==='1'}catch(e){}
-$('lowlat').textContent='Direct-to-screen drawing: '+(LOWLAT?'on':'off');$('lowlat').classList.toggle('on',LOWLAT);
+$('lowlat').classList.toggle('on',LOWLAT);$('lowlat').setAttribute('aria-pressed',LOWLAT);
 $('lowlat').onclick=()=>{try{localStorage.setItem('fbviz-lowlat',LOWLAT?'0':'1')}catch(e){}save();location.reload()};
 const gl=cv.getContext('webgl2',{desynchronized:LOWLAT,alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
 if(!gl){hud.textContent='WebGL2 is not available in this browser.';throw new Error('no webgl2')}
@@ -2804,7 +2887,7 @@ function frame(now){
  if((frame.n=(frame.n||0)+1)%10===0)drawHud();
  if(frame.n%2===0)deckTick();
  wandTick();
- if(frame.n%3===0&&tab==='input'&&sheetOpen()){$('mtrL').style.width=Math.round(level*100)+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120);$('bdC').classList.toggle('on',tn-(readWave.fC||-999)<350)}
+ if(frame.n%3===0&&tab==='mixer'&&sheetOpen()){$('mtrL').style.width=Math.round(level*100)+'%';const tn=performance.now();$('beatDot').classList.toggle('on',tn-(readWave.flash||0)<120);$('bdB').classList.toggle('on',tn-(readWave.fB||0)<120);$('bdT').classList.toggle('on',tn-(readWave.fT||0)<120);$('bdC').classList.toggle('on',tn-(readWave.fC||-999)<350)}
 }
 // Motion trails live in their own pair of buffers (TR, declared up top), made only once trails are on.
 function makeTrail(){
@@ -3104,7 +3187,7 @@ function renderGal(){
  const qi=$('galQuick').querySelector('img');qi.hidden=!GAL.length;$('galQuick').classList.toggle('pic',!!GAL.length);
  if(GAL.length)qi.src=GAL[0].thumb;else qi.removeAttribute('src');
  $('galAll').textContent=IOS?'Save all to Photos':'Download all';
- $('autoDl').textContent='Also download each capture: '+(autoDl?'on':'off');$('autoDl').classList.toggle('on',autoDl);$('autoDl').setAttribute('aria-pressed',autoDl);
+ $('autoDl').classList.toggle('on',autoDl);$('autoDl').setAttribute('aria-pressed',autoDl);
  $('galNote').textContent=(IOS?'iPhone and iPad browsers can\'t put files in Photos on their own. Save opens the share sheet: choose Save Image or Save Video. Downloads go to the Files app instead.':'Downloads go to your Downloads folder.')
   +' The Gallery lives in this browser on this device; '+(IOS?'Safari may clear it if you don\'t open this site for a week or so, so move keepers to Photos.':'clearing site data empties it.');
 }
@@ -3260,9 +3343,10 @@ $('flipQuick').onclick=()=>$('flipBtn').onclick();
 $('wandBtn').onclick=wandGo;
 $('shufBtn').onclick=()=>$('rand').click();
 $('statBtn').onclick=()=>$('hudBtn').click();
-$('resBtn').onclick=()=>{
- if(dial&&dial.key==='res'){closeDial();return}
- closeSheet();openMode(null);openDial('res','r');
+const TOPD=[['resBtn','res','r'],['aspBtn','aspect','s']];
+for(const [b,k,t] of TOPD)$(b).onclick=()=>{
+ if(dial&&dial.key===k){closeDial();return}
+ closeSheet();openMode(null);openDial(k,t);
 };
 $('lightBtn').onclick=()=>setLight(!lightOn);
 
@@ -3270,86 +3354,32 @@ $('lightBtn').onclick=()=>setLight(!lightOn);
 // Laid out like a phone's camera app. A mode in the bottom strip rolls up a strip of its controls;
 // a control rolls up a dial (or a strip of choices). Everything here works a control that also
 // lives in the settings sheet, by its id, so the two always agree.
-const ICON={
- zoom:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/>',
- rot:'<path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M17.5 3v4.2h-4.2"/>',
- sx:'<path d="M3.5 12h17M7 8.5L3.5 12 7 15.5M17 8.5l3.5 3.5-3.5 3.5"/>',
- sy:'<path d="M12 3.5v17M8.5 7L12 3.5 15.5 7M8.5 17l3.5 3.5 3.5-3.5"/>',
- blend:'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>',
- views:'<rect x="4" y="8" width="12" height="12" rx="2.5"/><path d="M8.5 4.5H17A3 3 0 0 1 20 7.5V16"/>',
- layers:'<path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 13l8 4.5L20 13"/>',
- size:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
- kal:'<path d="M12 3.5l7.4 4.25v8.5L12 20.5l-7.4-4.25v-8.5z"/><path d="M12 3.5v17M4.6 7.75l14.8 8.5M19.4 7.75L4.6 16.25"/>',
- mirror:'<path d="M12 3.5v17" stroke-dasharray="2 3"/><path d="M8.5 7L3.5 17h5zM15.5 7l5 10h-5z"/>',
- aspect:'<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M7 11.5V9h2.5M17 12.5V15h-2.5"/>',
- fade:'<rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke-dasharray="2.5 3.2"/><circle cx="12" cy="12" r="3.5"/>',
- fcirc:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="12" cy="12" r="5"/>',
- hue:'<path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.6-2.1-.5-1.4.3-2.4 1.7-2.4H17a3 3 0 0 0 3-3C20 7.5 16.5 4 12 4z"/><path d="M8 11.5v.01M11 8v.01M15 8.5v.01" stroke-width="2.6"/>',
- con:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
- decay:'<path d="M7 4h10M7 20h10M8 4c0 5 8 5 8 8s-8 3-8 8M16 4c0 5-8 5-8 8s8 3 8 8"/>',
- chroma:'<circle cx="12" cy="8.5" r="4.5"/><circle cx="8.5" cy="14.5" r="4.5"/><circle cx="15.5" cy="14.5" r="4.5"/>',
- blur:'<path d="M12 3.5c3.5 4 6 6.8 6 10a6 6 0 0 1-12 0c0-3.2 2.5-6 6-10z"/>',
- trail:'<circle cx="15.5" cy="12" r="4.5"/><path d="M8.5 8H5M8 12H3M8.5 16H5"/>',
- trailMode:'<path d="M4 7c3-3 5 3 8 0s5 3 8 0M4 12c3-3 5 3 8 0s5 3 8 0M4 17c3-3 5 3 8 0s5 3 8 0"/>',
- ghost:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="5.7" opacity=".7"/><circle cx="12" cy="12" r="9" opacity=".4"/>',
- back:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M4 16l5-5 4 4 2.5-2.5L20 17"/><path d="M14.5 8h.01"/>',
- echo:'<circle cx="8" cy="12" r="4.5"/><path d="M13.8 7.8a4.5 4.5 0 0 1 0 8.4"/><path d="M18 7.8a4.5 4.5 0 0 1 0 8.4" opacity=".55"/>',
- center:'<circle cx="12" cy="12" r="3.6"/><circle cx="12" cy="12" r="8.2" stroke-dasharray="2.4 2.75"/>',
- fric:'<path d="M5 18a9 9 0 1 1 14 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1"/>',
- gtime:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
- guard:'<path d="M12 3.5l7 2.5v5.5c0 4.3-3 7.5-7 9-4-1.5-7-4.7-7-9V6z"/><path d="M12.8 8l-2.6 4.3h3.6L11.2 16.5"/>',
- cam:'<path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
- vid:'<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>',
- sun:'<circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/>',
- cut:'<circle cx="6.5" cy="6.8" r="2.6"/><circle cx="6.5" cy="17.2" r="2.6"/><path d="M8.8 8.2L20 16.6M8.8 15.8L20 7.4"/>',
- moon:'<path d="M19.5 14A8 8 0 1 1 10 4.5a6.5 6.5 0 0 0 9.5 9.5z"/>',
- mic:'<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',
- note:'<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
- speaker:'<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
- phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
- level:'<path d="M6.3 18.2a8.2 8.2 0 1 1 11.4 0"/><path d="M12 12.5l3.4-4.2"/><circle cx="12" cy="12.5" r="1.2"/>',
- bass:'<path d="M3 12c3-9 6-9 9 0s6 9 9 0"/>',
- treble:'<path d="M3 12c1-7 2-7 3 0s2 7 3 0 2-7 3 0 2 7 3 0 2-7 3 0 2 7 3 0"/>',
- shuffle:'<path d="M3.5 16.5h2.8c5.2 0 6.2-9 11.4-9h2.8M3.5 7.5h2.8c1.9 0 3.2 1.1 4.3 2.7M13.4 13.8c1.1 1.6 2.4 2.7 4.3 2.7h2.8M17.6 4.4l3.1 3.1-3.1 3.1M17.6 13.4l3.1 3.1-3.1 3.1"/>',
- plus:'<path d="M12 5v14M5 12h14"/>',
- play:'<path d="M8 5.5v13l10.5-6.5z"/>',
- stop:'<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
- prev:'<path d="M18 6v12l-8.5-6zM6.5 6v12"/>',
- next:'<path d="M6 6v12l8.5-6zM17.5 6v12"/>',
- list:'<path d="M4 6.5h12M4 11.5h12M4 16.5h6"/><path d="M18 20v-7.5c0 1.5 2.5 1.5 2.5 3.5"/><circle cx="16.2" cy="20" r="1.8"/>',
- pen:'<path d="M5 19l1-4.2L15.8 5l3.2 3.2L9.2 18z"/><path d="M13.5 7.3l3.2 3.2"/>',
- morph:'<rect x="3.5" y="4" width="8" height="8" rx="2"/><circle cx="16.5" cy="16" r="4"/><path d="M15 5.5h1.5a3 3 0 0 1 3 3V9M9 18.5H7.5a3 3 0 0 1-3-3V15"/>',
- dice:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.7 8.7v.01M15.3 8.7v.01M12 12v.01M8.7 15.3v.01M15.3 15.3v.01" stroke-width="2.6"/>',
- grip:'<path d="M5 8.5h14M5 12h14M5 15.5h14"/>',
- x:'<path d="M6 6l12 12M18 6L6 18"/>',
- update:'<path d="M12 15.5V4.5M7.8 8.7L12 4.5l4.2 4.2"/><path d="M4.5 14.5v5h15v-5"/>',
- lock:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
- open:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 6.9-.8"/>'
-};
-const icon=n=>`<svg class="i" viewBox="0 0 24 24">${ICON[n]}</svg>`;
 // Each control: [kind, id, name, icon]. Kinds: r slider, s menu of choices, b button, a something else to do.
-const copyCtl=()=>[...(Math.round(S.views)>1?[['c','copy','Copy '+ctab,'layers']]:[]),
- ['r','c'+ctab+'s','Size','size'],['r','c'+ctab+'r','Rotate','rot'],['r','c'+ctab+'x','Shift X','sx'],['r','c'+ctab+'y','Shift Y','sy']];
+const sl=k=>['r',k,PN[k][1],PN[k][6]];
 const MODES=[
  ['looks','Presets',()=>[['a','save','Save','plus'],...(BUILT.new?[['a','up','Update','update']]:[]),['s','plSel',esc(plTitle()),'list'],['b','plPlay',PL.on?'Stop':'Play',PL.on?'stop':'play'],['b','plPrev','Previous','prev'],['b','plNext','Next','next'],['b','plMix','Shuffle','shuffle'],
   PL.cur?['b','plEdit','Edit','pen']:['b','plEdit','New list','plus'],['r','plt','Time','gtime'],['r','plg','Morph','morph'],['b','autoBtn','Auto random','dice'],...(S.auto?[['r','autot','New look','gtime']]:[]),['b','lockAll',locked()?'Unlock all':'Lock all',locked()?'lock':'open']]],
- ['motion','Transform',()=>[['r','zoom','Zoom','zoom'],['r','rot','Rotate','rot'],['r','sx','Shift X','sx'],['r','sy','Shift Y','sy'],['r','fric','Friction','fric']]],
- ['copies','Copies',()=>[['s','blend','Blend','blend'],['r','views','Copies','views'],...copyCtl()]],
- ['shape','Shape',()=>[['r','kal','Kaleido','kal'],['b','mirror','Mirror','mirror'],['s','aspect','Frame','aspect'],['r','fade','Edge fade','fade'],['r','fcirc','Fade shape','fcirc']]],
- ['color','Color',()=>[['r','hue','Hue shift','hue'],['r','con','Contrast','con'],['r','decay','Persist','decay'],['r','chroma','Fringe','chroma'],['r','blur','Blur','blur']]],
- ['effects','Effects',()=>[['r','trail','Trails','trail'],['s','trailMode','Trail style','trailMode'],['r','echo','Echo delay','echo'],['r','ghost','Ghost pulse','ghost'],['s','guardSel','Flash guard','guard']]],
- ['source','Source',()=>[['b','camBtn','Camera','cam'],['b','vidBtn','Video file','vid'],['r','csize','Size','size'],['r','clr','Clear center','center'],['r','back','Background','back'],['r','cam','Strength','sun'],['r','layer','Layer','layers'],['r','ckey','Drops','cut']]],
- ['mixer','Mixer',()=>[['b','srcPhone','Phone','phone'],['b','srcVid','Video','speaker'],['b','srcMic','Mic','mic'],['b','srcFile','Audio file','note'],['r','lev','Level','level'],['r','lowhz','Bass','bass'],['r','hihz','Treble','treble']].filter(c=>c[0]!=='b'||($(c[1])&&!$(c[1]).hidden))]
+ ['source','Source',()=>[['b','camBtn','Camera','cam'],['b','vidBtn','Video file','vid'],sl('csize'),['r','ckey','Drops','cut']]],
+ ['copies','Copies',()=>['views','zoom','rot','sx','sy','decay','echo'].map(sl)],
+ ['blend','Blend',()=>[['s','blend','Blend mode','blend'],...['layer','cam','fade','back','clr'].map(sl)]],
+ ['color','Color',()=>['hue','con','chroma'].map(sl)],
+ ['effects','Effects',()=>[sl('kal'),['b','mirror','Mirror','mirror'],sl('blur'),sl('trail'),['s','trailMode','Trail style','trailMode'],sl('ghost'),['s','guardSel','Flash guard','guard']]],
+ ['mixer','Mixer',()=>[['b','srcPhone','Phone','phone'],['b','srcVid','Video','speaker'],['b','srcMic','Mic','mic'],['b','srcFile','Audio file','note'],...['lev','lowhz','hihz','fric'].map(sl)].filter(c=>c[0]!=='b'||($(c[1])&&!$(c[1]).hidden))]
 ];
 // Controls that belong to another one: its dial gets a row of tabs, one for each.
-const NEST={ghost:[['ghost','Strength'],['gnum','Pulses'],['gsize','Pulse size']],
+const ofCopies=(k,j)=>[[k,'All'],...[1,2,3].map(i=>['c'+i+j,'Copy '+i])];
+const NEST={zoom:ofCopies('zoom','s'),rot:ofCopies('rot','r'),sx:ofCopies('sx','x'),sy:ofCopies('sy','y'),fade:[['fade','Amount'],['fcirc','Shape']],
+ ghost:[['ghost','Strength'],['gnum','Pulses'],['gsize','Pulse size']],
  ckey:[['ckey','Dark'],['kbri','Bright'],['kgry','Gray'],['kmov','Static'],['kflt','Flat'],['kcol','Color'],['khue','Which color']]};
-const NESTN={ghost:'Ghost pulse',ckey:'Drops'};
-// One that does nothing right now: the shape of a ghost that's off, or the color to drop while none is.
-const idle=k=>nestOf(k)==='ghost'&&k!=='ghost'?!ghostOn():k==='khue'&&!colorOn();
-// The Drops open on the one that was up last, or else on the first one in use.
+const NESTN={ghost:'Ghost pulse',ckey:'Drops',fade:'Edge fade'};
+// One that does nothing right now: a copy that isn't there, the shape of a ghost that's off, or the color to drop while
+// none is.
+const isCopy=k=>/^c\d.$/.test(k);
+const idle=k=>isCopy(k)?+k[1]>copyOwn():nestOf(k)==='ghost'&&k!=='ghost'?!ghostOn():k==='khue'&&!colorOn();
+// The Drops open on the one that was up last, or else on the first one in use. What moves the copies opens on the copy
+// that was up last.
 let dropAt='';
-const nestTo=k=>k!=='ckey'?k:dropAt&&!idle(dropAt)?dropAt:DROPS.find(k=>S[k]>0||moving(k))||k;
+const nestTo=k=>k!=='ckey'?(NEST[k]&&NEST[k][ctab]&&isCopy(NEST[k][1][0])?NEST[k][ctab][0]:k):dropAt&&!idle(dropAt)?dropAt:DROPS.find(k=>S[k]>0||moving(k))||k;
 const nestOf=k=>Object.keys(NEST).find(n=>NEST[n].some(c=>c[0]===k));
 let deckMode=null,dial=null,lastLook=null;
 try{const [n,at,v]=JSON.parse(localStorage.getItem(LKEY)||'[]');if(PRESETS[n]||(/^m:/.test(n)&&mine[n.slice(2)])){lastLook=n;BUILT.at[n]=v===2?at:lookStr()}}catch(e){}
@@ -3382,7 +3412,7 @@ const moving=k=>{const a=S.au[k];return a&&a.on?a.t==='audio'?'au':'on':''};
 function tiles(){
  if(!deckMode)return;
  const box=$('tiles'),html=MODES.find(m=>m[0]===deckMode)[2]().map(([t,k,n,ic])=>{
-  const mv=t==='r'?k==='ckey'?NEST.ckey.map(n=>idle(n[0])?'':moving(n[0])).sort().pop():moving(k):'',on=t==='b'&&$(k).classList.contains('on');
+  const mv=t==='r'?NEST[k]&&k!=='ghost'?NEST[k].map(n=>idle(n[0])?'':moving(n[0])).sort().pop():moving(k):'',on=t==='b'&&$(k).classList.contains('on');
   return `<button type="button" class="tile${on?' on':''}" data-t="${t}" data-k="${k}" ${t==='a'?'':t==='b'?`aria-pressed="${on}"`:`aria-expanded="${dialFor(k)}"`}><span class="ic">${icon(ic)}${mv?`<i class="mv ${mv}"></i>`:''}</span><span class="nm">${n}</span></button>`}).join('');
  drawLive();queueDraw();
  if(html===tiles.sig)return;
@@ -3393,13 +3423,11 @@ function tiles(){
 }
 // The Mixer's row of everything that moves right now, first what follows the sound and then what moves
 // by itself: a tap opens one on the dial.
-const LNAME={autot:'New look',plt:'Next preset',csize:'Source size',cam:'Source strength',ckey:'Drop dark',kbri:'Drop bright',kgry:'Drop gray',kcol:'Drop color',khue:'Color to drop',kmov:'Drop static',kflt:'Drop flat'};
-const LCTL=Object.fromEntries(MODES.flatMap(m=>m[2]&&m[0]!=='copies'?m[2]().filter(c=>c[0]==='r').map(c=>[c[1],c]):[]));
-const LCOPY={s:'size',r:'rot',x:'sx',y:'sy'};
-const lname=k=>LNAME[k]||(LCTL[k]?LCTL[k][2]:nestOf(k)?NEST[nestOf(k)].find(c=>c[0]===k)[1]:dialName(k));
-const licon=k=>icon(LCTL[k]?LCTL[k][3]:{gsize:'size',autot:'dice'}[k]||{ghost:'ghost',ckey:'cut'}[nestOf(k)]||(/^c\d.$/.test(k)?LCOPY[k[2]]:ICON[k]?k:'views'));
+const LNAME={plt:'Next preset',khue:'Color to drop',csize:'Source size',cam:'Source strength'};
+const lname=k=>LNAME[k]||(isCopy(k)?dialName(k):PN[k][1]);
+const licon=k=>icon(k==='autot'?'dice':PN[k][6]);
 // Leaves out what has nothing to move: a copy that isn't there, the shape of a ghost that's off.
-const movers=()=>P.map(p=>p[0]).filter(k=>moving(k)&&!(/^c\d.$/.test(k)&&+k[1]>Math.round(S.views))&&!idle(k));
+const movers=()=>P.map(p=>p[0]).filter(k=>moving(k)&&!idle(k));
 function drawLive(){
  const box=$('live');box.hidden=deckMode!=='mixer'||!!dial;if(box.hidden)return;
  const ks=movers(),snd=ks.filter(k=>moving(k)==='au'),own=ks.filter(k=>!snd.includes(k));if(S.auto)own.push('autot');if(PL.on)own.push('plt');
@@ -3450,18 +3478,21 @@ $('tiles').onclick=e=>{
 };
 
 // ---- the dial ----
-const NAME={zoom:'Zoom per pass',rot:'Rotate per pass',hue:'Hue shift per pass',decay:'Persistence',kal:'Kaleidoscope slices',ckey:'Drop dark parts of the source',kbri:'Drop bright parts of the source',kgry:'Drop gray parts, keep the colorful',kcol:'Drop one color of the source',khue:'Which color to drop',kmov:'Drop static parts, keep what moves',kflt:'Drop flat parts, keep the outlines',layer:'Source layer: behind to on top',clr:'Clear center: the source shows through',back:'Background: the source fills the empty spots',echo:'Echo delay: each copy is this much later',fcirc:'Fade shape: circle to edges only',cam:'Source strength',csize:'Source size',con:'Contrast',chroma:'Color fringe',autot:'New look every',plt:'Time for each preset',plg:'Morph from one preset to the next'};
-const dialName=k=>{const m=k.match(/^c([123])([srxy])$/);return m?`Copy ${m[1]} ${{s:'size',r:'rotate',x:'shift X',y:'shift Y'}[m[2]]}`:NAME[k]||P.find(p=>p[0]===k)[1]};
+const NAME={views:'Number of copies',zoom:'Zoom of all copies',rot:'Rotate all copies',sx:'Shift all copies sideways',sy:'Shift all copies up or down',fade:'Edge fade: how soft the edges are',trail:'Motion trails',gnum:'Number of pulses',lev:'Sound level',lowhz:'Bass cutoff (Hz)',hihz:'Treble cutoff (Hz)',hue:'Hue shift per pass',decay:'Persist: how long copies last',kal:'Kaleidoscope slices',ckey:'Drop dark parts of the source',kbri:'Drop bright parts of the source',kgry:'Drop gray parts, keep the colorful',kcol:'Drop one color of the source',khue:'Which color to drop',kmov:'Drop static parts, keep what moves',kflt:'Drop flat parts, keep the outlines',layer:'Source layer: behind to on top',clr:'Clear center: the source shows through',back:'Background: the source fills the empty spots',echo:'Echo delay: each copy is this much later',fcirc:'Fade shape: circle to edges only',cam:'Source strength',csize:'Source size',con:'Contrast',chroma:'Color fringe',autot:'New look every',plt:'Time for each preset',plg:'Morph from one preset to the next'};
+const dialName=k=>isCopy(k)?`Copy ${k[1]} ${{s:'size',r:'rotate',x:'shift X',y:'shift Y'}[k[2]]}`:NAME[k]||PN[k][1];
 // The part of a control the dial turns: the slider itself, or one of its motion settings.
 const dialInput=()=>$(dial.part?`q_${dial.part}_${dial.key}`:'r_'+dial.key);
 function openDial(key,kind){
  dial={key,kind,part:'',sig:'',psig:'',nest:nestOf(key)};
- $('nest').hidden=!dial.nest;$('nest').innerHTML='';if(dial.nest)$('nest').setAttribute('aria-label',NESTN[dial.nest]);if(dial.nest==='ckey')dropAt=key;$('dVal').style.color='';
+ $('nest').hidden=!dial.nest;$('nest').innerHTML='';if(dial.nest)$('nest').setAttribute('aria-label',NESTN[dial.nest]||'Which copies');if(dial.nest==='ckey')dropAt=key;
+ if(dial.nest&&isCopy(NEST[dial.nest][1][0])){ctab=isCopy(key)?+key[1]:0;copyTabs()}$('dVal').style.color='';
  $('ruler').hidden=kind!=='r';$('mot').hidden=kind!=='r'||!hasMot(key);$('parts').hidden=true;$('opts').hidden=kind==='r';
  if(kind==='r')dialPart('');
- dialSync();deckUp();$('resBtn').setAttribute('aria-expanded',key==='res');tiles();
+ dialSync();deckUp();topDraw();tiles();
 }
-function closeDial(){if(!dial)return;stopFling();adjOff();dial=null;deckUp();$('resBtn').setAttribute('aria-expanded',false);tiles()}
+// The two dials that open from the bar at the top.
+const topDraw=()=>{for(const [b,k] of TOPD)$(b).setAttribute('aria-expanded',!!dial&&dial.key===k)};
+function closeDial(){if(!dial)return;stopFling();adjOff();dial=null;deckUp();topDraw();tiles()}
 function dialPart(j){
  stopFling();dial.part=j;const el=dialInput(),mn=+el.min,mx=+el.max,n=Math.round((mx-mn)/+el.step),few=n<=14;
  // A few steps get a mark each; a fine slider gets a long ruler, so small moves are easy.
@@ -3535,9 +3566,8 @@ function dialSync(){
  $('dLock').setAttribute('aria-label',lk?'Locked: Randomize leaves this alone':'Lock against Randomize');
  let html;
  if(dial.kind!=='r'){
-  const sel=dial.kind==='s'?$(k):null;
-  $('dLabel').textContent=sel?(k==='guardSel'?'Flash guard':sel.getAttribute('aria-label')||'Blend'):'Which copy to change';
-  const os=sel?[...sel.options].map(o=>[o.value,k==='plSel'?o.textContent:short(o),o.selected]):[1,2,3].filter(i=>i<=Math.round(S.views)).map(i=>[i,'Copy '+i,i===ctab]);
+  $('dLabel').textContent=$(k).getAttribute('aria-label');
+  const os=[...$(k).options].map(o=>[o.value,k==='plSel'?o.textContent:short(o),o.selected]);
   $('dVal').textContent=(os.find(o=>o[2])||os[0])[1];
   html=os.map(([v,t,on])=>`<button type="button" class="chip" role="radio" data-v="${esc(v)}" aria-checked="${!!on}">${esc(t)}</button>`).join('');
   if(html!==dial.sig){const first=!dial.sig;dial.sig=html;$('opts').innerHTML=html;if(first)$('opts').scrollLeft=0;centre($('opts'),$('opts').querySelector('[aria-checked=true]'))}
@@ -3546,7 +3576,9 @@ function dialSync(){
  $('dLabel').textContent=dialName(k);
  if(dial.nest){
   // A dot marks a drop that is on.
-  html=NEST[dial.nest].map(([j,t])=>{const mv=j!=='ghost'&&!idle(j)&&moving(j),on=!mv&&DROPS.includes(j)&&S[j]>0;return `<button type="button" class="chip tg${on?' ed':''}" role="tab" data-n="${j}" aria-selected="${j===k}"${j!==k&&idle(j)?' disabled':''}>${t}${mv?`<i class="mv ${mv}"></i>`:''}</button>`}).join('');
+  // Copies that aren't there have no tab, and a control with only one part has no tabs at all.
+  const ts=NEST[dial.nest].filter(([j])=>j===k||!isCopy(j)||!idle(j));$('nest').hidden=ts.length<2;
+  html=ts.map(([j,t])=>{const mv=j!=='ghost'&&!idle(j)&&moving(j),on=!mv&&DROPS.includes(j)&&S[j]>0;return `<button type="button" class="chip tg${on?' ed':''}" role="tab" data-n="${j}" aria-selected="${j===k}"${j!==k&&idle(j)?' disabled':''}>${t}${mv?`<i class="mv ${mv}"></i>`:''}</button>`}).join('');
   if(html!==dial.nsig){const x=$('nest').scrollLeft;dial.nsig=html;$('nest').innerHTML=html;$('nest').scrollLeft=x}
  }
  if(k==='autot'){
@@ -3586,7 +3618,6 @@ $('nest').onclick=e=>{
 };
 $('opts').onclick=e=>{
  const b=e.target.closest('button');if(!b||!dial)return;
- if(dial.kind==='c'){ctab=+b.dataset.v;copyTabs();closeDial();return}
  const s=$(dial.key);s.value=b.dataset.v;s.dispatchEvent(new Event('change'));dialSync();tiles();
 };
 $('parts').onclick=e=>{const b=e.target.closest('button');if(b&&dial){dialPart(b.dataset.j);dialSync()}};
@@ -3654,7 +3685,7 @@ document.querySelectorAll('.hs').forEach(b=>b.addEventListener('wheel',e=>{if(b.
 
 // ---- the settings sheet ----
 const sheetOpen=()=>!$('panel').classList.contains('hide');
-function openSheet(k){if(k)showTab(k);if(!sheetOpen())$('toggle').click()}
+function openSheet(k){if(!sheetOpen())$('toggle').click();if(k)showTab(k)}
 const closeSheet=()=>{if(sheetOpen())$('toggle').click()};
 $('sheetX').onclick=closeSheet;
 // Swipe down closes the strips, or the sheet by its top. Nothing listens for a swipe up: from the
@@ -3696,7 +3727,6 @@ deckTick=()=>{
  if(deckMode==='looks'&&PL.on&&!dial){const i=$('queue').querySelector('.pg i');if(i)i.style.transform=`scaleX(${Math.min(1,Math.max(0,((paused?pausedAt:performance.now())-lastAuto)/S.plt/1e3)).toFixed(3)})`}
  if(deckMode&&frame.n%15===0)tiles();
 };
-{const m=$('modes');m.scrollLeft=(m.scrollWidth-m.clientWidth)/2}
 HIST.now=histNow();deckSync();
 
 // Latency estimate. The picture and the sound reach the screen along separate paths; the total
