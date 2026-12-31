@@ -359,7 +359,7 @@ check("a clip deleted from Photos can be saved again", again and page.wait("vSav
 page.run("vClose.click();capPhoto.click()")
 adb("shell", "am", "force-stop", TONE)
 page.run("toggle.click()")
-page.run("[...document.querySelectorAll('#tabs button')].find(b=>/input/i.test(b.textContent)).click()")
+page.run("tb_mixer.click()")
 check("quiet when nothing plays", page.wait("/No sound on the phone/.test(phoneNote.textContent)"), page.text("phoneNote"))
 time.sleep(3)  # the meter falls slowly
 check("the meter is still", page.loudest() < 2)
@@ -651,9 +651,9 @@ if "swangle" in "".join(sys.argv[4:]):
                 print("menu", n + 1, flush=True)
                 page.run("toggle.click()")
                 time.sleep(.3)
-                page.run("toggle.click();document.querySelectorAll('#modes button')[%d].click()" % n)
+                page.run("toggle.click();(m=>m[%d%%m.length].click())(document.querySelectorAll('#modes button'))" % n)
                 time.sleep(.2)
-                page.run("document.querySelector('#tiles button:last-child').click()" if n in (1, 3, 4) else "0")
+                page.run("document.querySelector('#tiles button:last-child').click()" if n in (2, 3, 4) else "0")
                 time.sleep(.3)
             stayed = page.wait("camBtn.classList.contains('on')", 5)
         except websocket.WebSocketException as e:
